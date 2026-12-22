@@ -2,7 +2,7 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "glawks",
   "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: the RY3NO can be given, held, levelled up and saved, and its fire button uses ammo, but there are no missiles yet.",
   "license": "GPL-3.0-or-later",
