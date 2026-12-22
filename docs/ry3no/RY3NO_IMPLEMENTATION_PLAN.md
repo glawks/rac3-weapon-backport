@@ -122,7 +122,7 @@ feature is only called working after that check.
 | **0. Data and probes** | Read RAC3 row 151 values from the owner's prepared data. Find the RY3NO models. Verify `CollLine` on each disc. Time 16 to 48 test missiles | a probe folder in this repository, never released | values and answers written into the docs |
 | **1. Registration** | The mod package, lock check, settings, five levels, ammo caps in both modes | manifest, build files, `src/mod.cpp`, `src/weapons/ry3no/` | weapon can be given, held, disabled, saved, reloaded |
 | **2. Firing and ammo** | Trigger, rate per level, 1 ammo per volley, dry fire | `ry3no.cpp`, balance files | counts correct at 50 and 60 Hz |
-| **3. Missiles** | Volley of 8 or 16, flight, corkscrew, delay, life, simple prop | `shared/` missiles and effects | host tests pass; missiles seen in game |
+| **3. Missiles** | RAC2's firing pose on all discs, then a volley of 8 or 16, flight, corkscrew, delay, life, simple prop | `shared/` missiles and effects | host tests pass; the gun stays aimed in a jump; missiles seen in game |
 | **4. Collision and damage** | Line hits, direct damage, splash, kill credit | `shared/` game calls and missiles | enemies and walls hit; XP goes to RY3NO |
 | **5. Targeting and homing** | Cone, sight check, claims, 5-unit pull, markers | `shared/` targeting and missiles | volleys spread over several enemies |
 | **6. XP and upgrades** | Thresholds, V1 to V4 differences, both balance modes | balance files | V1 to V4 reached by play in each mode |
