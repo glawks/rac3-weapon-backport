@@ -1,6 +1,7 @@
 # RY3NO compatibility assessment
 
-Compares `RY3NO_BACKPORT_ANALYSIS.md` with `WEAPON_FRAMEWORK_ARCHITECTURE.md`. Nothing here has been built
+Compares `RY3NO_BACKPORT_ANALYSIS.md` with the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md).
+Updated on 2026-12-22 for the owner's decisions and the asset findings. Nothing here has been built
 or tried in a game, so every class is a judgement from source.
 
 **Classes:** 1 directly reusable. 2 adaptable. 3 framework extension. 4 new engine functionality (new code
@@ -13,14 +14,14 @@ or behaviour rebuilt for RAC2).
 |---|---|---|
 | Registration, ownership, save | 1 | service `register_weapon` |
 | Ammo caps 25/30/35/40/50 | 1 | `level_max_ammo` |
-| Five levels, XP, refill on level-up | 1 | `level_xp`; thresholds from RAC3 data, scaled to RAC2 |
+| Five levels, XP, refill on level-up | 1 | `level_xp`; thresholds from RAC3 data, adjusted in RAC2 mode |
 | One ammo per volley, hold to fire | 1 | `orw_trigger`, one `shoot` per volley |
 | Fire rate change at V2 | 2 | the mod gates its own rate; framework cooldown set to the shorter one |
 | Kill credit after a weapon switch | 1 | `post_hit_ex` |
 | Vendor, crate ammo, HUD, quick select | 1 | descriptor fields |
-| Icon and Weapons picture | 2 | `set_icon_pixels`, `menu_picture`; needs RAC3 art read or new art |
+| Icon and Weapons picture | 2 | `set_icon_pixels`, `menu_picture`; our own art first; the RAC3 icon needs a decoder (section 4) |
 | Name change to RYNOCIRATOR | 3 | optional per-level name |
-| Gun model from RAC3 | 3 | `rac3` in `reads_games`; per-level model or parts for V2 to V5 |
+| Gun model from RAC3 | 3 | the backport copies it and passes its own file (F2); per-level model or parts for V2 to V5 |
 | Hand pose | 2 | Lancer or Gravity Bomb look. RYNO II (44) look would be class 3 |
 | Target acquisition | 2 | RAC2 `SelectBestTargetInCone`, or a small version in the mod |
 | Target claims | 5 | 32-entry table in the mod, plain logic |
@@ -54,8 +55,8 @@ RAC3 and RAC2 home differently (analysis, sections 3.4 and 5). Two ways exist:
 | Limits | 256 props shared by all mods | 128 shots a tick, 32 moby slots kept free |
 | Unknown | cost of up to 16 missiles a volley | whether class 3799 is loaded on every level |
 
-**Recommendation: A.** It is the only one that can do V5, and it keeps damage and XP under the weapon's
-control. B is a useful fallback and a quick visual comparison.
+**Decided: A.** It is the only one that can do V5, and it keeps damage and XP under the weapon's
+control. B is useful only as a quick visual comparison.
 
 ### Target acquisition and tracking
 RAC2's `SelectBestTargetInCone` takes the same kind of arguments (origin, direction, cone, range, output list)
@@ -74,7 +75,8 @@ No gap. RAC3's rule (first unclaimed, else the claim ending soonest) is self-con
 - Up to 16 missiles need up to 16 line queries a tick, more with overlapping volleys. Cost is unmeasured.
 - `post_hit` uses the normal hit kind (0x10001). Whether crates and breakables react to it like a native
   rocket must be tested.
-- Damage numbers do not carry over: RAC2 enemies have different health. Values need tuning in game.
+- Damage numbers do not carry over: RAC2 enemies have different health. RAC2 mode needs
+  tuning in game. RAC3 mode keeps the original numbers.
 
 ### Explosions and effects
 RAC3's `explosion_spawn` and particle calls have no confirmed SDK route on RAC2. RAC2 has relatives
@@ -87,14 +89,45 @@ Kills by the strike are ordinary `post_hit_ex` hits at first. The fade-out death
 
 ## 3. Framework changes that RY3NO justifies
 
+None is authorised yet. F2 replaces an earlier idea, letting the framework itself read RAC3 data.
+
 | # | Change | Why | Benefits others |
 |---|---|---|---|
 | F1 | Accept older `orw_weapon_desc` sizes in `svc_register` | any new field breaks built mods (L3) | yes, all mods |
-| F2 | Add `rac3` to `reads_games` | gun model and icon from the user's own RAC3 data | yes, all RAC3 ports |
+| F2 | Accept a model file from the weapon mod's own folder | gun model, copied by the backport from the player's RAC3 data | yes, any mod with its own model |
 | F3 | Optional per-level name | RYNOCIRATOR | yes, any weapon renamed on upgrade |
 | F4 | Optional per-level model | V5 gun, if its model differs | yes; decide after seeing the models |
 
 **Not justified yet:** a framework projectile, homing, area damage or effects system. RY3NO is its first user,
-so that code belongs in the weapon, in separate files with no RY3NO names where that is natural. If a second
-weapon needs it, move it then. RYNO II as a look, and item 44 in `kWatchedXp`, are only needed for option B or
+so that code belongs in this repository's `shared/` folder, with no RY3NO names. If a weapon outside this repository
+needs it, move it then. RYNO II as a look, and item 44 in `kWatchedXp`, are only needed for option B or
 if the Lancer pose looks wrong.
+
+## 4. RAC3 assets
+
+Read from OpenRAC's source at `84a214383bff9678e55260438e634ec9bcc81d17` and SDK 1.42.4. Not yet tried with real RAC3
+data.
+
+| Question | Finding |
+|---|---|
+| Is RAC3's model format compatible with RAC2's rendering? | Not directly, and it need not be. Mods draw `.glb` models through OpenRAC's renderer |
+| Is conversion needed? | OpenRAC's data preparation already writes RAC3 models as `.glb` with PNG textures |
+| Are the RY3NO models included? | The held classes 6257 and 7649 are on the extractor's list. The missile models are unknown |
+| Is the icon available? | Only as compressed HUD data in the disc files. OpenRAC's HUD reader does not know RAC3's layout |
+| Can models load from the mod's persistent folder (`data_dir`)? | No. Only from the mod's installed folder, which an update or reinstall replaces |
+
+**Design:** at game start, copy the needed files from the player's prepared RAC3 data into a cache in the installed
+mod folder, with a stamp. Rebuild it when missing or different, such as after an update. Write under a temporary name
+and rename, so a partial copy is never used. Nothing is kept in `data_dir`, and release packages must not contain the
+cache.
+
+**Fallbacks:** RAC3 data is never a requirement.
+
+| Missing | Used instead |
+|---|---|
+| All RAC3 data, or the copy fails | a stock RAC2 gun model, our own icon, RAC2 sounds and effects |
+| The missile model | our own simple missile |
+| The icon | our own icon |
+
+**Still to prove:** model scale and grip, parts added at higher levels, animation (a prop has none by itself), and
+writing to the installed folder on Android.

@@ -1,7 +1,11 @@
 # RY3NO implementation plan and technical summary
 
-For review. No implementation has started. Evidence is in `WEAPON_FRAMEWORK_ARCHITECTURE.md`,
-`RY3NO_BACKPORT_ANALYSIS.md` and `RY3NO_COMPATIBILITY_ASSESSMENT.md`.
+No implementation has started. Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
+`RY3NO_BACKPORT_ANALYSIS.md` and `RY3NO_COMPATIBILITY_ASSESSMENT.md`. How these documents came here is in
+[`docs/MIGRATION.md`](../MIGRATION.md).
+
+Updated on 2026-12-22 for the owner's decisions (section 5). Tests, checks and tools described here are
+planned, not built.
 
 ## 1. Technical summary
 
@@ -10,8 +14,8 @@ saves, input, kill credit, vendor, HUD, menus and crate ammo. It has nothing for
 effects, which is by design.
 
 **What new functionality is required?** In the weapon: targeting with claims, simulated missiles, area damage,
-effects and sound, and the RYNOCIRATOR strike. In the framework: three small changes (F1 to F3), and
-possibly a per-level model (F4).
+effects and sound, the RYNOCIRATOR strike and RAC3 asset loading. In the framework: three small general
+changes (F1 to F3), and possibly a per-level model (F4).
 
 **How difficult is it?** Registration, ammo, upgrades and vendor: easy. Missiles, targeting and damage:
 moderate, with a working pattern in blaster-example. Faithful effects and support on all three discs: hard.
@@ -19,7 +23,7 @@ moderate, with a working pattern in blaster-example. Faithful effects and suppor
 **Biggest risks**
 1. Speed: 16 or more missiles at once, each with a collision query and props. Unmeasured.
 2. Game function addresses on PAL and NTSC-U v2.00. The existing pattern is NTSC-U v1.01 only.
-3. RAC3's damage, fire rate and XP values are not in the source, and RAC2 needs its own balance.
+3. RAC3's damage, fire rate and XP values are not in the source. Both balance modes depend on them.
 4. The look of explosions and trails, with RAC2's limited effect calls.
 5. Missiles following a reused moby slot after their target dies.
 
@@ -28,8 +32,8 @@ the framework supports up to 8 levels. Only its displayed name needs a framework
 
 **What first?** Stage 0: read the real values and settle the unknowns in game, before writing weapon code.
 
-**Which framework improvements help future backports?** F1 (older mods keep working), F2 (RAC3 data access)
-and F3 (names per level).
+**Which framework improvements help future backports?** F1 (older mods keep working), F2 (a model from the
+weapon mod's own folder) and F3 (names per level).
 
 **Which RAC3 commit was investigated?** `47fb84943843a1c4fea0b561e1eefd39821703c0`, OpenRAC's current pin.
 
@@ -39,29 +43,69 @@ both `master` branches are at `9b14e72dee944e3d9572b195343f296e87c4a5e9`, with t
 repository also has work branches that the mirror lacks. OpenRAC pins a commit 2 behind that head, and the
 RY3NO source files are identical in both.
 
-**Is `rac3-backport` correctly set up and isolated?** Yes. It was created from `main` at
-`71d939c126fbfd9467f6188f97e8d5ae287d2f3a`. No `rac3-backport` existed before and the repository has no `dev`
-branch. It adds only these four documents. No existing file was changed.
+**Where does the work happen?** On `rac3-backport` in this repository, created from `main` at
+`dfe482f3ab96fb7831170af7f3671c2ae5f56d22`. The framework's own `rac3-backport` branch is kept unchanged as the
+original record.
 
-## 2. Where the weapon should live
+## 2. Structure
 
-Recommended: `weapons/ry3no/` on `rac3-backport`, built as its **own mod package** that reaches the framework
-only through the service. It keeps the framework and weapon apart and all work on the one branch. The
-framework's convention is that weapons live in their own repositories, so it can be moved out later without
-code changes.
+One mod, `rac3-weapons`, holds every RAC3 weapon. It reaches the framework only through its service. The mod id is
+part of players' saved ammo and XP, so it must not change after the first release.
 
 ```
-weapons/ry3no/
-  openrac-mod.json
-  src/ry3no_mod.cpp      service, trigger, tick
-  src/ry3no_stats.hpp    per-level values
-  src/targeting.*        selection and claims     (no game calls, host-tested)
-  src/missiles.*         movement, life, splash   (no game calls, host-tested)
-  src/game_rac2.*        CollLine, moby reads, per-disc addresses
-  src/effects.*          props, overlay, sounds
-  src/rynocirator.*      gather and strike
-  tests/
+openrac-mod.json
+CMakeLists.txt, sdk.lock, framework.lock
+third_party/custom-weapon-framework/service.h     copy of the framework's MIT header
+tools/                    lock check
+src/
+  mod.cpp                 load, find the framework, register each enabled weapon
+  shared/                 missiles, targeting, area damage, effects, RAC3 assets, settings helpers
+  weapons/ry3no/
+    ry3no.cpp             V1 to V4
+    rynocirator.cpp       V5
+    balance_rac2.hpp      RAC2 adjustments (default)
+    balance_rac3.hpp      authentic values, approximations marked
+tests/
+docs/
 ```
+
+### Weapon independence
+
+- Each weapon has its own enable setting, ammo, XP, level list and balance setting. A disabled weapon is not
+  registered. The framework's code keeps saved progress for weapons that are not registered; this has not been
+  tried in game.
+- The RYNOCIRATOR is the RY3NO's V5, as in RAC3. The two share one enable setting, ammo pool, XP total and balance
+  setting. V5 has its own values in both modes.
+- A weapon may use `shared/`, never another weapon's folder, and `shared/` never uses a weapon. Each weapon is its
+  own CMake target, and a test fails the build if an include crosses that line.
+- If one weapon fails to register, it is logged and skipped. The others still load.
+
+### Balance modes
+
+- **RAC2 mode is the default:** values adjusted for RAC2, each with its reason.
+- **RAC3 mode is the alternative:** original behaviour and values as accurately as possible.
+- Both run the same code with values from separate files. A difference that cannot be a number becomes a named
+  switch in both files and is documented separately.
+- Every value is labelled authentic, approximate (with the reason) or RAC2-adjusted. None is invented.
+- The choice is saved by OpenRAC as a mod setting. The whole mode changes at the next game start, because the
+  framework fixes ammo caps, XP steps and fire rate at registration.
+- Both modes share one XP total. If their XP steps differ, the shown level can change after switching, and
+  ammo above the new cap is cut to the cap.
+
+### Assets
+
+RAC3 models are read from the player's own prepared data. They are optional, and none are shipped. Findings and
+fallbacks are in the assessment, section 4.
+
+### Framework dependency
+
+- At run time the manifest requires `custom-weapon-framework` `>=0.58.0`. The framework is never compiled in.
+- To build, only the copied `service.h` is needed. `framework.lock` records its version, commit, SHA-256 and
+  service version. Every build fails unless the header, the lock and the manifest's minimum agree.
+- The mod accepts only service version 1 and checks the service table's size. If the framework is not suitable,
+  the mod stops itself with a clear message, or turns off just the feature that is missing.
+- Automated builds test the pinned version and the newest release that still offers service version 1.
+- The oldest framework version whose weapon descriptions should stay supported is 0.57.0. F1 is needed for that.
 
 ## 3. Stages
 
@@ -69,45 +113,48 @@ The order differs from the suggested one in two places. A data and probe stage c
 choices depend on it. Collision and damage come **before** homing, so that each later stage can be tested
 against real enemies.
 
-Every stage ends with a build, the host tests, a report of branch and commit, and your in-game check. A
+Every stage ends with a build, the host tests, a report of branch and commit, and an in-game check by the owner. A
 feature is only called working after that check.
 
 | Stage | Work | May modify | Done when |
 |---|---|---|---|
-| **0. Data and probes** | Read RAC3 row 151 values from your prepared data. Find the RY3NO models. Verify `CollLine` on each disc. Time 16 to 48 test missiles | `weapons/ry3no/probe/` only | values and answers written into the docs |
-| **1. Registration** | F1 and F2 in the framework, then the mod package, five levels, ammo caps | `src/mod/main.cpp`, `service.h`, `openrac-mod.json`, tests, docs; `weapons/ry3no/` | weapon can be given, held, saved, reloaded |
-| **2. Firing and ammo** | Trigger, rate per level, 1 ammo per volley, dry fire | `ry3no_mod.cpp`, `ry3no_stats.hpp` | counts correct at 50 and 60 Hz |
-| **3. Missiles** | Volley of 8 or 16, flight, corkscrew, delay, life, simple prop | `missiles.*`, `effects.*` | host tests pass; missiles seen in game |
-| **4. Collision and damage** | Line hits, direct damage, splash, kill credit | `game_rac2.*`, `missiles.*` | enemies and walls hit; XP goes to RY3NO |
-| **5. Targeting and homing** | Cone, sight check, claims, 5-unit pull, markers | `targeting.*`, `missiles.*` | volleys spread over several enemies |
-| **6. XP and upgrades** | Thresholds, V1 to V4 differences, balance | `ry3no_stats.hpp` | V1 to V4 reached by play |
-| **7. RYNOCIRATOR** | F3, then rally point, spiral, strike, flash | framework name field; `rynocirator.*` | V5 shows its name and attack |
-| **8. Visuals and audio** | Gun model, trails, explosions, sounds; F4 if needed | `effects.*`, assets | your approval of the look |
+| **0. Data and probes** | Read RAC3 row 151 values from the owner's prepared data. Find the RY3NO models. Verify `CollLine` on each disc. Time 16 to 48 test missiles | a probe folder in this repository, never released | values and answers written into the docs |
+| **1. Registration** | The mod package, lock check, settings, five levels, ammo caps in both modes | manifest, build files, `src/mod.cpp`, `src/weapons/ry3no/` | weapon can be given, held, disabled, saved, reloaded |
+| **2. Firing and ammo** | Trigger, rate per level, 1 ammo per volley, dry fire | `ry3no.cpp`, balance files | counts correct at 50 and 60 Hz |
+| **3. Missiles** | Volley of 8 or 16, flight, corkscrew, delay, life, simple prop | `shared/` missiles and effects | host tests pass; missiles seen in game |
+| **4. Collision and damage** | Line hits, direct damage, splash, kill credit | `shared/` game calls and missiles | enemies and walls hit; XP goes to RY3NO |
+| **5. Targeting and homing** | Cone, sight check, claims, 5-unit pull, markers | `shared/` targeting and missiles | volleys spread over several enemies |
+| **6. XP and upgrades** | Thresholds, V1 to V4 differences, both balance modes | balance files | V1 to V4 reached by play in each mode |
+| **7. RYNOCIRATOR** | Rally point, spiral, strike, flash; its name once F3 is available | `rynocirator.cpp` | V5 shows its attack, and its name with F3 |
+| **8. Visuals and audio** | Gun model (needs F2), trails, explosions, sounds; F4 if needed; fallbacks | `shared/` effects and assets | the owner approves the look, with and without RAC3 data |
 | **9. Vendor and HUD** | Price, planet, icon, picture, preview, crate ammo | descriptor, assets | bought and refilled in game |
-| **10. Compatibility** | Three discs, blaster-example alongside, saves without the mod, long session | fixes only | full checklist passed |
+| **10. Compatibility** | Three discs, both balance modes, pinned and newest framework, blaster-example alongside, saves without the mod, long session | fixes only | full checklist passed |
 
-Stages run one after another, since most of them touch `ry3no_mod.cpp` or `missiles.*`. Stages 8 and 9 could
+Stages run one after another, since most of them touch `ry3no.cpp` or the shared missile code. Stages 8 and 9 could
 overlap if their files are kept apart.
 
 ## 4. Framework rules during the work
 
-- The framework gets only F1 to F4, each in its own commit with a host test.
-- No RY3NO name, id or value enters `src/core` or `src/backend`.
-- Shared-looking missile and targeting code stays in the weapon until a second weapon needs it.
+- Framework changes F1 to F3 (and F4 if needed) are made in the framework's repository. Each gets its own branch from
+  its `main`, a host test and separate approval. None is authorised yet, and stages 0 to 6 do not wait for them.
+- F1 comes first, because any new field breaks weapon mods already released.
+- The framework gets no RAC3 name, id, value or data access.
+- Missile and targeting code stays in `shared/` here until a weapon outside this repository needs it.
 
-## 5. Choices for you at review
+## 5. Decisions by the owner, 2026-12-22
 
-1. **Location:** `weapons/ry3no/` in this repository (recommended) or a new repository.
-2. **Missiles:** simulated by the mod (recommended) or RAC2's own RYNO II rockets.
-3. **Balance:** tuned to feel right in RAC2 (recommended), or RAC3's raw numbers.
-4. **Assets:** model and icon read from the player's own RAC3 data at run time (recommended), so no game
-   asset is shipped. Players would need RAC3 prepared in OpenRAC.
+1. **Location:** this separate repository. The framework stays general purpose.
+2. **Missiles:** simulated by the mod, as close to RAC3 as reasonably possible.
+3. **Balance:** two modes, with RAC2 as the default and RAC3 as the alternative.
+4. **Assets:** read from the player's own RAC3 data, optional, with fallbacks. None are shipped.
+5. **Packaging:** one combined mod, with independent weapons.
 
 ## 6. Open questions
 
 - RAC3 row 151 values: damage, splash, rate, shot speed, XP steps, prices.
 - Which model classes V1 to V5 use. OpenRAC's extractor lists held classes 6257 (0x1871) and 7649 (0x1DE1), so
   the gun models should be in prepared RAC3 data. The missile classes (0x1873, 0x1DCE) are not in that list.
+- The layout of RAC3's icon data, and whether the mod's folder can be written to on Android.
 - Whether the Lancer's hand pose suits the RY3NO.
 - Whether the normal hit kind breaks crates and other breakables.
 - A route for RAC3's own sounds that ships no game asset was not found. RAC2 sounds are the fallback.

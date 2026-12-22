@@ -31,4 +31,7 @@ removes it.
 | Commit | Changes |
 |---|---|
 | `fad02ce8` (import) | None. All four files are identical to the originals |
-| "docs: move the RY3NO documents and record the migration" | The three RY3NO documents moved with unchanged text. The architecture document replaced by the link above. This record added |
+| `b8ad45e5` (move) | The three RY3NO documents moved with unchanged text. The architecture document replaced by the link above. This record added |
+| "docs: update the RY3NO plan and assessment for the decisions" | Plan: this repository's structure, weapon independence, two balance modes with RAC2 as default, framework dependency, revised stages and framework changes, recorded decisions. Assessment: assets read by the backport instead of the framework, simulated missiles decided, asset findings added as section 4. Both: links to the architecture document corrected. The analysis is unchanged |
+
+The last commit is named by its message, because a commit cannot contain its own hash.
