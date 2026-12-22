@@ -24,7 +24,7 @@ there is not on the line, the mod logs one error and ends the missile at the end
 |---|---|---|---|---|---|---|
 | Direct hit | 300 | none | none | none | none | authentic, +0x6C |
 | Splash, on everything in reach | 30 | 350 | 400 | 450 | 500 | authentic, +0x70 at V1, +0x6C after (`func_L01_003DDDA8`) |
-| Reach | 4 | 4 | 4 | 4 | 4 | authentic, but V5's own is 1. It fires V4's volley until Stage 7 |
+| Reach | 4 | 4 | 4 | 4 | 1 | authentic. From V2 on only to enemies, and 1.25 to the rest: corrected in [Stage 7](RY3NO_STAGE7_RESULTS.md) |
 
 - **RAC2 mode has the same numbers for now.** They are not tuned: RAC2's enemies have their own health. At the first level
   load the mod logs the damage of RAC2's own RYNO II, to compare with in Stage 6.

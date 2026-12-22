@@ -191,6 +191,24 @@ void check_pull() {
     }
 }
 
+// The RYNOCIRATOR's: wide spirals that are pulled to the rally point and stay about it.
+void check_rally(float rate) {
+    const Vec rally = {510, 500, 104};
+    Missiles missiles(9);
+    for (int i = 0; i < 16; ++i) {
+        Missile& m = missiles.launch({40, 50, 70, 360, 600, 0.5f, 2, 60}, {}, kHero, {1, 0, 0});
+        m.gathers = true;
+        m.rally = rally;
+    }
+    int ticks = 0;
+    while (!missiles.all().empty() && ++ticks < 1000) {
+        missiles.tick(1.0f / rate, kHero, kHero, g_open, g_met, [](const Missile&) {});
+        if (static_cast<float>(ticks) < rate) continue;
+        for (const Missile& m : missiles.all()) CHECK(rac3::length(m.position - rally) < 8.0f);
+    }
+    CHECK(static_cast<float>(ticks) / rate > 2.0f && static_cast<float>(ticks) / rate < 2.55f);
+}
+
 }  // namespace
 
 int main() {
@@ -198,6 +216,7 @@ int main() {
         check_flight(rate);
         check_life(rate);
         check_wall(rate);
+        check_rally(rate);
     }
     check_delay();
     check_edges();

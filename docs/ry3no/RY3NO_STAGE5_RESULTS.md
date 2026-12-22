@@ -28,7 +28,7 @@ targets for 17 ticks. Volleys are at least a second apart, so no claim ever reac
 - Within 5 units of the target it is also pulled straight at it, as fast again as it flies.
 - A target that dies, goes, or is no longer drawn is dropped. The missile flies on and takes no other.
 - With no target, missiles fly where the hero aims, as before.
-- V5 fires V4's volley, with its targets, until Stage 7.
+- V5 fired V4's volley, with its targets, until [Stage 7](RY3NO_STAGE7_RESULTS.md).
 
 ## Marks
 
@@ -53,8 +53,8 @@ convention in the port is not confirmed.
 
 The owner saw crates break in RAC2 mode with no missile visibly on them. Both modes share one code path, and V5 differs from
 V1 in what splash does: from V2 on it does the full damage, 350 to 500, to everything within 4 units of where a missile
-ends, through walls too. That is RAC3's reach for V2 to V4. V1's splash does 30. There is no explosion to show it yet. This
-is what the code does; that it explains what was seen is likely, not proven. V5's own reach in RAC3 is 1 (Stage 7).
+ends, through walls too. **Corrected in [Stage 7](RY3NO_STAGE7_RESULTS.md):** in RAC3 that reach is for enemies only. V1's splash does 30. There is no explosion to show it yet. This
+is what the code does; that it explains what was seen is likely, not proven.
 
 ## Checks
 

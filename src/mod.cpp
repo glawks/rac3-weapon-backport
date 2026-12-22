@@ -17,6 +17,7 @@
 #include "shared/markers.hpp"
 #include "shared/missile_props.hpp"
 #include "shared/missiles.hpp"
+#include "shared/ray_props.hpp"
 #include "shared/targeting.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
@@ -94,29 +95,37 @@ public:
         m_hero.hold_lancer_targeting();  // it would add a mark of its own
     }
 
+    rac3::Vec rally(float ahead, float up) override { return m_hero.ahead(ahead, up); }
+
     void start_firing_pose() override {
         if (m_start_pose != nullptr) m_start_pose();
     }
     void hold_firing_pose() override { m_hero.hold_firing_pose(); }
 
     rac3::Missiles& missiles() { return m_missiles; }
+    rac3::ry3no::Strikes& strikes() { return m_strikes; }
 
     void use(const orw_service_v1& framework) { m_framework = &framework; }
 
     // After each game tick.
     void tick() {
         const openrac_play_status status = m_mod.play_status();
-        if (status.loads != m_loads) m_missiles.clear();
+        if (status.loads != m_loads) {
+            m_missiles.clear();
+            m_strikes.clear();
+        }
         if (status.phase != OPENRAC_PLAY_PLAYING) return;
         if (status.loads != m_loads) {
             m_loads = status.loads;
             m_props.restart(m_mod);
             m_markers.restart(m_mod);
+            m_rays.restart(m_mod);
             log_ryno2();
         }
         // Marked anew each tick the gun is in hand.
         m_markers.draw(m_mod, m_camera, m_marked, m_seconds);
         m_marked.clear();
+        tick_strikes();
         if (m_missiles.all().empty()) return;
         m_hero.gun_position(m_gun);  // the last place, once he has put it away
         m_ended.clear();
@@ -127,7 +136,9 @@ public:
         if (m_ended.empty()) return;
         const std::vector<rac3::Body> bodies = m_world.bodies();
         for (const End& end : m_ended) {
-            for (const rac3::Hit& hit : rac3::hits_of(end.missile, end.contact, bodies)) post(end, hit);
+            for (const rac3::Hit& hit : rac3::hits_of(end.missile, end.contact, bodies)) {
+                post(end.missile.warhead.weapon, end.contact.point, hit);
+            }
         }
     }
 
@@ -136,6 +147,34 @@ private:
         rac3::Missile missile;
         rac3::Contact contact;
     };
+
+    // The RYNOCIRATOR's strikes and their rays.
+    void tick_strikes() {
+        rac3::View view;
+        // Without a camera only the rays' first directions and the side of the shove differ.
+        if (!m_camera.view(view)) view = {m_hero.position(), {1.0f, 0.0f, 0.0f}, {}, {}};
+        m_strikes.tick(m_seconds, view.eye, [&](const rac3::ry3no::Strike& s) { strike(s, view); });
+        std::vector<rac3::Vec> ways;
+        for (const rac3::ry3no::Ray& r : m_strikes.rays()) ways.push_back(r.along);
+        // RAC3's 0x204080FF: orange, a quarter strong.
+        const float colour[4] = {1.0f, 0.5f, 0.25f, 0.25f};
+        m_rays.draw(m_mod, m_strikes.rays_from(), ways, m_strikes.ray_length(), view.eye, colour);
+    }
+
+    // On every enemy around it, if it sees the best of them.
+    void strike(const rac3::ry3no::Strike& s, const rac3::View& view) {
+        std::vector<rac3::Candidate> enemies;
+        for (const rac3::Candidate& c : m_world.candidates()) {
+            if (!c.breakable) enemies.push_back(c);
+        }
+        const rac3::Vec to_eye = rac3::unit(view.eye - s.place);
+        const rac3::Vec shove = rac3::unit(rac3::cross({0.0f, 0.0f, 1.0f}, to_eye));
+        for (const rac3::Candidate& c :
+             rac3::pick_targets(s.place, view.forward, rac3::ry3no::kStrikeCone, enemies, rac3::ry3no::kStrikeTargets,
+                                [&](const rac3::Candidate& e) { return m_world.sees(s.place, e); })) {
+            post(s.weapon, c.aim, {c.target.slot, rac3::kSplashHit, s.damage, shove});
+        }
+    }
 
     // RAC3 starts a missile at the wall when one stands between the gun and its muzzle, and has it go
     // off there. Starting it just short of that wall has its first tick do the same.
@@ -154,7 +193,7 @@ private:
     }
 
     // Through the framework, so that the kill is the weapon's even after a switch.
-    void post(const End& end, const rac3::Hit& hit) {
+    void post(std::uint32_t weapon, rac3::Vec p, const rac3::Hit& hit) {
         if (m_framework == nullptr) return;
         orw_hit h{};
         h.size = sizeof h;
@@ -162,10 +201,9 @@ private:
         h.attacker = -1;  // the gun in the hero's hands
         h.mask = hit.mask;
         h.damage = hit.damage;
-        const rac3::Vec p = end.contact.point, v = hit.direction;
+        const rac3::Vec v = hit.direction;
         h.position[0] = p.x, h.position[1] = p.y, h.position[2] = p.z;
         h.velocity[0] = v.x, h.velocity[1] = v.y, h.velocity[2] = v.z;
-        const std::uint32_t weapon = end.missile.warhead.weapon;
         if (m_framework->post_hit_ex(weapon, &h) != ORW_E_UNAVAILABLE) return;
         // His hands are empty (or the victim is gone): the hit still lands, as his own.
         h.attacker = m_mod.moby_slot_of(m_hero.body());
@@ -187,6 +225,8 @@ private:
     rac3::MissileProps m_props{"assets/missile.glb"};
     std::vector<rac3::Candidate> m_candidates, m_marked;
     rac3::Markers m_markers{"assets/marker.glb"};
+    rac3::ry3no::Strikes m_strikes;
+    rac3::RayProps m_rays{"assets/ray.glb"};
 };
 std::unique_ptr<Play> g_play;
 
@@ -223,7 +263,8 @@ void add_ry3no(const openrac::Mod& mod, const orw_service_v1& framework) {
     g_play->use(framework);
     const BalanceMode mode = balance_setting(mod, "ry3no_balance");
     std::uint32_t weapon = 0;
-    const std::int32_t result = rac3::ry3no::register_weapon(framework, mode, *g_play, g_play->missiles(), weapon);
+    const std::int32_t result = rac3::ry3no::register_weapon(framework, mode, *g_play, g_play->missiles(),
+                                                              g_play->strikes(), weapon);
     if (result != ORW_OK) {
         mod.error("RY3NO: the framework refused it (" + std::to_string(result) + "). Its own log line says why.");
         return;
@@ -244,4 +285,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.6.2", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.7.0", load)

@@ -54,7 +54,8 @@ public:
         std::vector<Body> all;
         each_moby([&](int slot, std::uint32_t at) {
             if (read<std::uint32_t>(at + 0x98) == 0) return;
-            all.push_back({slot, vec(at) * (1.0f / 1024.0f), read<float>(at + 0x0C) / 1024.0f});
+            const bool enemy = is_enemy(at) && target_record(at) != 0;
+            all.push_back({slot, vec(at) * (1.0f / 1024.0f), read<float>(at + 0x0C) / 1024.0f, enemy});
         });
         return all;
     }

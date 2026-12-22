@@ -37,7 +37,7 @@ float Missiles::random(float from, float to) {
     return from + (to - from) * (static_cast<float>(m_random >> 8) / 16777216.0f);
 }
 
-void Missiles::launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course, Target target) {
+Missile& Missiles::launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course, Target target) {
     Missile m;
     m.position = from;
     m.course = unit(course);
@@ -53,6 +53,7 @@ void Missiles::launch(const MissileKind& kind, const Warhead& warhead, Vec from,
     m.warhead = warhead;
     point(m);
     m_all.push_back(m);
+    return m_all.back();
 }
 
 Missiles::End Missiles::step(Missile& m, float seconds, Vec hero, Vec gun, World& world, Contact& contact) {
@@ -70,6 +71,8 @@ Missiles::End Missiles::step(Missile& m, float seconds, Vec hero, Vec gun, World
     if (m.target && length(place - m.position) < kPull) {
         // As fast again as it flies, on top of its flight.
         m.position = m.position + unit(aim - m.position, {}) * (m.speed * seconds);
+    } else if (!m.target && m.gathers) {
+        m.position = m.position + unit(m.rally - m.position, {}) * (m.speed * seconds);
     }
     if (!in_level(m.position)) return End::Over;
     Vec ground;

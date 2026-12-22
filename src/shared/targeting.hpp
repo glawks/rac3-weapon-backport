@@ -22,6 +22,7 @@ struct Candidate {
 struct Cone {
     float range;       // units
     float near, far;   // half angles in radians, sideways and up or down: at the gun, and at the range's end
+    bool all_round = false;  // no limit sideways
 };
 
 // The candidates in the cone, the best first, at most `most`. The best is the first in `sees` (nothing

@@ -18,7 +18,8 @@ constexpr std::uint32_t kLancer = 30;  // the stock weapon whose hand pose it bo
 // the splash is all there is.
 Warhead warhead(const Balance& b, std::uint32_t weapon, std::size_t level) {
     const bool first = level == 0;
-    return {weapon, first ? b.damage[level] : 0.0f, first ? b.first_splash : b.damage[level], kVolleys[level].reach};
+    return {weapon, first ? b.damage[level] : 0.0f, first ? b.first_splash : b.damage[level], kVolleys[level].reach,
+            kVolleys[level].blast};
 }
 
 // Which target missile `i` of a volley gets: ryno_update gives each target one missile, and all that are
@@ -31,10 +32,22 @@ struct State {
     const Balance* balance = nullptr;
     Game* game = nullptr;
     Missiles* missiles = nullptr;
+    Strikes* strikes = nullptr;
     float wait = 0.0f;  // seconds until the next volley
     float aim_wait = kAimDelay;  // seconds in first person until he may fire
 };
 State g_state;
+
+// V5's volley: no targets, all of it to the rally point, and the strike there once the first is off.
+void gather(State& s, const Volley& volley, const Warhead& w, Vec from, Vec direction) {
+    const Vec rally = s.game->rally(kRallyAhead, kRallyUp);
+    for (int i = 0; i < volley.missiles; ++i) {
+        Missile& m = s.missiles->launch(volley.kind, w, from, direction);
+        m.gathers = true;
+        m.rally = rally;
+        if (i == 0) s.strikes->start(rally, w.weapon, w.splash, m.delay);
+    }
+}
 
 // Each tick in hand. As ryno_update does: a volley whenever the button is down, the wait is over,
 // the hero may fire and there is ammo, one round for the whole volley, then the wait of the level it has now.
@@ -50,7 +63,8 @@ void on_trigger(void* user, const orw_trigger* t) {
     const std::size_t level = std::clamp<std::size_t>(t->level, 1, kLevels) - 1;
     const Volley& volley = kVolleys[level];
     const auto most = static_cast<std::size_t>(volley.missiles);
-    const std::vector<Candidate> targets = s.game->targets(kCone, most);
+    const bool gathers = level + 1 == kLevels;
+    const std::vector<Candidate> targets = gathers ? std::vector<Candidate>{} : s.game->targets(kCone, most);
     s.game->mark(targets);
     if (!t->held || !s.game->may_fire()) return;
     const bool ready = !s.game->aiming() || s.aim_wait <= t->tick_seconds * 0.5f;
@@ -60,10 +74,11 @@ void on_trigger(void* user, const orw_trigger* t) {
         Vec from, direction;
         if (s.game->muzzle(kMuzzle, from, direction)) {
             const Warhead w = warhead(*s.balance, t->weapon, level);
+            if (gathers) gather(s, volley, w, from, direction);
             // Something breakable in the way takes the first missile.
             Candidate obstacle;
-            const std::size_t first = s.game->breakable_at_muzzle(obstacle) ? 1 : 0;
-            for (std::size_t i = 0; i < most; ++i) {
+            const std::size_t first = !gathers && s.game->breakable_at_muzzle(obstacle) ? 1 : 0;
+            for (std::size_t i = 0; !gathers && i < most; ++i) {
                 if (i >= first && targets.empty()) {
                     s.missiles->launch(volley.kind, w, from, direction);
                     continue;
@@ -106,9 +121,9 @@ orw_weapon_desc describe(BalanceMode mode) {
 }
 
 std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Missiles& missiles,
-                             std::uint32_t& weapon) {
+                             Strikes& strikes, std::uint32_t& weapon) {
     const orw_weapon_desc d = describe(mode);
-    g_state = State{&framework, &balance(mode), &game, &missiles};
+    g_state = State{&framework, &balance(mode), &game, &missiles, &strikes};
     return framework.register_weapon(&d, on_trigger, &g_state, &weapon);
 }
 

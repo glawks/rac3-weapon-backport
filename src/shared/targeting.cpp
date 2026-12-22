@@ -23,7 +23,7 @@ std::vector<Candidate> pick_targets(Vec from, Vec direction, const Cone& cone, c
         const float left = 1.0f - distance / cone.range;
         const float limit = cone.far + (cone.near - cone.far) * left * left * left;
         const float sideways = between(yaw(to), yaw(direction)), up = between(pitch(to), pitch(direction));
-        if (sideways >= limit || up >= limit) continue;
+        if ((!cone.all_round && sideways >= limit) || up >= limit) continue;
         float score = sideways * 3.0f + up * 0.2f * distance + distance * 0.1f;
         if (c.breakable) score *= cone.range * 0.8f;
         found.push_back({score, c});

@@ -35,6 +35,10 @@ struct FakeGame final : ry3no::Game {
     std::vector<rac3::Candidate> in_cone;
     std::size_t marked = 0;
     bool gun_turns() override { return turns; }
+    rac3::Vec rally(float ahead, float up) override {
+        CHECK(ahead == 10.0f && up == 3.0f);
+        return {100, 210, 54};
+    }
     std::vector<rac3::Candidate> targets(const rac3::Cone& cone, std::size_t most) override {
         CHECK(cone.range == 48.0f && (most == 8 || most == 16));
         return in_cone;
@@ -48,6 +52,7 @@ struct FakeGame final : ry3no::Game {
     void hold_firing_pose() override { ++holds; }
 } g_game;
 rac3::Missiles g_missiles;
+ry3no::Strikes g_strikes;
 
 std::int32_t fake_register(const orw_weapon_desc* desc, orw_trigger_fn trigger, void* user,
                            std::uint32_t* out) {
@@ -86,7 +91,9 @@ bool tick(int rate, std::uint32_t level, bool held, BalanceMode mode = BalanceMo
         const float rac2[] = {100, 117, 133, 150, 167};
         const bool original = mode == BalanceMode::Rac3;
         const float full = original ? 250.0f + 50.0f * static_cast<float>(level) : rac2[level - 1];
-        CHECK(m.warhead.weapon == 7 && m.warhead.radius == 4.0f);
+        CHECK(m.warhead.weapon == 7 && m.warhead.radius == (level == 5 ? 1.0f : 4.0f));
+        CHECK(m.warhead.blast == (level == 1 ? 0.0f : 1.25f));
+        CHECK(m.gathers == (level == 5) && (level != 5 || (!m.target && m.rally.z == 54)));
         CHECK(m.warhead.direct == (level == 1 ? full : 0.0f));
         CHECK(m.warhead.splash == (level == 1 ? (original ? 30.0f : 10.0f) : full));
     }
@@ -100,7 +107,7 @@ void check_firing(const orw_service_v1& framework, BalanceMode mode) {
     const int tenths[] = {10, 13, 13, 13, 13};  // of a second between volleys, V1 to V5
     for (const int rate : {50, 60}) {
         for (std::uint32_t level = 1; level <= 5; ++level) {
-            CHECK(ry3no::register_weapon(framework, mode, g_game, g_missiles, weapon) == ORW_OK);
+            CHECK(ry3no::register_weapon(framework, mode, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
             const int gap = rate * tenths[level - 1] / 10;
             const int rounds = ry3no::balance(mode).max_ammo[level - 1];
             // Held down until it is empty: one round a volley, evenly spaced, then nothing.
@@ -129,12 +136,34 @@ void check_firing(const orw_service_v1& framework, BalanceMode mode) {
     }
 }
 
+// V5 ignores what is ahead: no marks, no targets, and one strike a volley with its damage.
+void check_v5(const orw_service_v1& framework) {
+    std::uint32_t weapon = 0;
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
+    g_strikes.clear();
+    g_game.in_cone = {{{5, 1}, {120, 200, 50}, 1, false}};
+    g_game.obstacle = true;
+    g_ammo = 1;
+    CHECK(tick(60, 5, true) && g_game.marked == 0);
+    for (const rac3::Missile& m : g_missiles.all()) CHECK(m.course.y == 1);
+    int strikes = 0;
+    for (int i = 0; i < 200; ++i) {
+        g_strikes.tick(1.0f / 60.0f, {}, [&](const ry3no::Strike& s) {
+            ++strikes;
+            CHECK(s.weapon == 7 && s.damage == 500 && s.place.y == 210);
+        });
+    }
+    CHECK(strikes == 1 && g_strikes.empty());
+    g_game.in_cone.clear();
+    g_game.obstacle = false;
+}
+
 // In first person the first shot waits: 40 ticks at 60 a second, 33 at 50, as in both games.
 void check_aim_delay(const orw_service_v1& framework) {
     std::uint32_t weapon = 0;
     for (const int rate : {50, 60}) {
         const int delay = rate == 60 ? 40 : 33;
-        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
+        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
         g_ammo = 10;
         CHECK(tick(rate, 1, true));
         for (int i = 0; i < rate; ++i) tick(rate, 1, false);
@@ -158,7 +187,7 @@ void check_aim_delay(const orw_service_v1& framework) {
 void check_sharing(const orw_service_v1& framework) {
     std::uint32_t weapon = 0;
     const auto volley = [&] {
-        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
+        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
         g_ammo = 1;
         CHECK(tick(60, 1, true));
         std::vector<int> slots;
@@ -291,15 +320,16 @@ int main() {
     framework.register_weapon = fake_register;
     framework.shoot = fake_shoot;
     std::uint32_t weapon = 0;
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
     CHECK(weapon == 7);
     CHECK(g_seen.level_xp[0] == xp[0]);
     check_sharing(framework);
     check_aim_delay(framework);
+    check_v5(framework);
     check_firing(framework, BalanceMode::Rac2);
     check_firing(framework, BalanceMode::Rac3);
     // No gun moby to fire from (it is being swapped): the round is spent, nothing flies.
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
     g_game.has_gun = false;
     g_ammo = 1;
     orw_trigger t{};
@@ -312,6 +342,6 @@ int main() {
     g_trigger(g_user, &t);
     CHECK(g_ammo == 0 && g_missiles.all().empty());
     g_answer = ORW_E_CLOSED;
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac2, g_game, g_missiles, weapon) == ORW_E_CLOSED);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac2, g_game, g_missiles, g_strikes, weapon) == ORW_E_CLOSED);
     return report();
 }

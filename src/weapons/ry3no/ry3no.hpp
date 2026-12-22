@@ -10,6 +10,7 @@
 #include "shared/missiles.hpp"
 #include "shared/targeting.hpp"
 #include "weapons/ry3no/balance.hpp"
+#include "weapons/ry3no/rynocirator.hpp"
 
 namespace rac3::ry3no {
 
@@ -39,15 +40,17 @@ public:
     virtual bool breakable_at_muzzle(Candidate& found) = 0;
     // Shows the player what is targeted, for this tick.
     virtual void mark(const std::vector<Candidate>& targets) = 0;
+    // Where the RYNOCIRATOR's missiles gather: `ahead` of the hero's chest and `up` above it.
+    virtual Vec rally(float ahead, float up) = 0;
     // The hero's firing pose: started at each shot, held each tick the button stays down.
     virtual void start_firing_pose() = 0;
     virtual void hold_firing_pose() = 0;
 };
 
-// Registers it and answers its fire button from then on, adding its missiles to `missiles`. The
-// references must outlive the framework's use of them. Returns the framework's ORW_OK or ORW_E_* and
+// Registers it and answers its fire button from then on, adding its missiles to `missiles` and
+// the RYNOCIRATOR's strikes to `strikes`. The references must outlive the framework's use of them. Returns the framework's ORW_OK or ORW_E_* and
 // writes its handle into `weapon`.
 std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Missiles& missiles,
-                             std::uint32_t& weapon);
+                             Strikes& strikes, std::uint32_t& weapon);
 
 }  // namespace rac3::ry3no

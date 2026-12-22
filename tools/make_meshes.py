@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes our own plain, untextured meshes: assets/missile.glb and assets/marker.glb."""
+"""Writes our own plain, untextured meshes: assets/missile.glb, marker.glb and ray.glb."""
 import json
 import math
 import struct
@@ -65,5 +65,11 @@ def marker():
     write("marker.glb", points, faces, [1.0, 1.0, 1.0, 1.0])
 
 
+def ray():
+    """Flat along +X, 1 long, and narrowing to a point where RAC3's fades out."""
+    write("ray.glb", [(0.0, -0.3, 0.0), (0.0, 0.3, 0.0), (1.0, 0.0, 0.0)], [(0, 2, 1)], [1.0, 1.0, 1.0, 1.0])
+
+
 missile()
 marker()
+ray()

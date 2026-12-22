@@ -57,6 +57,19 @@ int main() {
     CHECK(hits.size() == 4 && find(hits, 5, rac3::kSplashHit) != nullptr);
     for (const rac3::Hit& h : hits) CHECK(h.damage == 350 && h.mask == rac3::kSplashHit);
 
+    // With a blast: an enemy in reach is hit, and a crate only once something not an enemy, or
+    // nothing, was in reach, and then only within the blast.
+    const std::vector<rac3::Body> mixed = {
+        {1, {103, 100, 50}, 0, true}, {2, {101, 100, 50}, 0, false}, {3, {102, 100, 50}, 0, false}};
+    m.warhead = {7, 0, 350, 4, 1.25f};
+    hits = rac3::hits_of(m, {at, -1}, mixed);
+    CHECK(hits.size() == 2 && find(hits, 1, rac3::kSplashHit) != nullptr && find(hits, 2, rac3::kSplashHit) != nullptr);
+    m.warhead.radius = 1;
+    hits = rac3::hits_of(m, {at, -1}, {{1, {101.2f, 100, 50}, 0, true}});
+    CHECK(hits.size() == 1);  // nothing within 1, so the blast
+    hits = rac3::hits_of(m, {at, -1}, {{1, {101.2f, 100, 50}, 0, true}, {2, {100.5f, 100, 50}, 0, true}});
+    CHECK(hits.size() == 1 && hits[0].slot == 2);  // an enemy within 1: no blast
+
     m.warhead = {};
     CHECK(rac3::hits_of(m, {at, 1}, bodies).empty());
     return report();

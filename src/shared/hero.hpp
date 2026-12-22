@@ -34,6 +34,13 @@ public:
 
     Vec position() const { return vec(m_hero + 0x80); }
 
+    // A point `ahead` of his chest, the way he faces, and `up` above it.
+    Vec ahead(float ahead, float up) const {
+        const std::uint32_t own = body();
+        const Vec forward = own != 0 ? vec(own + 0xC0) : vec(m_hero + 0x760);
+        return vec(m_hero + 0xE0) + forward * ahead + Vec{0.0f, 0.0f, up};
+    }
+
     // Aiming in first person (hero_set_action's 0x1D), where shots leave from the camera.
     bool in_first_person() const { return read<std::int32_t>(m_hero + 0x2294) == 0x1D; }
 

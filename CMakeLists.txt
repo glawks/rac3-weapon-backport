@@ -48,7 +48,7 @@ target_include_directories(rac3_shared PUBLIC
 rac3_target(rac3_shared)
 
 # One library for each weapon, which never uses another weapon (tests/check_boundaries.cmake).
-add_library(rac3_ry3no STATIC src/weapons/ry3no/ry3no.cpp)
+add_library(rac3_ry3no STATIC src/weapons/ry3no/ry3no.cpp src/weapons/ry3no/rynocirator.cpp)
 target_link_libraries(rac3_ry3no PUBLIC rac3_shared)
 rac3_target(rac3_ry3no)
 
@@ -69,6 +69,10 @@ if(BUILD_TESTING)
   target_link_libraries(ry3no_test PRIVATE rac3_ry3no)
   rac3_target(ry3no_test)
   add_test(NAME ry3no COMMAND ry3no_test)
+  add_executable(rynocirator_test tests/rynocirator_test.cpp)
+  target_link_libraries(rynocirator_test PRIVATE rac3_ry3no)
+  rac3_target(rynocirator_test)
+  add_test(NAME rynocirator COMMAND rynocirator_test)
   add_executable(missiles_test tests/missiles_test.cpp)
   target_link_libraries(missiles_test PRIVATE rac3_shared)
   rac3_target(missiles_test)

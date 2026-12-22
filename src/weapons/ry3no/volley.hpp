@@ -20,7 +20,8 @@ constexpr Cone kCone = {48.0f, 0.78539819f, 0.43633232f};
 
 struct Volley {
     int missiles;           // and the most targets
-    float reach;  // of a missile's splash
+    float reach;            // of a missile's splash. From V2 on only to enemies: see Warhead::blast
+    float blast;
     MissileKind kind;
 };
 
@@ -35,13 +36,19 @@ constexpr MissileKind kLaterMissile = {
     /* delay_max */ 0.5f, /* life */ 5.0f, /* range */ 60.0f,
 };
 
+// The same at V5, but wide spirals, pulled to the rally point, and 2 seconds of flight.
+constexpr MissileKind kGatheringMissile = {
+    /* speed */ 40.0f, /* turn */ 50.0f, 70.0f, /* spin */ 360.0f, 600.0f,
+    /* delay_max */ 0.5f, /* life */ 2.0f, /* range */ 60.0f,
+};
+
 constexpr std::array<Volley, kLevels> kVolleys = {{
-    {8, 4.0f, kFirstMissile},
-    {16, 4.0f, kLaterMissile},
-    {16, 4.0f, kLaterMissile},
-    {16, 4.0f, kLaterMissile},
-    // Stand-in: V5's missiles gather above the hero instead and reach 1.0 (the RYNOCIRATOR's own attack, Stage 7).
-    {16, 4.0f, kLaterMissile},
+    {8, 4.0f, 0.0f, kFirstMissile},
+    {16, 4.0f, 1.25f, kLaterMissile},
+    {16, 4.0f, 1.25f, kLaterMissile},
+    {16, 4.0f, 1.25f, kLaterMissile},
+    // The RYNOCIRATOR: no targets and no marks. The strike at the rally point follows (rynocirator.hpp).
+    {16, 1.0f, 1.25f, kGatheringMissile},
 }};
 
 }  // namespace rac3::ry3no

@@ -21,6 +21,7 @@ struct Body {
     int slot;
     Vec centre;
     float radius;
+    bool enemy = false;
 };
 
 struct Hit {

@@ -56,5 +56,10 @@ int main() {
     CHECK(pick({at(1, 10, 0), at(2, 20, 0)}, {1, 2}).empty());
     // Across the half turn, where the angle starts again.
     CHECK((pick({at(1, 10, 5, 0, false, 178), at(2, 10, 60, 0, false, 178)}, {}, 8, {-1, 0, 0}) == Slots{1}));
+    // All round: any way sideways, still not straight up.
+    const rac3::Cone round = {60, 80 * kDegree, 80 * kDegree, true};
+    const auto seen = [](const Candidate&) { return true; };
+    const std::vector<Candidate> about = {at(1, 59, 180), at(2, 10, 90, 79), at(3, 10, 0, 81), at(4, 61, 0)};
+    CHECK(rac3::pick_targets(kGun, {1, 0, 0}, round, about, 32, seen).size() == 2);
     return report();
 }

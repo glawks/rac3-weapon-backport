@@ -29,6 +29,9 @@ struct Warhead {
     float direct = 0.0f;       // to what it met
     float splash = 0.0f;       // to everything within `radius`
     float radius = 0.0f;
+    // Above 0, `radius` is only for enemies. Anything else in it, or nothing at all, sets off a blast
+    // this wide, with the same damage to all in it (ryno_seeker_blast, func_L01_003DDDA8).
+    float blast = 0.0f;
 };
 
 struct Missile {
@@ -42,6 +45,8 @@ struct Missile {
     float life = 0.0f;
     float range = 0.0f;
     Target target;                       // none once it is lost: a missile never takes another
+    bool gathers = false;                // pulled to `rally` all the way
+    Vec rally;
     Warhead warhead;
     int prop = -1;                       // for whoever draws it
 
@@ -52,7 +57,8 @@ class Missiles {
 public:
     explicit Missiles(std::uint32_t seed = 1) : m_random(seed != 0 ? seed : 1) {}
 
-    void launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course, Target target = {});
+    // The reference holds until the next launch or tick.
+    Missile& launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course, Target target = {});
 
     // One game tick. `gun` is where waiting missiles leave from. The ones that met something are
     // taken out after `met(missile, contact)`, and every one that is over after `gone(missile)`.
