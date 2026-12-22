@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The values that differ between the RY3NO's balance modes. V5 is the RYNOCIRATOR.
+//
+// In balance_rac2.hpp and balance_rac3.hpp every value is labelled:
+//   authentic      read from RAC3's own data (docs/ry3no/RY3NO_STAGE0_RESULTS.md)
+//   approximation  as close as the framework allows, with the reason
+//   RAC2-adjusted  chosen for RAC2, with the reason
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace rac3::ry3no {
+
+constexpr std::size_t kLevels = 5;
+
+struct Balance {
+    std::array<std::int32_t, kLevels> max_ammo;         // V1 to V5
+    std::int32_t starting_ammo;
+    std::array<std::uint32_t, kLevels - 1> xp_points;   // the total to reach V2 to V5
+    float seconds_between_shots;                        // V1's, the shortest of the five
+    std::int32_t crate_ammo;                            // rounds in one crate pickup
+};
+
+}  // namespace rac3::ry3no

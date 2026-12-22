@@ -1,0 +1,5 @@
+# framework.lock pins this header's SHA-256: the same bytes on every system.
+third_party/custom-weapon-framework/service.h text eol=lf
+*.md text eol=lf
+LICENSE* text eol=lf
+*.json text eol=lf

@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// RAC3 mode: the original game's values.
+#pragma once
+
+#include "weapons/ry3no/balance.hpp"
+
+namespace rac3::ry3no {
+
+constexpr Balance kRac3Balance = {
+    /* max_ammo */ {25, 30, 35, 40, 50},                 // authentic, +0x8A
+    /* starting_ammo */ 25,                              // authentic, +0x8E
+    /* xp_points */ {20000, 50000, 90000, 140000},       // authentic, +0x68
+    /* seconds_between_shots */ 1.0f,                    // authentic, 1 / +0x50
+    // approximation: RAC3's crates give none (+0x88 is 0), but the framework has no way to leave a
+    // weapon out of its crate drops, and reads 0 as an eighth of the cap. 1 is its least.
+    /* crate_ammo */ 1,
+};
+
+}  // namespace rac3::ry3no

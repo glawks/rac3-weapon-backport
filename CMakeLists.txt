@@ -1,0 +1,77 @@
+# RAC3 weapons for Ratchet & Clank: Going Commando, on the Custom Weapon Framework.
+#
+#   python3 tools/fetch_sdk.py          # the SDK sdk.lock pins, into .sdk/
+#   cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build
+#   python3 .sdk/openrac-mod-sdk-*/tools/package_mod.py build/package/rac3_weapons -o dist
+#
+# -DORW_FRAMEWORK_DIR=<a checkout of custom-weapon-framework> also tests against its registry.
+cmake_minimum_required(VERSION 3.20)
+project(rac3_weapons LANGUAGES C CXX)
+
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
+
+# The framework's header, framework.lock and the manifest must agree, now and at every build.
+set(ROOT "${PROJECT_SOURCE_DIR}")
+include(tools/check_framework_lock.cmake)
+add_custom_target(framework_lock ALL
+  COMMAND ${CMAKE_COMMAND} "-DROOT=${PROJECT_SOURCE_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/check_framework_lock.cmake"
+  VERBATIM)
+
+if(NOT OpenRACMod_DIR)
+  if(DEFINED OPENRAC_SDK)
+    set(OpenRACMod_DIR "${OPENRAC_SDK}/cmake")
+  else()
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/sdk.lock" lock)
+    string(JSON sdk_version GET "${lock}" version)
+    set(OpenRACMod_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.sdk/openrac-mod-sdk-${sdk_version}/cmake")
+    if(NOT EXISTS "${OpenRACMod_DIR}/OpenRACModConfig.cmake")
+      message(FATAL_ERROR "No OpenRAC mod SDK ${sdk_version}: run python3 tools/fetch_sdk.py first")
+    endif()
+  endif()
+endif()
+find_package(OpenRACMod 1.42 REQUIRED)
+
+function(rac3_target name)
+  set_target_properties(${name} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON POSITION_INDEPENDENT_CODE ON)
+  add_dependencies(${name} framework_lock)
+  if(NOT MSVC)
+    target_compile_options(${name} PRIVATE -Wall -Wextra)
+  endif()
+endfunction()
+
+# What every weapon may use. It never uses a weapon.
+add_library(rac3_shared INTERFACE)
+target_include_directories(rac3_shared INTERFACE
+  ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/third_party)
+
+# One library for each weapon, which never uses another weapon (tests/check_boundaries.cmake).
+add_library(rac3_ry3no STATIC src/weapons/ry3no/ry3no.cpp)
+target_link_libraries(rac3_ry3no PUBLIC rac3_shared)
+rac3_target(rac3_ry3no)
+
+openrac_add_mod(rac3_weapons MANIFEST openrac-mod.json SOURCES src/mod.cpp)
+target_link_libraries(rac3_weapons PRIVATE rac3_ry3no)
+rac3_target(rac3_weapons)
+if(MINGW)
+  target_link_options(rac3_weapons PRIVATE -static)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(ry3no_test tests/ry3no_test.cpp)
+  target_link_libraries(ry3no_test PRIVATE rac3_ry3no)
+  rac3_target(ry3no_test)
+  add_test(NAME ry3no COMMAND ry3no_test)
+  add_test(NAME boundaries COMMAND ${CMAKE_COMMAND} "-DROOT=${PROJECT_SOURCE_DIR}" -P
+           "${PROJECT_SOURCE_DIR}/tests/check_boundaries.cmake")
+  if(ORW_FRAMEWORK_DIR)
+    add_executable(framework_registry_test tests/framework_registry_test.cpp
+                   ${ORW_FRAMEWORK_DIR}/src/core/registry.cpp)
+    target_include_directories(framework_registry_test PRIVATE ${ORW_FRAMEWORK_DIR}/src)
+    target_link_libraries(framework_registry_test PRIVATE rac3_ry3no)
+    rac3_target(framework_registry_test)
+    add_test(NAME framework_registry COMMAND framework_registry_test)
+  endif()
+endif()

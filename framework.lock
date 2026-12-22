@@ -1,0 +1,10 @@
+{
+  "about": "The Custom Weapon Framework release this mod is built against. third_party/custom-weapon-framework/service.h is that release's header, unchanged. tools/check_framework_lock.cmake fails the build when the header, this file and openrac-mod.json disagree.",
+  "id": "custom-weapon-framework",
+  "repository": "https://github.com/glawks/custom-weapon-framework",
+  "version": "0.58.0",
+  "commit": "71d939c126fbfd9467f6188f97e8d5ae287d2f3a",
+  "header": "include/openrac-weapons/service.h",
+  "sha256": "f5064281d96426338795a11f243c09f37cea62013ca8e20cf68d4e8f8b1e0f17",
+  "service_version": 1
+}

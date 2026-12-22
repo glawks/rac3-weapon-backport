@@ -1,0 +1,40 @@
+# Fails unless the copied framework header, framework.lock and the manifest's requirement agree.
+# Run at every configure and every build:
+#
+#   cmake -DROOT=<this repository> -P tools/check_framework_lock.cmake
+cmake_minimum_required(VERSION 3.20)
+if(NOT DEFINED ROOT)
+  message(FATAL_ERROR "framework lock: pass -DROOT=<the repository>")
+endif()
+set(header "${ROOT}/third_party/custom-weapon-framework/service.h")
+file(READ "${ROOT}/framework.lock" lock)
+file(READ "${ROOT}/openrac-mod.json" manifest)
+foreach(field id version sha256 service_version)
+  string(JSON lock_${field} GET "${lock}" ${field})
+endforeach()
+
+file(SHA256 "${header}" sha256)
+if(NOT sha256 STREQUAL lock_sha256)
+  message(FATAL_ERROR "framework lock: service.h has SHA-256 ${sha256}, framework.lock pins ${lock_sha256}")
+endif()
+
+file(STRINGS "${header}" line REGEX "^#define ORW_SERVICE_VERSION ")
+string(REGEX REPLACE "^#define ORW_SERVICE_VERSION ([0-9]+)u$" "\\1" service_version "${line}")
+if(NOT service_version STREQUAL lock_service_version)
+  message(FATAL_ERROR "framework lock: service.h is service version '${service_version}', framework.lock pins ${lock_service_version}")
+endif()
+
+set(required "")
+string(JSON count ERROR_VARIABLE none LENGTH "${manifest}" requires)
+if(count GREATER 0)
+  math(EXPR last "${count} - 1")
+  foreach(i RANGE ${last})
+    string(JSON id GET "${manifest}" requires ${i} id)
+    if(id STREQUAL lock_id)
+      string(JSON required ERROR_VARIABLE none GET "${manifest}" requires ${i} version)
+    endif()
+  endforeach()
+endif()
+if(NOT required STREQUAL ">=${lock_version}")
+  message(FATAL_ERROR "framework lock: openrac-mod.json requires ${lock_id} '${required}', framework.lock pins ${lock_version}")
+endif()
