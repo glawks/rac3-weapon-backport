@@ -1,6 +1,6 @@
 # RY3NO implementation plan and technical summary
 
-No weapon code has been written. Stage 0 is under way: see [its results](RY3NO_STAGE0_RESULTS.md). Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
+No weapon code has been written. Stage 0 is done, apart from collision on the untested discs: see [its results](RY3NO_STAGE0_RESULTS.md). Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
 `RY3NO_BACKPORT_ANALYSIS.md` and `RY3NO_COMPATIBILITY_ASSESSMENT.md`. How these documents came here is in
 [`docs/MIGRATION.md`](../MIGRATION.md).
 
@@ -21,7 +21,7 @@ changes (F1 to F3), and possibly a per-level model (F4).
 moderate, with a working pattern in blaster-example. Faithful effects and support on all three discs: hard.
 
 **Biggest risks**
-1. Speed: 16 or more missiles at once, each with a collision query and props. Unmeasured.
+1. Speed: 64 missiles with a line test each cost about 0.08 ms a tick (Stage 0). Effects and splash are unmeasured.
 2. Game function addresses on PAL and NTSC-U v2.00. The existing pattern is NTSC-U v1.01 only.
 3. RAC2 mode needs its own balance. RAC3's values are now known, but suit RAC3's enemies.
 4. The look of explosions and trails, with RAC2's limited effect calls.
@@ -151,7 +151,8 @@ overlap if their files are kept apart.
 
 ## 6. Open questions
 
-- Line collision on each disc, the cost of many missiles, and RAC3's models in RAC2: the probe answers these.
+- Line collision on PAL and on the NTSC-U version not yet tested.
+- How to draw the guns' glowing parts, which a prop shows dark.
 - Whether the mod's folder can be written to on Android.
 - Whether the Lancer's hand pose suits the RY3NO.
 - Whether the normal hit kind breaks crates and other breakables.

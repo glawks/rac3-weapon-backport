@@ -106,7 +106,8 @@ if the Lancer pose looks wrong.
 ## 4. RAC3 assets
 
 Read from OpenRAC's source at `84a214383bff9678e55260438e634ec9bcc81d17` and SDK 1.42.4, then
-checked against real NTSC-U data in Stage 0. Not yet tried in RAC2.
+checked against real NTSC-U data in Stage 0 and
+shown in RAC2.
 
 | Question | Finding |
 |---|---|

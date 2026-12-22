@@ -1,7 +1,8 @@
 # RY3NO Stage 0 results
 
 What the owner's prepared NTSC-U data (SCUS_973.53, OpenRAC 1.2.1-dev build 9258f9a7d) says, read on 2026-12-22.
-No RAC3 file is in this repository. **In-game checks in RAC2 are still to be run** with the [probe](../../probe/README.md).
+No RAC3 file is in this repository. The in-game checks were run by the owner in RAC2 the same day, with the
+[probe](../../probe/README.md) 0.1.0 as the only mod (section 5).
 
 ## 1. Authentic values
 
@@ -56,7 +57,7 @@ OpenRAC exports all of them as `.glb`, in `port/ntsc/level_01/mobys/`.
   bits 0, 1 and 2, so V2 shows part 200114, V3 adds 200113 and V4 adds 200112.
 - So F4 (a model per level) **is** needed for the RAC3 look at V2 to V5, or the backport must draw its own hand model.
 - The gun models were decoded from the disc's item banks with OpenRAC's extractor and drawn to a picture. They are
-  complete. They have not been shown in RAC2.
+  complete, and they show in RAC2 (section 5).
 - The V2 missile's class scale makes it about 0.1 units long. The spawn code may enlarge it: to be checked.
 
 ## 3. Icon
@@ -76,9 +77,44 @@ game tints. Our own icon stays the fallback.
 | PAL | `func_00276098` | named in OpenRAC's `release_names.json`, not run |
 | NTSC-U v2.00 | `func_00276208` | named in OpenRAC's `release_names.json`, not run |
 
-## 5. Still open
+## 5. In-game results in RAC2
 
-- Line collision, the cost of 16 to 64 missiles, and the models in RAC2: run the probe.
+Run on level 2, on Windows, at 60 ticks a second, so on an NTSC-U disc. Which of the two NTSC-U versions was not in the
+log lines received. **PAL and the other NTSC-U version are untested.**
+
+**Line collision works.** The ground was found on 8 of 8 sides, at the hero's height to 0.001 units. Walls were hit at
+13 to 22 units on three sides, and a short line in empty air hit nothing.
+
+**Missiles are cheap.** Each missile made one line test and moved one prop every tick.
+
+| Missiles | Line tests, average | Worst | Moving props, average | Tick to tick |
+|---|---|---|---|---|
+| 0 | 0.1 us | 0.3 us | 0.0 us | includes one 2.9 s pause |
+| 16 | 32.9 us | 158.5 us | 2.1 us | 16.65 ms, worst 20.49 |
+| 32 | 56.5 us | 135.0 us | 2.7 us | 16.65 ms, worst 20.84 |
+| 48 | 69.1 us | 129.4 us | 3.2 us | includes one 1.5 s pause |
+| 64 | 80.9 us | 130.7 us | 3.7 us | 16.68 ms, worst 20.38 |
+
+- 64 missiles use about 0.5% of a 16.7 ms tick, and the game kept its full 60 ticks a second.
+- The two long pauses were single stalls. One came with no missiles at all, and 64 missiles had none, so missile count
+  does not explain them. Their cause is not known. Opening the menu or leaving the window would do it.
+- Not measured: target searches, splash damage, trails, explosions, or many enemies at once.
+
+**RAC3's models show in RAC2.** All eight were copied from the prepared data and drawn at a believable size with
+their pictures: V1, V4 with its three parts in the right places, the RYNOCIRATOR and both missiles. Two things look
+wrong:
+
+- **The guns' glowing parts are dark.** The export marks those vertices as glow ones, which the game draws unlit in a
+  glow colour. A prop appears to draw them as ordinary dark surface. The backport has to draw the glow itself. How is a
+  Stage 8 question.
+- **The V2 missile is a flat purple shape.** It was drawn solid and 10 times too large on purpose. In RAC3 it is
+  probably a glow, so it needs blending. To be checked against the spawn code.
+
+The guns' barrels lie along the model's Y axis, while the V1 missile points along X. A held gun needs its own turn.
+
+## 6. Still open
+
+- Line collision on PAL and on the other NTSC-U version.
 - The gun's place in Ratchet's hand.
 - RAC3's own sounds. Each gun's item bank has a sound part on the disc. It was not decoded.
 - Writing to the mod's folder on Android.
