@@ -7,6 +7,7 @@
 #include <cstddef>
 
 #include "shared/missiles.hpp"
+#include "shared/targeting.hpp"
 #include "weapons/ry3no/balance.hpp"
 
 namespace rac3::ry3no {
@@ -14,8 +15,11 @@ namespace rac3::ry3no {
 // In the gun's own axes: the RY3NO's muzzle (ntsc D_L01_001DDD20). The same as the RYNO II's.
 constexpr Vec kMuzzle = {0.513f, -1.0f, 0.183f};
 
+// ryno_update: 45 degrees at the gun, 25 at 48 units.
+constexpr Cone kCone = {48.0f, 0.78539819f, 0.43633232f};
+
 struct Volley {
-    int missiles;
+    int missiles;           // and the most targets
     float reach;  // of a missile's splash
     MissileKind kind;
 };

@@ -19,6 +19,11 @@ Warhead warhead(const Balance& b, std::uint32_t weapon, std::size_t level) {
     return {weapon, first ? b.damage[level] : 0.0f, first ? b.first_splash : b.damage[level], kVolleys[level].reach};
 }
 
+// Which target missile `i` of a volley gets: ryno_update gives each target one missile, and all that are
+// left to the best (target_next_unclaimed: the claim ending soonest, the first of equals). Its claims
+// last 17 ticks, less than any wait between volleys, so none outlives its volley.
+Candidate share(const std::vector<Candidate>& targets, std::size_t i) { return targets[i < targets.size() ? i : 0]; }
+
 struct State {
     const orw_service_v1* framework = nullptr;
     const Balance* balance = nullptr;
@@ -34,16 +39,29 @@ void on_trigger(void* user, const orw_trigger* t) {
     State& s = *static_cast<State*>(user);
     // Half a tick of slack: added-up ticks are never exactly a second.
     if (s.wait > t->tick_seconds * 0.5f) s.wait -= t->tick_seconds;
+    const std::size_t level = std::clamp<std::size_t>(t->level, 1, kLevels) - 1;
+    const Volley& volley = kVolleys[level];
+    const auto most = static_cast<std::size_t>(volley.missiles);
+    const std::vector<Candidate> targets = s.game->targets(kCone, most);
+    s.game->mark(targets);
     if (!t->held || !s.game->may_fire()) return;
     if (s.wait <= t->tick_seconds * 0.5f && s.framework->shoot(t->weapon) == ORW_OK) {
-        const std::size_t level = std::clamp<std::size_t>(t->level, 1, kLevels) - 1;
         s.wait = s.balance->seconds_between_shots[level];
         s.game->start_firing_pose();
         Vec from, direction;
         if (s.game->muzzle(kMuzzle, from, direction)) {
             const Warhead w = warhead(*s.balance, t->weapon, level);
-            for (int i = 0; i < kVolleys[level].missiles; ++i) {
-                s.missiles->launch(kVolleys[level].kind, w, from, direction);
+            // Something breakable in the way takes the first missile.
+            Candidate obstacle;
+            const std::size_t first = s.game->breakable_at_muzzle(obstacle) ? 1 : 0;
+            for (std::size_t i = 0; i < most; ++i) {
+                if (i >= first && targets.empty()) {
+                    s.missiles->launch(volley.kind, w, from, direction);
+                    continue;
+                }
+                const Candidate c = i < first ? obstacle : share(targets, i - first);
+                const Vec course = s.game->gun_turns() ? direction : unit(c.aim - from, direction);
+                s.missiles->launch(volley.kind, w, from, course, c.target);
             }
         }
     }

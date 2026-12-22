@@ -37,6 +37,9 @@ public:
     // Aiming in first person (hero_set_action's 0x1D), where shots leave from the camera.
     bool in_first_person() const { return read<std::int32_t>(m_hero + 0x2294) == 0x1D; }
 
+    // The states that turn the gun by themselves, where shots follow its barrel.
+    bool gun_turns() const { return read<std::int16_t>(m_hero + 0x24EC) != 0; }
+
     // The addresses of his own moby and of the gun he holds, 0 for none.
     std::uint32_t body() const { return moby(0x2290); }
     std::uint32_t held_gun() const { return moby(0x1220); }
@@ -55,7 +58,7 @@ public:
         const Vec back = vec(gun + 0xD0);
         from = vec(gun + 0x10) + vec(gun + 0xC0) * offset.x + back * offset.y + vec(gun + 0xE0) * offset.z;
         // His aim, or along the barrel in the states that turn the gun by themselves.
-        direction = read<std::int16_t>(m_hero + 0x24EC) != 0 ? back * -1.0f : vec(m_hero + 0x760);
+        direction = gun_turns() ? back * -1.0f : vec(m_hero + 0x760);
         return true;
     }
 

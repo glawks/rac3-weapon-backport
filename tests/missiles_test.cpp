@@ -29,6 +29,14 @@ struct FakeWorld final : rac3::World {
         point = {to.x, to.y, floor};
         return true;
     }
+    // The target, while it lives.
+    bool alive = false;
+    Vec place, aim;
+    bool find(rac3::Target target, Vec& p, Vec& a) override {
+        CHECK(target.slot == 9 && target.identity == 77);
+        p = place, a = aim;
+        return alive;
+    }
 } g_open;
 const auto g_met = [](const Missile&, const rac3::Contact&) { CHECK(!"met something"); };
 
@@ -157,6 +165,32 @@ void check_ground() {
     CHECK(missiles.all().size() == 1 && near(missiles.all()[0].position.z, 99.3f, 1e-3f));
 }
 
+void check_pull() {
+    for (const bool dies : {false, true}) {
+        FakeWorld world;
+        world.alive = true;
+        world.place = {530, 500, 100};
+        world.aim = {530, 500, 101};
+        Missiles missiles(5);
+        for (int i = 0; i < 8; ++i) missiles.launch({50, 4, 10, 360, 600, 0, 5, 60}, {}, kHero, {1, 0, 0}, {9, 77});
+        float closest = 100;
+        for (int tick = 1; tick <= 48; ++tick) {
+            if (dies && tick == 10) world.alive = false;
+            missiles.tick(1.0f / 60.0f, kHero, {}, world, g_met, [](const Missile&) {});
+            for (const Missile& m : missiles.all()) {
+                CHECK(static_cast<bool>(m.target) == (!dies || tick < 10));
+                // The course never turns: only the last 5 units pull it in.
+                CHECK(m.course.x == 1);
+                const float along = rac3::dot(m.position - kHero, m.course);
+                if (tick < 28) CHECK(near(along, 50.0f / 60 * static_cast<float>(tick), 0.4f));
+                if (tick == 42) closest = std::fmin(closest, rac3::length(m.position - world.aim));
+            }
+        }
+        // By then it would be 5 units past, and is held at the target instead.
+        CHECK(dies ? closest > 3.5f : closest < 2.0f);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -168,5 +202,6 @@ int main() {
     check_delay();
     check_edges();
     check_ground();
+    check_pull();
     return report();
 }

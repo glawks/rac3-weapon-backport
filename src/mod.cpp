@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Finds the Custom Weapon Framework, registers each weapon that is switched on, and runs what they
-// share: the hero's firing pose, the missiles and their hits.
+// share: the hero's firing pose, the targets, the missiles and their hits.
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -13,8 +13,10 @@
 #include "shared/damage.hpp"
 #include "shared/game_world.hpp"
 #include "shared/hero.hpp"
+#include "shared/markers.hpp"
 #include "shared/missile_props.hpp"
 #include "shared/missiles.hpp"
+#include "shared/targeting.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
 namespace {
@@ -64,6 +66,31 @@ public:
         return true;
     }
 
+    bool gun_turns() override { return m_hero.gun_turns(); }
+
+    std::vector<rac3::Candidate> targets(const rac3::Cone& cone, std::size_t most) override {
+        // From the gun's own place, along his aim or its barrel.
+        rac3::Vec gun, along;
+        if (!m_hero.muzzle({}, gun, along)) return {};
+        m_candidates = m_world.candidates();
+        return rac3::pick_targets(gun, along, cone, m_candidates, most,
+                                  [&](const rac3::Candidate& c) { return m_world.sees(gun, c); });
+    }
+
+    // As both games look for one: within 1 of a point 1 ahead of the gun and 0.275 to its side.
+    bool breakable_at_muzzle(rac3::Candidate& found) override {
+        rac3::Vec from, along;
+        if (!m_hero.muzzle({0.275f, -1.0f, 0.0f}, from, along)) return false;
+        for (const rac3::Candidate& c : m_candidates) {
+            if (!c.breakable || rac3::length(c.aim - from) > 1.0f + c.radius) continue;
+            found = c;
+            return true;
+        }
+        return false;
+    }
+
+    void mark(const std::vector<rac3::Candidate>& targets) override { m_marked = targets; }
+
     void start_firing_pose() override {
         if (m_start_pose != nullptr) m_start_pose();
     }
@@ -81,8 +108,12 @@ public:
         if (status.loads != m_loads) {
             m_loads = status.loads;
             m_props.restart(m_mod);
+            m_markers.restart(m_mod);
             log_ryno2();
         }
+        // Marked anew each tick the gun is in hand.
+        m_markers.draw(m_mod, m_marked, m_seconds);
+        m_marked.clear();
         if (m_missiles.all().empty()) return;
         m_hero.gun_position(m_gun);  // the last place, once he has put it away
         m_ended.clear();
@@ -150,6 +181,8 @@ private:
     rac3::Missiles m_missiles;
     std::vector<End> m_ended;  // on something, this tick
     rac3::MissileProps m_props{"assets/missile.glb"};
+    std::vector<rac3::Candidate> m_candidates, m_marked;
+    rac3::Markers m_markers{"assets/marker.glb"};
 };
 std::unique_ptr<Play> g_play;
 
@@ -207,4 +240,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.4.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.5.0", load)

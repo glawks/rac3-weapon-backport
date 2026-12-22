@@ -13,6 +13,14 @@ struct Contact {
     int moby = -1;  // the slot of the moby it met, -1 for the level
 };
 
+// A moby a missile is after. Slots are used again, so the identity goes with it.
+struct Target {
+    int slot = -1;
+    std::uint32_t identity = 0;
+
+    explicit operator bool() const { return slot >= 0; }
+};
+
 class World {
 public:
     virtual ~World() = default;
@@ -20,6 +28,8 @@ public:
     virtual bool shot(Vec from, Vec to, Contact& contact) = 0;
     // The first ground from `from` down to `to`.
     virtual bool ground(Vec from, Vec to, Vec& point) = 0;
+    // Where `target` stands and where to aim at it. False once it is dead, gone or not drawn.
+    virtual bool find(Target target, Vec& place, Vec& aim) = 0;
 };
 
 }  // namespace rac3

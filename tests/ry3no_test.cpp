@@ -30,6 +30,19 @@ struct FakeGame final : ry3no::Game {
         direction = {0, 1, 0};
         return has_gun;
     }
+    bool turns = false, obstacle = false;
+    std::vector<rac3::Candidate> in_cone;
+    std::size_t marked = 0;
+    bool gun_turns() override { return turns; }
+    std::vector<rac3::Candidate> targets(const rac3::Cone& cone, std::size_t most) override {
+        CHECK(cone.range == 48.0f && (most == 8 || most == 16));
+        return in_cone;
+    }
+    bool breakable_at_muzzle(rac3::Candidate& found) override {
+        found = {{99, 1}, {101, 200, 50}, 1, true};
+        return obstacle;
+    }
+    void mark(const std::vector<rac3::Candidate>& targets) override { marked = targets.size(); }
     void start_firing_pose() override { ++poses; }
     void hold_firing_pose() override { ++holds; }
 } g_game;
@@ -111,6 +124,37 @@ void check_firing(const orw_service_v1& framework, BalanceMode mode) {
             CHECK(tick(rate, level, true));
         }
     }
+}
+
+// How a V1 volley is shared out.
+void check_sharing(const orw_service_v1& framework) {
+    std::uint32_t weapon = 0;
+    const auto volley = [&] {
+        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
+        g_ammo = 1;
+        CHECK(tick(60, 1, true));
+        std::vector<int> slots;
+        for (const rac3::Missile& m : g_missiles.all()) slots.push_back(m.target.slot);
+        return slots;
+    };
+    using Slots = std::vector<int>;
+    CHECK(volley() == Slots(8, -1));
+    for (const rac3::Missile& m : g_missiles.all()) CHECK(m.course.y == 1);
+    g_game.in_cone = {{{5, 1}, {120, 200, 50}, 1, false}};
+    CHECK(volley() == Slots(8, 5) && g_game.marked == 1);
+    for (const rac3::Missile& m : g_missiles.all()) CHECK(m.course.x == 1);
+    // Three: one each, the rest to the best.
+    g_game.in_cone.push_back({{6, 1}, {100, 220, 50}, 1, false});
+    g_game.in_cone.push_back({{7, 1}, {100, 220, 60}, 1, false});
+    CHECK((volley() == Slots{5, 6, 7, 5, 5, 5, 5, 5}));
+    g_game.obstacle = true;
+    CHECK((volley() == Slots{99, 5, 6, 7, 5, 5, 5, 5}));
+    g_game.turns = true;  // along the barrel, targets or not
+    volley();
+    for (const rac3::Missile& m : g_missiles.all()) CHECK(m.course.y == 1 && m.target);
+    g_game.in_cone.clear();
+    CHECK((volley() == Slots{99, -1, -1, -1, -1, -1, -1, -1}));
+    g_game.turns = g_game.obstacle = false;
 }
 
 void check_hero() {
@@ -202,6 +246,7 @@ int main() {
     CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
     CHECK(weapon == 7);
     CHECK(g_seen.level_xp[0] == xp[0]);
+    check_sharing(framework);
     check_firing(framework, BalanceMode::Rac2);
     check_firing(framework, BalanceMode::Rac3);
     // No gun moby to fire from (it is being swapped): the round is spent, nothing flies.

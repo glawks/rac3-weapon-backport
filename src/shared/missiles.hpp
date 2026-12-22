@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Missiles simulated by the mod, with the flight RAC3's missiles have: a straight course with a
-// corkscrew around it (ryno_missile_update, func_L01_00384518, and its V2 form func_L01_003DD0F8 in
-// rac3-decomp). They end on what they meet and seek nothing yet. No engine calls here, so tests can run it.
+// corkscrew around it, and a pull towards the target once it is close (ryno_missile_update,
+// func_L01_00384518, and its V2 form func_L01_003DD0F8 in rac3-decomp). They end on what they meet. No engine calls here, so tests can run it.
 #pragma once
 
 #include <cstdint>
@@ -40,6 +40,7 @@ struct Missile {
     float delay = 0.0f;                  // seconds left at the gun: not flying, and not to be drawn
     float life = 0.0f;
     float range = 0.0f;
+    Target target;                       // none once it is lost: a missile never takes another
     Warhead warhead;
     int prop = -1;                       // for whoever draws it
 
@@ -50,7 +51,7 @@ class Missiles {
 public:
     explicit Missiles(std::uint32_t seed = 1) : m_random(seed != 0 ? seed : 1) {}
 
-    void launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course);
+    void launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course, Target target = {});
 
     // One game tick. `gun` is where waiting missiles leave from. The ones that met something are
     // taken out after `met(missile, contact)`, and every one that is over after `gone(missile)`.

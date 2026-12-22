@@ -11,6 +11,7 @@
 
 #include "shared/damage.hpp"
 #include "shared/hero.hpp"
+#include "shared/targeting.hpp"
 #include "shared/world.hpp"
 
 namespace rac3 {
@@ -51,25 +52,95 @@ public:
     // the live mobys that have a collision mesh, by their bounding spheres.
     std::vector<Body> bodies() const {
         std::vector<Body> all;
-        const std::uint32_t body = m_hero.body(), gun = m_hero.held_gun();
-        const int own = body != 0 ? m_mod.moby_slot_of(body) : -1;
-        if (own < 0) return all;
-        const std::uint32_t table = body - static_cast<std::uint32_t>(own) * kMobySize;
-        const openrac::Memory memory = m_mod.memory();
-        for (const openrac_moby& m : m_mod.moby_list()) {
-            constexpr std::uint32_t kNot = OPENRAC_MOBY_DEAD | OPENRAC_MOBY_SCENE | OPENRAC_MOBY_HIDDEN;
-            if (m.slot < 0 || (m.flags & kNot) != 0 || m.state >= 0x80) continue;
-            const std::uint32_t at = table + static_cast<std::uint32_t>(m.slot) * kMobySize;
-            if (at == body || at == gun || memory.read<std::uint32_t>(at + 0x98) == 0) continue;
-            const auto sphere = [&](std::uint32_t i) { return memory.read<float>(at + i * 4) / 1024.0f; };
-            all.push_back({m.slot, {sphere(0), sphere(1), sphere(2)}, sphere(3)});
-        }
+        each_moby([&](int slot, std::uint32_t at) {
+            if (read<std::uint32_t>(at + 0x98) == 0) return;
+            all.push_back({slot, vec(at) * (1.0f / 1024.0f), read<float>(at + 0x0C) / 1024.0f});
+        });
         return all;
     }
+
+    // Everything a gun may aim at: the enemies and breakables drawn last frame (gun_aim_target's
+    // rules, with the fields SelectBestTargetInCone has them in).
+    std::vector<Candidate> candidates() const {
+        std::vector<Candidate> all;
+        each_moby([&](int slot, std::uint32_t at) {
+            const std::uint32_t record = target_record(at);
+            if (record == 0 || !drawn(at)) return;
+            const bool breakable = is_breakable(at);
+            if (!breakable && (!is_enemy(at) || !(read<float>(record) > 0.0f))) return;
+            all.push_back({{slot, identity(at)}, aim_point(at, record), read<float>(at + 0x0C) / 1024.0f, breakable});
+        });
+        return all;
+    }
+
+    bool find(Target target, Vec& place, Vec& aim) override {
+        const std::uint32_t at = address(target.slot);
+        if (at == 0 || identity(at) != target.identity) return false;
+        if (read<std::uint8_t>(at + 0x20) >= 0x80 || !drawn(at)) return false;
+        const std::uint32_t record = target_record(at);
+        if (record == 0 || !(read<float>(record) > 0.0f)) return false;
+        place = vec(at + 0x10);
+        aim = aim_point(at, record);
+        return true;
+    }
+
+    // RAC3's test for the best target: a line that sees through what its flags (0x12) let it, and
+    // through the target itself.
+    bool sees(Vec from, const Candidate& c) const { return !line(from, c.aim, 0x12, address(c.target.slot)); }
 
 private:
     using Line = int (*)(int from, int to, int flags, int ignored_moby, int damage);
     static constexpr std::uint32_t kMobySize = 0x100;
+
+    template <class T>
+    T read(std::uint32_t at) const {
+        return m_mod.memory().read<T>(at);
+    }
+    Vec vec(std::uint32_t at) const { return {read<float>(at), read<float>(at + 4), read<float>(at + 8)}; }
+
+    // Where the moby of a slot is, counted from the hero's own. 0 for none.
+    std::uint32_t address(int slot) const {
+        const std::uint32_t body = m_hero.body();
+        const int own = body != 0 ? m_mod.moby_slot_of(body) : -1;
+        if (own < 0 || slot < 0) return 0;
+        return body + static_cast<std::uint32_t>(slot - own) * kMobySize;
+    }
+
+    // Every live moby that is not hidden, a scene's, the hero or his gun.
+    template <class Use>
+    void each_moby(Use use) const {
+        const std::uint32_t first = address(0), gun = m_hero.held_gun();
+        if (first == 0) return;
+        for (const openrac_moby& m : m_mod.moby_list()) {
+            constexpr std::uint32_t kNot = OPENRAC_MOBY_DEAD | OPENRAC_MOBY_SCENE | OPENRAC_MOBY_HIDDEN;
+            if (m.slot < 0 || (m.flags & kNot) != 0 || m.state >= 0x80) continue;
+            const std::uint32_t at = first + static_cast<std::uint32_t>(m.slot) * kMobySize;
+            if (at != m_hero.body() && at != gun) use(m.slot, at);
+        }
+    }
+
+    static bool in_memory(std::uint32_t at) { return at != 0 && at % 4 == 0 && at < 0x02000000 - 0x100; }
+    bool drawn(std::uint32_t moby) const { return read<std::uint8_t>(moby + 0x31) != 0; }
+    // Its class and the number the game gave it when it was made.
+    std::uint32_t identity(std::uint32_t moby) const {
+        return static_cast<std::uint32_t>(read<std::uint16_t>(moby + 0xAA)) << 16 | read<std::uint16_t>(moby + 0xB2);
+    }
+    bool is_enemy(std::uint32_t moby) const {
+        const auto kind = read<std::uint32_t>(moby + 0x24);
+        return in_memory(kind) && read<std::int16_t>(kind + 0x46) == 5;
+    }
+    // moby_is_in_special_class_range
+    bool is_breakable(std::uint32_t moby) const { return read<std::uint16_t>(moby + 0xAA) - 500u < 41u; }
+    // moby_get_private_value_0: its health, and at +0x10 how high up to aim. 0 for a moby without.
+    std::uint32_t target_record(std::uint32_t moby) const {
+        const auto own = read<std::uint32_t>(moby + 0x68);
+        if ((read<std::uint16_t>(moby + 0x34) & 0x20) == 0 || !in_memory(own)) return 0;
+        const auto record = read<std::uint32_t>(own);
+        return in_memory(record) ? record : 0;
+    }
+    Vec aim_point(std::uint32_t moby, std::uint32_t record) const {
+        return vec(moby + 0x10) + vec(moby + 0xE0) * read<float>(record + 0x10);
+    }
 
     bool line(Vec from, Vec to, int flags, std::uint32_t ignored) const {
         const openrac::StackFrame room(m_mod, 32);

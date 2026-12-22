@@ -57,7 +57,7 @@ there is not on the line, the mod logs one error and ends the missile at the end
 | In RAC2: missiles end on raised ground, and those that miss it fly on | pass, by the owner |
 | In RAC2: they stop at walls | the owner thinks so |
 | In RAC2: a kill's XP goes to the RY3NO | pass, by the owner's log: 62 units for each of two kills |
-| In RAC2: V2 and higher, whose damage is all splash | **not reported** |
+| In RAC2: V5 in RAC2 mode, whose damage is all splash | the owner saw it break crates that no missile visibly met (see [Stage 5](RY3NO_STAGE5_RESULTS.md)) |
 | In RAC2: PAL and the other NTSC-U disc | **not run** |
 
 ## For Stage 6

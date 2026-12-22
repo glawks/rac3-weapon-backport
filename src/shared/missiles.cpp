@@ -10,6 +10,8 @@ constexpr float kRadians = 3.14159265f / 180.0f;
 constexpr float kTurn = 2.0f * 3.14159265f;
 // How far above the ground it keeps.
 constexpr float kClearance = 0.3f;
+// This close to its target it is also pulled straight at it.
+constexpr float kPull = 5.0f;
 // RAC3 ends a missile that leaves the level's space.
 constexpr float kLevelMin = 2.0f, kLevelMax = 1021.0f;
 
@@ -35,7 +37,7 @@ float Missiles::random(float from, float to) {
     return from + (to - from) * (static_cast<float>(m_random >> 8) / 16777216.0f);
 }
 
-void Missiles::launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course) {
+void Missiles::launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course, Target target) {
     Missile m;
     m.position = from;
     m.course = unit(course);
@@ -47,6 +49,7 @@ void Missiles::launch(const MissileKind& kind, const Warhead& warhead, Vec from,
     m.delay = random(0.0f, kind.delay_max);
     m.life = kind.life;
     m.range = kind.range;
+    m.target = target;
     m.warhead = warhead;
     point(m);
     m_all.push_back(m);
@@ -58,10 +61,16 @@ Missiles::End Missiles::step(Missile& m, float seconds, Vec hero, Vec gun, World
         m.delay -= seconds;
         return End::None;
     }
+    Vec place, aim;
+    if (m.target && !world.find(m.target, place, aim)) m.target = {};
     point(m);
     m.spin = std::remainder(m.spin + m.spin_rate * seconds, kTurn);
     const Vec before = m.position;
     m.position = m.position + m.forward * (m.speed * seconds);
+    if (m.target && length(place - m.position) < kPull) {
+        // As fast again as it flies, on top of its flight.
+        m.position = m.position + unit(aim - m.position, {}) * (m.speed * seconds);
+    }
     if (!in_level(m.position)) return End::Over;
     Vec ground;
     if (world.ground(m.position, m.position - Vec{0.0f, 0.0f, kClearance}, ground)) {

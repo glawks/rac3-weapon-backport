@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include "custom-weapon-framework/service.h"
 #include "shared/balance_mode.hpp"
 #include "shared/missiles.hpp"
+#include "shared/targeting.hpp"
 #include "weapons/ry3no/balance.hpp"
 
 namespace rac3::ry3no {
@@ -26,6 +29,14 @@ public:
     // Where a shot leaves the gun (short of any wall in between) and its direction (a unit vector).
     // `offset` is in the gun's own axes.
     virtual bool muzzle(Vec offset, Vec& from, Vec& direction) = 0;
+    // True in the states where shots follow the barrel, target or not.
+    virtual bool gun_turns() = 0;
+    // The targets in `cone` ahead of the gun, the best first, at most `most`.
+    virtual std::vector<Candidate> targets(const Cone& cone, std::size_t most) = 0;
+    // A crate or the like right in front of the gun, if there is one.
+    virtual bool breakable_at_muzzle(Candidate& found) = 0;
+    // Shows the player what is targeted, for this tick.
+    virtual void mark(const std::vector<Candidate>& targets) = 0;
     // The hero's firing pose: started at each shot, held each tick the button stays down.
     virtual void start_firing_pose() = 0;
     virtual void hold_firing_pose() = 0;
