@@ -3,7 +3,7 @@
 Stage 0 is done, apart from collision on the untested discs: see [its results](RY3NO_STAGE0_RESULTS.md). Stage 1 is
 built and works in RAC2: see [its results](RY3NO_STAGE1_RESULTS.md). Stage 2 is built and works in
 RAC2, apart from V1's rate, which was not reported: see [its results](RY3NO_STAGE2_RESULTS.md). Stage 3 is built and works in RAC2: see [its results](RY3NO_STAGE3_RESULTS.md). Stage 4 is built
-and works in RAC2: see [its results](RY3NO_STAGE4_RESULTS.md). Stage 5 is built and not yet run in RAC2:
+and works in RAC2: see [its results](RY3NO_STAGE4_RESULTS.md). Stage 5 is built and works in RAC2, with first person aim not reported:
 see [its results](RY3NO_STAGE5_RESULTS.md). Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
 `RY3NO_BACKPORT_ANALYSIS.md` and `RY3NO_COMPATIBILITY_ASSESSMENT.md`. How these documents came here is in
 [`docs/MIGRATION.md`](../MIGRATION.md).

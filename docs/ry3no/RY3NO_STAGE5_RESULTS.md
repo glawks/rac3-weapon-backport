@@ -2,7 +2,7 @@
 
 `rac3-weapons` 0.5.1: with the RY3NO in hand, the enemies and crates ahead are marked, and a volley is shared out between
 them. The framework is 0.58.0, unchanged. The owner ran 0.5.0 in RAC2: missiles seem to go to several enemies, but
-the mod's marks did not show. 0.5.1 fixes that and has **not run in RAC2 yet**.
+the mod's marks did not show. 0.5.1 fixes that, and the owner has seen them in RAC2.
 
 ## Picking targets
 
@@ -67,4 +67,5 @@ is what the code does; that it explains what was seen is likely, not proven. V5'
 | The built mod in a stand-in host on all three discs: marks, homing, a target that dies, marks gone with the gun | pass, with made-up mobys |
 | In RAC2, 0.5.0: missiles go to several enemies | seems so to the owner |
 | In RAC2, 0.5.0: a mark on each target | **failed**, fixed in 0.5.1 |
-| In RAC2, 0.5.1: marks, first person aim | **not run** |
+| In RAC2, 0.5.1: a mark on each of five crates | pass, by the owner's screenshot |
+| In RAC2, 0.5.1: first person aim | **not reported** |
