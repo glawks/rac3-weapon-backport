@@ -224,6 +224,23 @@ void check_hero() {
     put(kHero + 0x2294, 0x1D);
     CHECK(hero.in_first_person());
 
+    // The Lancer underneath: its target goes and its search waits. Any other gun is left alone.
+    constexpr std::uint32_t kState = 0x4800;
+    const auto put_state = [&] {
+        put(kState, std::uint32_t{0x1234});
+        put(kState + 6, std::int16_t{0});
+    };
+    put(kGun + 0x68, kState);
+    put(kGun + 0xAA, std::uint16_t{0x5D3});
+    put_state();
+    hero.hold_lancer_targeting();
+    CHECK(memory[kState] == 0x34 && memory[kState + 6] == 0);
+    put(kGun + 0xAA, std::uint16_t{0x5D2});
+    hero.hold_lancer_targeting();
+    CHECK(memory[kState] == 0 && memory[kState + 1] == 0 && memory[kState + 6] == 5);
+    put(kGun + 0x68, 0xFFFFFFF0u);  // not an address
+    hero.hold_lancer_targeting();
+
     // The pose's age is kept under the Lancer's limit of 10, but only while a pose is up.
     const auto age = [&] {
         std::int32_t v;

@@ -1,6 +1,6 @@
 # RY3NO Stage 6 results
 
-`rac3-weapons` 0.6.0: the first person ready delay, RAC2 mode's own damage, and more XP per kill in RAC3 mode. The
+`rac3-weapons` 0.6.1: the first person ready delay, RAC2 mode's own damage, and more XP per kill in RAC3 mode. The
 framework is 0.58.0, unchanged. Built and host tested; **not run in RAC2 yet**.
 
 ## Ready delay: matched
@@ -26,6 +26,12 @@ code found in the decompilation sets it for the RY3NO, item 0x97. RAC2 works the
 `D_001A7A80`), for the Lock-On Mod.
 
 So leaving the lock out **is** the 1:1 behaviour, and nothing was added. This was read in the code, not tried in RAC3.
+
+## The Lancer's extra mark (0.6.1)
+
+The owner saw the Lancer's own mark next to the RY3NO's. While the RY3NO is in hand, the mod now holds the Lancer's search
+timer above 0 and clears its target, so it finds and marks none. In first person the Lancer also draws a ring in the
+middle of the screen, which RAC3's RY3NO does not draw itself. That one stays until the RY3NO has its own gun.
 
 ## Balance
 

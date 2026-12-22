@@ -89,7 +89,10 @@ public:
         return false;
     }
 
-    void mark(const std::vector<rac3::Candidate>& targets) override { m_marked = targets; }
+    void mark(const std::vector<rac3::Candidate>& targets) override {
+        m_marked = targets;
+        m_hero.hold_lancer_targeting();  // it would add a mark of its own
+    }
 
     void start_firing_pose() override {
         if (m_start_pose != nullptr) m_start_pose();
@@ -241,4 +244,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.6.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.6.1", load)

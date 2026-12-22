@@ -41,7 +41,8 @@ convention in the port is not confirmed.
   0.5.1 reads the camera where RAC2's own guns do, `g_camera_l00_position` and `g_cam_follow_matrix`, and logs an error
   if there is no camera there.
 - **One mark may be the Lancer's.** The RY3NO borrows the Lancer, which marks its one target by itself. That is the single
-  mark the owner saw in 0.5.0. It goes when the RY3NO no longer borrows that gun.
+  mark the owner saw in 0.5.0. From 0.6.1 the mod keeps the Lancer from picking a target
+  while the RY3NO is in hand (`lancer_update`'s search timer and target), so that mark should be gone. Not yet run in RAC2.
 
 ## Differences from RAC3
 

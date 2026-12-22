@@ -72,7 +72,22 @@ public:
         }
     }
 
+    // Stops a held Lancer, borrowed for its look, from picking and marking a target of its own, for
+    // another tick. lancer_update looks for one only while the short at +6 of its state, which it
+    // counts down, is 0, and marks the one at +0.
+    void hold_lancer_targeting() {
+        const std::uint32_t gun = held_gun();
+        if (gun == 0 || read<std::uint16_t>(gun + 0xAA) != kLancerClass) return;
+        const std::uint32_t state = read<std::uint32_t>(gun + 0x68);
+        if (state == 0 || state >= 0x02000000 - 0x100) return;
+        constexpr std::uint32_t kNone = 0;
+        constexpr std::int16_t kWait = 5;
+        std::memcpy(m_memory + state, &kNone, sizeof kNone);
+        std::memcpy(m_memory + state + 6, &kWait, sizeof kWait);
+    }
+
 private:
+    static constexpr std::uint16_t kLancerClass = 0x5D2;
     static constexpr std::int32_t kPoseAge = 8;  // the game adds 1 before the gun looks
 
     template <class T>
