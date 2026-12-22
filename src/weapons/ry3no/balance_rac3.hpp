@@ -10,6 +10,9 @@ constexpr Balance kRac3Balance = {
     /* max_ammo */ {25, 30, 35, 40, 50},                 // authentic, +0x8A
     /* starting_ammo */ 25,                              // authentic, +0x8E
     /* xp_points */ {20000, 50000, 90000, 140000},       // authentic, +0x68
+    // RAC2-adjusted: a RAC2 kill was worth 62 units (1.9 points) in the owner's log, which made V2 about
+    // 10,000 kills away. This makes it about 100, and V5 about 720. It is also the framework's most.
+    /* xp_scale */ 100.0f,
     // authentic: 1 / +0x50, times 1.3 from V2 on (ryno_update)
     /* seconds_between_shots */ {1.0f, 1.3f, 1.3f, 1.3f, 1.3f},
     /* damage */ {300.0f, 350.0f, 400.0f, 450.0f, 500.0f},  // authentic, +0x6C

@@ -45,6 +45,7 @@ public:
     }
 
     bool may_fire() override { return m_hero.may_fire(); }
+    bool aiming() override { return m_hero.in_first_person(); }
 
     bool muzzle(rac3::Vec offset, rac3::Vec& from, rac3::Vec& direction) override {
         rac3::View view;
@@ -140,7 +141,7 @@ private:
         if (m_world.shot(gun, muzzle, wall)) muzzle = wall.point - rac3::unit(muzzle - gun) * 0.05f;
     }
 
-    // What to measure RAC2 mode's damage against (Stage 6).
+    // What RAC2 mode's damage is measured against: 100 (balance_rac2.hpp).
     void log_ryno2() {
         const std::uint32_t record = m_mod.weapon_record(44);
         if (m_logged || record == 0) return;
@@ -240,4 +241,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.5.1", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.6.0", load)

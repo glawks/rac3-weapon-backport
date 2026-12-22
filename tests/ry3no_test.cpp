@@ -21,9 +21,10 @@ void* g_user = nullptr;
 int g_ammo = 0;
 
 struct FakeGame final : ry3no::Game {
-    bool can_fire = true, has_gun = true;
+    bool can_fire = true, has_gun = true, first_person = false;
     int poses = 0, holds = 0;
     bool may_fire() override { return can_fire; }
+    bool aiming() override { return first_person; }
     bool muzzle(rac3::Vec offset, rac3::Vec& from, rac3::Vec& direction) override {
         CHECK(offset.x == 0.513f && offset.y == -1.0f && offset.z == 0.183f);
         from = {100, 200, 50};
@@ -65,7 +66,7 @@ std::int32_t fake_shoot(std::uint32_t weapon) {
 }
 
 // One tick with the weapon in hand. True when a volley was fired.
-bool tick(int rate, std::uint32_t level, bool held) {
+bool tick(int rate, std::uint32_t level, bool held, BalanceMode mode = BalanceMode::Rac3) {
     orw_trigger t{};
     t.size = sizeof t;
     t.weapon = 7;
@@ -82,10 +83,12 @@ bool tick(int rate, std::uint32_t level, bool held) {
     CHECK(g_missiles.all().size() == (g_ammo != before ? volley : 0));
     // The V1 missile hits, then splashes for a tenth. From V2 on the splash is all.
     for (const rac3::Missile& m : g_missiles.all()) {
-        const float full = 250.0f + 50.0f * static_cast<float>(level);
+        const float rac2[] = {100, 117, 133, 150, 167};
+        const bool original = mode == BalanceMode::Rac3;
+        const float full = original ? 250.0f + 50.0f * static_cast<float>(level) : rac2[level - 1];
         CHECK(m.warhead.weapon == 7 && m.warhead.radius == 4.0f);
         CHECK(m.warhead.direct == (level == 1 ? full : 0.0f));
-        CHECK(m.warhead.splash == (level == 1 ? 30.0f : full));
+        CHECK(m.warhead.splash == (level == 1 ? (original ? 30.0f : 10.0f) : full));
     }
     CHECK(g_game.poses - poses == before - g_ammo);
     CHECK(g_game.holds - holds == (held && g_game.can_fire ? 1 : 0));
@@ -104,25 +107,50 @@ void check_firing(const orw_service_v1& framework, BalanceMode mode) {
             g_ammo = rounds;
             int fired = 0;
             for (int i = 0; i < gap * (rounds + 2); ++i) {
-                const bool volley = tick(rate, level, true);
+                const bool volley = tick(rate, level, true, mode);
                 CHECK(volley == (i % gap == 0 && fired < rounds));
                 fired += volley;
             }
             CHECK(fired == rounds && g_ammo == 0);
             // Ammo picked up with the button still down fires at once.
             g_ammo = 2;
-            CHECK(tick(rate, level, true));
+            CHECK(tick(rate, level, true, mode));
             // Letting go and pressing again does not beat the wait, and nothing fires by itself.
-            for (int i = 1; i < gap; ++i) CHECK(!tick(rate, level, i % 2 == 0));
-            for (int i = 0; i < gap; ++i) CHECK(!tick(rate, level, false));
-            CHECK(tick(rate, level, true));
+            for (int i = 1; i < gap; ++i) CHECK(!tick(rate, level, i % 2 == 0, mode));
+            for (int i = 0; i < gap; ++i) CHECK(!tick(rate, level, false, mode));
+            CHECK(tick(rate, level, true, mode));
             // Nothing fires while the hero may not, however long, and it fires as soon as he may.
             g_ammo = 1;
             g_game.can_fire = false;
-            for (int i = 0; i < 3 * gap; ++i) CHECK(!tick(rate, level, true));
+            for (int i = 0; i < 3 * gap; ++i) CHECK(!tick(rate, level, true, mode));
             g_game.can_fire = true;
-            CHECK(tick(rate, level, true));
+            CHECK(tick(rate, level, true, mode));
         }
+    }
+}
+
+// In first person the first shot waits: 40 ticks at 60 a second, 33 at 50, as in both games.
+void check_aim_delay(const orw_service_v1& framework) {
+    std::uint32_t weapon = 0;
+    for (const int rate : {50, 60}) {
+        const int delay = rate == 60 ? 40 : 33;
+        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
+        g_ammo = 10;
+        CHECK(tick(rate, 1, true));
+        for (int i = 0; i < rate; ++i) tick(rate, 1, false);
+        // Twice, since leaving first person starts it over.
+        for (int round = 0; round < 2; ++round) {
+            g_game.first_person = true;
+            for (int i = 1; i < delay; ++i) CHECK(!tick(rate, 1, true));
+            CHECK(tick(rate, 1, true));
+            // From then on only the usual wait counts.
+            for (int i = 1; i < rate; ++i) CHECK(!tick(rate, 1, true));
+            CHECK(tick(rate, 1, true));
+            for (int i = 0; i < rate; ++i) tick(rate, 1, false);
+            g_game.first_person = false;
+            tick(rate, 1, false);
+        }
+        CHECK(tick(rate, 1, true));  // none outside it
     }
 }
 
@@ -226,6 +254,7 @@ int main() {
     for (int i = 0; i < 5; ++i) CHECK(rac3.level_max_ammo[i] == ammo[i]);
     for (int i = 0; i < 4; ++i) CHECK(rac3.level_xp[i] == xp[i]);
     CHECK(rac3.starting_ammo == 25);
+    CHECK(rac3.xp_scale == 100.0f && rac2.xp_scale == 1.0f);
 
     for (const orw_weapon_desc& d : {rac2, rac3}) {
         CHECK(d.size == sizeof(orw_weapon_desc));
@@ -247,6 +276,7 @@ int main() {
     CHECK(weapon == 7);
     CHECK(g_seen.level_xp[0] == xp[0]);
     check_sharing(framework);
+    check_aim_delay(framework);
     check_firing(framework, BalanceMode::Rac2);
     check_firing(framework, BalanceMode::Rac3);
     // No gun moby to fire from (it is being swapped): the round is spent, nothing flies.

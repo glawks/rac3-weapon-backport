@@ -19,6 +19,7 @@ struct Balance {
     std::array<std::int32_t, kLevels> max_ammo;         // V1 to V5
     std::int32_t starting_ammo;
     std::array<std::uint32_t, kLevels - 1> xp_points;   // the total to reach V2 to V5
+    float xp_scale;                                     // times what the game gives for a kill
     std::array<float, kLevels> seconds_between_shots;   // V1 to V5, for a whole volley
     // V1: a missile's hit on what it meets. V2 on: its hit on everything in reach, with no other.
     std::array<float, kLevels> damage;

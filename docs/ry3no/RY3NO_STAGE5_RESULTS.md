@@ -45,8 +45,7 @@ convention in the port is not confirmed.
 
 ## Differences from RAC3
 
-- RAC3 sends every missile to the enemy its target lock holds. RAC2's hero has a field its RYNO II uses the same way
-  (+0x1450), but what sets it was not established, so it is left out.
+- No target lock. Stage 6 found that RAC3's RY3NO does not have one either ([results](RY3NO_STAGE6_RESULTS.md)).
 - The sight check uses RAC3's rule. RAC2's own guns also see through some classes in a list of theirs.
 
 ## Splash that seems to follow the missiles' path

@@ -26,6 +26,8 @@ class Game {
 public:
     virtual ~Game() = default;
     virtual bool may_fire() = 0;
+    // True while he aims in first person.
+    virtual bool aiming() = 0;
     // Where a shot leaves the gun (short of any wall in between) and its direction (a unit vector).
     // `offset` is in the gun's own axes.
     virtual bool muzzle(Vec offset, Vec& from, Vec& direction) = 0;

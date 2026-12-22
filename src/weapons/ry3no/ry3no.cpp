@@ -10,6 +10,8 @@
 namespace rac3::ry3no {
 
 namespace {
+// ryno_update: once in first person, no shot for 40 ticks of 60 a second, or 33 of 50 on PAL.
+constexpr float kAimDelay = 2.0f / 3.0f;
 constexpr std::uint32_t kLancer = 30;  // the stock weapon whose hand pose it borrows
 
 // ryno_missile_update hits what it meets and splashes a tenth of that. From V2 on (func_L01_003DDDA8)
@@ -30,6 +32,7 @@ struct State {
     Game* game = nullptr;
     Missiles* missiles = nullptr;
     float wait = 0.0f;  // seconds until the next volley
+    float aim_wait = kAimDelay;  // seconds in first person until he may fire
 };
 State g_state;
 
@@ -39,13 +42,19 @@ void on_trigger(void* user, const orw_trigger* t) {
     State& s = *static_cast<State*>(user);
     // Half a tick of slack: added-up ticks are never exactly a second.
     if (s.wait > t->tick_seconds * 0.5f) s.wait -= t->tick_seconds;
+    if (!s.game->aiming()) {
+        s.aim_wait = kAimDelay;
+    } else if (s.aim_wait > 0.0f) {
+        s.aim_wait -= t->tick_seconds;
+    }
     const std::size_t level = std::clamp<std::size_t>(t->level, 1, kLevels) - 1;
     const Volley& volley = kVolleys[level];
     const auto most = static_cast<std::size_t>(volley.missiles);
     const std::vector<Candidate> targets = s.game->targets(kCone, most);
     s.game->mark(targets);
     if (!t->held || !s.game->may_fire()) return;
-    if (s.wait <= t->tick_seconds * 0.5f && s.framework->shoot(t->weapon) == ORW_OK) {
+    const bool ready = !s.game->aiming() || s.aim_wait <= t->tick_seconds * 0.5f;
+    if (ready && s.wait <= t->tick_seconds * 0.5f && s.framework->shoot(t->weapon) == ORW_OK) {
         s.wait = s.balance->seconds_between_shots[level];
         s.game->start_firing_pose();
         Vec from, direction;
@@ -89,6 +98,7 @@ orw_weapon_desc describe(BalanceMode mode) {
     d.level_count = kLevels;
     std::transform(b.xp_points.begin(), b.xp_points.end(), d.level_xp,
                    [](std::uint32_t points) { return points * kXpUnitsPerPoint; });
+    d.xp_scale = b.xp_scale;
     std::copy(b.max_ammo.begin(), b.max_ammo.end(), d.level_max_ammo);
     d.pickup_ammo = b.crate_ammo;
     // No price yet, so vendors do not sell it.
@@ -98,7 +108,7 @@ orw_weapon_desc describe(BalanceMode mode) {
 std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Missiles& missiles,
                              std::uint32_t& weapon) {
     const orw_weapon_desc d = describe(mode);
-    g_state = State{&framework, &balance(mode), &game, &missiles, 0.0f};
+    g_state = State{&framework, &balance(mode), &game, &missiles};
     return framework.register_weapon(&d, on_trigger, &g_state, &weapon);
 }
 

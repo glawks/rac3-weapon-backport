@@ -23,8 +23,7 @@ first run in RAC2 found that 0.2.0 fired while hanging from a ledge. 0.2.1 fixes
 ## Differences from RAC3
 
 - The wait after drawing is RAC2's 23 ticks, not RAC3's 19.
-- RAC3 also waits 33 ticks when the hero enters his ready stance. RAC2's RYNO II does the same with 40. That stance is not
-  set up here, so neither is the wait.
+- Both games also hold back the first shot in first person. Added in Stage 6 ([results](RY3NO_STAGE6_RESULTS.md)).
 - **No firing pose.** Firing in a jump leaves the hero in his plain flip. RAC2's guns call
   `start_equipped_item_animation` (`func_L00_002AF568`) at each shot, which holds the gun arm in its firing pose over any
   other move, and `cancel_hero_item_animation` (`func_L00_002AF7D0`) when the button is let go. RAC3's `ryno_update` makes
