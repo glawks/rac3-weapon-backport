@@ -25,6 +25,8 @@ struct Balance {
     std::array<float, kLevels> damage;
     float first_splash;                                 // V1: to everything in reach besides
     std::int32_t crate_ammo;                            // rounds in one crate pickup
+    std::int32_t price, ammo_price;                     // bolts, for the weapon and for a round
+    std::int32_t vendor_planet;                         // sold from the first visit there (RAC2's level number)
 };
 
 }  // namespace rac3::ry3no

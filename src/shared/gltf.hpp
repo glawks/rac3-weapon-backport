@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "shared/rac3_data.hpp"
+#include "shared/vec.hpp"
 
 namespace rac3 {
 
@@ -34,6 +35,18 @@ struct Json {
     std::size_t push(Json item);  // its place
 };
 
+// One triangle, in the model's own axes and at rest.
+struct Face {
+    struct Corner {
+        Vec place;
+        float uv[2] = {0.0f, 0.0f};
+    };
+    Corner corners[3];
+    std::string picture;  // beside the model
+    bool glows = false;   // drawn at `brightness`, whatever the light (Model::light)
+    float brightness = 1.0f;
+};
+
 class Model {
 public:
     explicit Model(const Bytes& glb);
@@ -47,9 +60,11 @@ public:
     // cannot set, which is black.
     void light(float level);
 
+    std::vector<Face> faces() const;
+
 private:
     Json& primitives();
-    std::vector<float> numbers(std::size_t accessor) const;
+    std::vector<float> numbers(std::size_t accessor, std::size_t each = 1) const;  // `each` a vertex
     std::vector<std::uint32_t> indices(std::size_t accessor) const;
     const std::uint8_t* data(std::size_t accessor, std::size_t size, int type, std::size_t& count, std::size_t& stride) const;
     std::size_t add_accessor(const Bytes& data, std::size_t count, int type, const char* shape);

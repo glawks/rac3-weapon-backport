@@ -20,6 +20,10 @@ constexpr Balance kRac3Balance = {
     // approximation: RAC3's crates give none (+0x88 is 0), but the framework has no way to leave a
     // weapon out of its crate drops, and reads 0 as an eighth of the cap. 1 is its least.
     /* crate_ammo */ 1,
+    /* price, ammo_price */ 3000000, 1000,               // authentic, +0x7C and +0x84
+    // approximation: RAC3 sells it in challenge mode only, which the framework cannot ask for. This is
+    // RAC2's last planet.
+    /* vendor_planet */ 20,                              // Yeedil
 };
 
 }  // namespace rac3::ry3no

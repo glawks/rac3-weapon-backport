@@ -44,11 +44,17 @@ public:
 
     // Effect picture `number` as a .png.
     Bytes effect_picture(int number) const;
+    // The icon of picture id `id` as the HUD draws it, as a .png.
+    Bytes icon(int id) const;
+    // Text `id` in the disc's first language, without its colours and the like. Empty for none.
+    std::string text(int id) const;
     SoundBank sounds() const;
     // Which of the bank's sounds is sound `number` of moby class `moby_class`.
     std::size_t sound_of(int moby_class, int number) const;
 
 private:
+    Bytes section(std::size_t number) const;
+
     Bytes m_file, m_index, m_core;
     std::size_t m_bank_end = 0;
 };

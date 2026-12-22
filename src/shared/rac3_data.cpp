@@ -178,17 +178,21 @@ Bytes png(const Bytes& rgba, int width, int height) {
 // ---- a level ----
 
 Rac3Level::Rac3Level(const fs::path& file) : m_file(read_file(file)) {
-    const std::size_t base = place(m_file, 0x10) * kSector;
-    m_bank_end = base;
-    const auto section = [&](std::size_t number) {
-        const std::size_t at = base + place(m_file, base + number * 8), size = place(m_file, base + number * 8 + 4);
-        if (at > m_file.size() || m_file.size() - at < size) fail("a level that ends too early");
-        const std::uint8_t* data = m_file.data() + at;
-        return size > 3 && std::memcmp(data, "WAD", 3) == 0 ? unpack_wad(data, size) : Bytes(data, data + size);
-    };
+    m_bank_end = place(m_file, 0x10) * kSector;
     m_index = section(1);
     m_core = section(9);
 }
+
+Bytes Rac3Level::section(std::size_t number) const {
+    const std::size_t at = m_bank_end + place(m_file, m_bank_end + number * 8), size = place(m_file, m_bank_end + number * 8 + 4);
+    if (at > m_file.size() || m_file.size() - at < size) fail("a level that ends too early");
+    const std::uint8_t* data = m_file.data() + at;
+    return size > 3 && std::memcmp(data, "WAD", 3) == 0 ? unpack_wad(data, size) : Bytes(data, data + size);
+}
+
+namespace {
+std::size_t console_order(std::size_t colour) { return (colour & 0xE7) | (colour & 8) << 1 | (colour & 16) >> 1; }
+}  // namespace
 
 Bytes Rac3Level::effect_picture(int number) const {
     const std::size_t count = place(m_index, 0x58), table = place(m_index, 0x5C), bank = place(m_index, 0x68);
@@ -199,8 +203,7 @@ Bytes Rac3Level::effect_picture(int number) const {
     if (width == 0 || height == 0 || width > 1024 || height > 1024) fail("an effect picture of a strange size");
     Bytes rgba;
     for (std::size_t i = 0; i < width * height; ++i) {
-        std::size_t colour = get<std::uint8_t>(m_core, pixels + i);
-        colour = (colour & 0xE7) | (colour & 8) << 1 | (colour & 16) >> 1;  // the console's order
+        const std::size_t colour = console_order(get<std::uint8_t>(m_core, pixels + i));
         for (std::size_t c = 0; c < 4; ++c) {
             const int value = get<std::uint8_t>(m_core, palette + colour * 4 + c);
             // 128 is fully opaque there.
@@ -208,6 +211,58 @@ Bytes Rac3Level::effect_picture(int number) const {
         }
     }
     return png(rgba, static_cast<int>(width), static_cast<int>(height));
+}
+
+// RAC1's layout: a list of ids, the frames of each, and where a frame's palette and pixels are, each in
+// one of five banks.
+Bytes Rac3Level::icon(int id) const {
+    const Bytes head = section(3);
+    const std::size_t count = get<std::uint16_t>(head, 0), ids = place(head, 4), frames = place(head, 8);
+    std::size_t entry = 0;
+    while (entry < count && get<std::uint16_t>(head, ids + entry * 8) != id) ++entry;
+    if (entry == count) fail("no icon " + std::to_string(id));
+    const std::size_t frame = frames + std::size_t{4} * get<std::uint16_t>(head, ids + entry * 8 + 4);
+    const std::size_t palette = get<std::uint16_t>(head, frame), pixels = get<std::uint16_t>(head, frame + 2);
+    // Each bank's list ends where the next one's starts.
+    const auto bank = [&](std::size_t ends, std::size_t number) {
+        for (std::size_t b = 0; b < 5; ++b) {
+            if (number < place(head, ends + b * 4)) return section(4 + b);
+        }
+        fail("an icon in no bank");
+    };
+    const Bytes colours = bank(0x14, palette), shape = bank(0x34, pixels);
+    const std::size_t from = get<std::uint32_t>(head, place(head, 12) + palette * 8) & 0x7FFFFFFF;
+    const std::size_t place_of = place(head, 16) + pixels * 8;
+    const std::size_t at = get<std::uint32_t>(head, place_of) & 0x7FFFFFFF;
+    const int wide = get<std::uint8_t>(head, place_of + 6), high = get<std::uint8_t>(head, place_of + 7);
+    if (wide > 9 || high > 9) fail("an icon of a strange size");
+    Bytes rgba;
+    for (std::size_t i = 0; i < std::size_t{1} << (wide + high); ++i) {
+        const std::size_t colour = console_order(get<std::uint8_t>(shape, at + i));
+        for (std::size_t c = 0; c < 4; ++c) {
+            const int value = get<std::uint8_t>(colours, from + colour * 4 + c);
+            rgba.push_back(static_cast<std::uint8_t>(c == 3 ? std::min(value * 2, 255) : value));
+        }
+    }
+    return png(rgba, 1 << wide, 1 << high);
+}
+
+// In the level's "gameplay" data: how many there are, their size, and for each its place and its id.
+std::string Rac3Level::text(int id) const {
+    const std::size_t at = place(m_file, 0x20) * kSector;
+    if (at == 0 || at >= m_file.size()) fail("a level without its texts");
+    const Bytes data = unpack_wad(m_file.data() + at, m_file.size() - at);
+    const std::size_t table = place(data, 0x10), count = place(data, table), first = table + 8;
+    for (std::size_t i = 0; i < count; ++i) {
+        if (get<std::int32_t>(data, first + i * 16 + 4) != id) continue;
+        std::string out;
+        for (std::size_t c = first + place(data, first + i * 16);; ++c) {
+            const auto letter = get<std::uint8_t>(data, c);
+            if (letter == 0) return out;
+            if (letter >= 0x20) out += static_cast<char>(letter);
+        }
+    }
+    return {};
 }
 
 SoundBank Rac3Level::sounds() const {

@@ -67,13 +67,6 @@ public:
     std::uint32_t body() const { return moby(0x2290); }
     std::uint32_t held_gun() const { return moby(0x1220); }
 
-    // Where the held gun is, false when he holds none.
-    bool gun_position(Vec& out) const {
-        const std::uint32_t gun = held_gun();
-        if (gun != 0) out = vec(gun + 0x10);
-        return gun != 0;
-    }
-
     // Where a shot leaves the held gun, `offset` being in the gun's own axes, and which way.
     bool muzzle(Vec offset, Vec& from, Vec& direction) const {
         const std::uint32_t gun = held_gun();

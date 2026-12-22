@@ -142,10 +142,14 @@ void test_assets() {
         // Each piece is a dark and a glowing half.
         CHECK(gun.primitives() == (level == 4 ? 2 : 2 * (level + 1)));
     }
-    const orw_weapon_desc d = ry3no::describe(BalanceMode::Rac2, a.guns);
+    const orw_weapon_desc d = ry3no::describe(BalanceMode::Rac2, a);
     CHECK(d.model_source == nullptr && d.level_model_source[4] == a.guns[4].model && d.level_model_scale[4] == a.guns[4].scale);
     CHECK(near(d.level_model_scale[0], 0.0494892f) && d.level_model_source[5] == nullptr);
-    CHECK(ry3no::describe(BalanceMode::Rac2, ry3no::own_assets().guns).level_model_source[0] == nullptr);
+    CHECK(d.menu_model_source == a.guns[0].model && d.icon_picture == a.icon && d.menu_picture == a.picture);
+    const ry3no::Assets own = ry3no::own_assets();
+    const orw_weapon_desc plain = ry3no::describe(BalanceMode::Rac2, own);
+    CHECK(plain.level_model_source[0] == nullptr && plain.menu_model_source == nullptr);
+    CHECK(std::string(plain.icon_picture) == "assets/ry3no_icon.png");
     fs::remove_all(folder);
 }
 

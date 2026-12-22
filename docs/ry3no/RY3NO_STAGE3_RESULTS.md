@@ -32,7 +32,7 @@ and says it looks good, with a screenshot of a V2 volley in flight.
 | Corkscrew, degrees a second, either way round | 360 to 600 | the same | authentic, 6 to 10 a tick at 60 a second |
 | Wait at the gun before leaving | none | up to 0.5 s each | authentic |
 | Ends after | 5 s, 60 units from the hero, or the edge of the level's space | the same | authentic |
-| Leaves from | (0.513, -1.0, 0.183) in the gun's axes | the gun's own place | authentic. The RYNO II has the same point |
+| Leaves from | (0.513, -1.0, 0.183) in the gun's axes | the same | authentic for V1, and the RYNO II has the same point. RAC3's V2 and later leave from the gun's own place, Ratchet's hand; changed at the owner's request in 0.10.0 |
 
 - **Aim:** along the hero's aim, or the gun's barrel in the states that turn it by themselves. In first person, from just
   below and right of the camera. RAC3 and the RYNO II do the same.

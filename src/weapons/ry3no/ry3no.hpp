@@ -9,8 +9,8 @@
 #include "shared/balance_mode.hpp"
 #include "shared/missiles.hpp"
 #include "shared/targeting.hpp"
+#include "weapons/ry3no/assets.hpp"
 #include "weapons/ry3no/balance.hpp"
-#include "weapons/ry3no/gun.hpp"
 #include "weapons/ry3no/rynocirator.hpp"
 
 namespace rac3::ry3no {
@@ -20,9 +20,9 @@ constexpr const char* kId = "rac3-weapons/ry3no";
 
 const Balance& balance(BalanceMode mode);
 
-// How the RY3NO is described to the framework, with the gun of each level (none: the Lancer). Its
-// strings are constants and `guns`'.
-orw_weapon_desc describe(BalanceMode mode, const std::vector<Gun>& guns);
+// How the RY3NO is described to the framework, with what it is shown with (no gun: the Lancer).
+// Its strings are constants and `assets`'.
+orw_weapon_desc describe(BalanceMode mode, const Assets& assets);
 
 // What it needs of the game, so that tests can stand in for it.
 class Game {
@@ -53,8 +53,8 @@ public:
 
 // Registers it and answers its fire button from then on, adding its missiles to `missiles` and
 // the RYNOCIRATOR's strikes to `strikes`. The references must outlive the framework's use of them,
-// but for `guns`. Returns the framework's ORW_OK or ORW_E_* and writes its handle into `weapon`.
-std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, const std::vector<Gun>& guns, Game& game,
+// but for `assets`. Returns the framework's ORW_OK or ORW_E_* and writes its handle into `weapon`.
+std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, const Assets& assets, Game& game,
                              Missiles& missiles, Strikes& strikes, std::uint32_t& weapon);
 
 }  // namespace rac3::ry3no

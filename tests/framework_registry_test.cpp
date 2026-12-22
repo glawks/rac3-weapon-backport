@@ -13,8 +13,10 @@ using Save = std::vector<std::uint8_t>;
 
 namespace {
 
+const rac3::ry3no::Assets kAssets;  // the description points into it
+
 orw::Handle add(orw::Registry& registry, BalanceMode mode) {
-    const orw_weapon_desc d = rac3::ry3no::describe(mode, {});
+    const orw_weapon_desc d = rac3::ry3no::describe(mode, kAssets);
     orw::WeaponDef def;
     def.id = d.id;
     def.name = d.name;
@@ -28,6 +30,10 @@ orw::Handle add(orw::Registry& registry, BalanceMode mode) {
     def.level_max_ammo.assign(d.level_max_ammo, d.level_max_ammo + d.level_count);
     def.xp_scale = 1.0f;
     def.pickup_ammo = d.pickup_ammo;
+    def.price = d.price;
+    def.ammo_price = d.ammo_price;
+    def.vendor_planet = d.vendor_planet;
+    for (std::uint32_t i = 0; i < d.level_count; ++i) def.level_name.push_back(d.level_name[i] != nullptr ? d.level_name[i] : "");
     orw::Handle h = orw::kNoWeapon;
     CHECK(registry.register_weapon(d.owner, def, &h) == orw::Result::Ok);
     return h;
@@ -53,6 +59,7 @@ int main() {
             total = step;
             CHECK(registry.state(h)->level == i + 2);
             CHECK(registry.max_ammo(h) == b.max_ammo[i + 1]);
+            CHECK(registry.name(h) == (i == 3 ? "RYNOCIRATOR" : "RY3NO"));
             CHECK(registry.state(h)->ammo == b.max_ammo[i + 1]);  // a level-up fills it
             if (mode == BalanceMode::Rac3 && i == 0) at_v2 = registry.save();
         }

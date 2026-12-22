@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Finds the Custom Weapon Framework, registers each weapon that is switched on, and runs what they
 // share: the hero's firing pose, the targets, the missiles and their hits.
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <exception>
@@ -172,7 +173,11 @@ public:
         tick_gun();
         tick_strikes();
         if (m_missiles.all().empty()) return;
-        m_hero.gun_position(m_gun);  // the last place, once he has put it away
+        // Where waiting missiles leave from: the last muzzle, once he has put the gun away. RAC3 has
+        // them leave from the gun's own place, which is his hand; the owner wants the barrel.
+        const auto waits = [](const rac3::Missile& m) { return m.waiting(); };
+        rac3::Vec from, along;
+        if (std::any_of(m_missiles.all().begin(), m_missiles.all().end(), waits) && muzzle(m_muzzle, from, along)) m_gun = from;
         m_ended.clear();
         m_missiles.tick(m_seconds, m_hero.position(), m_gun, m_world,
                         [this](const rac3::Missile& m, const rac3::Contact& c) { m_ended.push_back({m, c}); },
@@ -321,7 +326,7 @@ private:
     float m_seconds;  // in a game tick
     std::uint32_t m_loads = 0;
     bool m_logged = false;
-    rac3::Vec m_gun;
+    rac3::Vec m_gun;  // its muzzle
     rac3::Missiles m_missiles;
     std::vector<End> m_ended;  // on something, this tick
     std::vector<rac3::MissileStyle> m_styles;
@@ -345,14 +350,14 @@ const orw_service_v1* find_framework(const openrac::Mod& mod) {
     const auto* framework = mod.service<orw_service_v1>(ORW_SERVICE_NAME, ORW_SERVICE_VERSION, &version);
     if (framework == nullptr) {
         mod.error("no weapons added: the Custom Weapon Framework's service was not found. "
-                  "Install Custom Weapon Framework 0.59.0 or later and switch it on.");
+                  "Install Custom Weapon Framework 0.60.0 or later and switch it on.");
         return nullptr;
     }
     if (version != ORW_SERVICE_VERSION || framework->size < sizeof(orw_service_v1)) {
         mod.error("no weapons added: this Custom Weapon Framework offers service version " + std::to_string(version) +
                   " with a table of " + std::to_string(framework->size) + " bytes. This mod needs version " +
                   std::to_string(ORW_SERVICE_VERSION) + " with at least " + std::to_string(sizeof(orw_service_v1)) +
-                  " bytes (framework 0.59.0).");
+                  " bytes (framework 0.60.0).");
         return nullptr;
     }
     return framework;
@@ -383,7 +388,7 @@ void add_ry3no(const openrac::Mod& mod, const orw_service_v1& framework) {
     g_play->use(assets);
     const BalanceMode mode = balance_setting(mod, "ry3no_balance");
     std::uint32_t weapon = 0;
-    const std::int32_t result = rac3::ry3no::register_weapon(framework, mode, assets.guns, *g_play, g_play->missiles(),
+    const std::int32_t result = rac3::ry3no::register_weapon(framework, mode, assets, *g_play, g_play->missiles(),
                                                               g_play->strikes(), weapon);
     if (result != ORW_OK) {
         mod.error("RY3NO: the framework refused it (" + std::to_string(result) + "). Its own log line says why.");
@@ -409,4 +414,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.9.1", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.10.0", load)

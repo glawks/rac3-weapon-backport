@@ -103,7 +103,7 @@ weapons with models of their own, and OpenRAC has 256 for all mods. Nothing in i
 ### Differences from RAC3
 
 - The Lancer still runs underneath, unseen. In first person its ring in the middle of the screen is expected to stay (from the code, not yet seen): having the RY3NO's own gun does not remove it, unlike what the Stage 6 notes expected.
-- The icon is still the Lancer's (Stage 9).
+- The icon is still the Lancer's ([Stage 9](RY3NO_STAGE9_RESULTS.md) changes it).
 
 ### Checks
 
@@ -115,5 +115,8 @@ weapons with models of their own, and OpenRAC has 256 for all mods. Nothing in i
 | Mod and framework together in a stand-in host, three discs, both modes: five models taken | pass |
 | Movements and light in a stand-in host, three discs | pass, against stand-ins for the game's routines |
 | An older mod (0.8.0, built against 0.58.0) with framework 0.59.0 | pass: accepted |
-| V5's gun in RAC2 (0.9.0, the owner's picture): place in the hand | looks right |
-| The gun in RAC2: glow in 0.9.1, movements, light, V1 to V4 and level-ups | **not tested yet** |
+| The gun in RAC2 (0.9.0 and 0.9.1, the owner's pictures of V1, V2 and V5): place in the hand, glow | looks right |
+| Sounds in RAC2 | the owner: good, in line with the game's own, at launch and on impact |
+| V2's missiles in RAC2 | the owner: they change to V2's look. They left his hand instead of the barrel: fixed in 0.10.0 |
+| A crate pickup in RAC2 | the owner: gives 1 round |
+| In RAC2: V3's and V4's guns, movements, the light at the muzzle | **not reported yet** |

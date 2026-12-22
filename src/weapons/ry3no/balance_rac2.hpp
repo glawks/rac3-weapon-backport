@@ -22,6 +22,9 @@ constexpr Balance kRac2Balance = {
     /* first_splash */ 10.0f,
     // RAC2-adjusted: the framework's least, since one round is a whole volley.
     /* crate_ammo */ 1,
+    // RAC2-adjusted: what the RYNO II costs, eight of its 50 bolt rockets, and the planet that sells it.
+    /* price, ammo_price */ 1000000, 400,
+    /* vendor_planet */ 4,  // Barlow
 };
 
 }  // namespace rac3::ry3no

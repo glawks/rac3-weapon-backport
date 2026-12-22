@@ -243,7 +243,7 @@ void check_hero() {
 
     // The muzzle: no gun, then one whose barrel points along +X, its axes being right, back and up.
     rac3::Vec from, direction;
-    CHECK(!hero.muzzle({}, from, direction) && !hero.gun_position(from));
+    CHECK(!hero.muzzle({}, from, direction));
     put(kHero + 0x1220, kGun);
     put_vec(kGun + 0x10, {10, 20, 30});
     put_vec(kGun + 0xC0, {0, -1, 0});
@@ -297,8 +297,9 @@ void check_hero() {
 
 int main() {
     check_hero();
-    const orw_weapon_desc rac3 = ry3no::describe(BalanceMode::Rac3, {});
-    const orw_weapon_desc rac2 = ry3no::describe(BalanceMode::Rac2, {});
+    const ry3no::Assets assets;
+    const orw_weapon_desc rac3 = ry3no::describe(BalanceMode::Rac3, assets);
+    const orw_weapon_desc rac2 = ry3no::describe(BalanceMode::Rac2, assets);
 
     // RAC3 mode holds the Stage 0 values. Experience is in the games' 1/32 points.
     const std::int32_t ammo[] = {25, 30, 35, 40, 50};
@@ -307,6 +308,8 @@ int main() {
     for (int i = 0; i < 4; ++i) CHECK(rac3.level_xp[i] == xp[i]);
     CHECK(rac3.starting_ammo == 25);
     CHECK(rac3.xp_scale == 100.0f && rac2.xp_scale == 10.0f);
+    CHECK(rac3.price == 3000000 && rac3.ammo_price == 1000 && rac3.vendor_planet == 20);
+    CHECK(rac2.price == 1000000 && rac2.ammo_price == 400 && rac2.vendor_planet == 4);
     // Both modes need the same kills for each level.
     for (int i = 0; i < 4; ++i) CHECK(rac3.level_xp[i] / rac3.xp_scale == rac2.level_xp[i] / rac2.xp_scale);
 
@@ -318,7 +321,9 @@ int main() {
         CHECK((d.flags & ORW_FLAG_STARTS_OWNED) == 0);
         CHECK(d.cooldown_seconds == 0.0f);  // the weapon keeps its own rate
         CHECK(d.pickup_ammo > 0);  // 0 would mean an eighth of the cap
-        CHECK(d.price == 0 && d.ammo_price == 0);
+        // V1 to V4 go by the weapon's name.
+        CHECK(std::string(d.name) == "RY3NO" && std::string(d.level_name[4]) == "RYNOCIRATOR" && d.level_name[3] == nullptr);
+        CHECK(!std::string(d.description).empty() && d.icon_picture == nullptr && d.menu_picture == nullptr);
     }
 
     orw_service_v1 framework{};

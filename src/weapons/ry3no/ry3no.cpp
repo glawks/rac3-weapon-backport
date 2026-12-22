@@ -99,14 +99,17 @@ const Balance& balance(BalanceMode mode) {
     return mode == BalanceMode::Rac3 ? kRac3Balance : kRac2Balance;
 }
 
-orw_weapon_desc describe(BalanceMode mode, const std::vector<Gun>& guns) {
+orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     const Balance& b = balance(mode);
     orw_weapon_desc d{};
     d.size = sizeof d;
     d.owner = "rac3-weapons";
     d.id = kId;
     d.name = "RY3NO";
-    d.description = "Fires a volley of homing missiles.";
+    d.level_name[kLevels - 1] = "RYNOCIRATOR";
+    d.description = assets.description.c_str();
+    if (!assets.icon.empty()) d.icon_picture = assets.icon.c_str();
+    if (!assets.picture.empty()) d.menu_picture = assets.picture.c_str();
     d.look = kLancer;
     d.flags = ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE;
     d.cooldown_seconds = 0.0f;  // on_trigger keeps the rate: it changes with the level
@@ -118,6 +121,7 @@ orw_weapon_desc describe(BalanceMode mode, const std::vector<Gun>& guns) {
     d.xp_scale = b.xp_scale;
     std::copy(b.max_ammo.begin(), b.max_ammo.end(), d.level_max_ammo);
     d.pickup_ammo = b.crate_ammo;
+    const std::vector<Gun>& guns = assets.guns;
     // Both games put a gun's own axes on the hand's, so it needs no turn and no offset.
     static_assert(kLevels <= ORW_MAX_LEVELS);
     for (std::size_t level = 0; level < guns.size() && level < kLevels; ++level) {
@@ -125,13 +129,22 @@ orw_weapon_desc describe(BalanceMode mode, const std::vector<Gun>& guns) {
         d.level_model_source[level] = guns[level].model.c_str();
         d.level_model_scale[level] = guns[level].scale;
     }
-    // No price yet, so vendors do not sell it.
+    d.price = b.price;
+    d.ammo_price = b.ammo_price;
+    d.vendor_planet = b.vendor_planet;
+    // The vendor's preview: upright with the turn that stands RAC1's Blaster up, whose axes are the same.
+    if (!guns.empty() && !guns[0].model.empty()) {
+        d.menu_model_source = guns[0].model.c_str();
+        d.menu_model_scale = guns[0].scale;
+        d.menu_model_rotation[0] = -45.0f;
+        d.menu_model_rotation[1] = -90.0f;
+    }
     return d;
 }
 
-std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, const std::vector<Gun>& guns, Game& game,
+std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, const Assets& assets, Game& game,
                              Missiles& missiles, Strikes& strikes, std::uint32_t& weapon) {
-    const orw_weapon_desc d = describe(mode, guns);
+    const orw_weapon_desc d = describe(mode, assets);
     g_state = State{&framework, &balance(mode), &game, &missiles, &strikes};
     return framework.register_weapon(&d, on_trigger, &g_state, &weapon);
 }

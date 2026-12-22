@@ -3,8 +3,10 @@
 
 #include <algorithm>
 #include <exception>
+#include <stdexcept>
 
 #include "shared/gltf.hpp"
+#include "shared/picture.hpp"
 #include "shared/rac3_data.hpp"
 #include "weapons/ry3no/balance.hpp"
 
@@ -14,9 +16,10 @@ namespace fs = std::filesystem;
 
 namespace {
 // In the mod's folder. The number goes up when what is made there changes.
-const std::string kMade = "rac3/ry3no-2/";
+const std::string kMade = "rac3/ry3no-3/";
 // Class 6257's scale, and class 7649's, which V5 has. Their glow is 0x787878 (+0x40 of each class).
 constexpr float kGunScale = 0.0494892f, kLastGunScale = 0.0570947f, kGunGlow = 120.0f / 128.0f;
+constexpr int kIcon = 60012, kName = 192, kDescription = 2772;  // the weapon table's row 151
 constexpr float kRibbonHalf = 0.2125f;  // func_L01_003DE510: a quarter of 0.85
 
 struct Recipe {
@@ -57,6 +60,8 @@ Assets own_assets() {
         a.guns.push_back({"", last ? kLastGunScale : kGunScale, last ? 11.0f / 30.0f : 8.0f / 30.0f, last ? 0.3f : 8.0f / 30.0f});
     }
     a.ray = "assets/ray.glb";
+    a.icon = "assets/ry3no_icon.png";
+    a.picture = "assets/ry3no_picture.png";
     for (const Recipe& r : kRecipes) {
         a.noises[static_cast<std::size_t>(r.noise)] = {{std::string("assets/") + r.name + ".wav"}, r.range};
     }
@@ -131,6 +136,42 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
     };
     gun("RY3NO gun", 0, kLevels - 1, {6257, 200114, 200113, 200112});
     gun("RYNOCIRATOR gun", kLevels - 1, kLevels, {7649});
+
+    part("RY3NO picture", [&] {
+        if (a.guns[0].model.empty()) throw std::runtime_error("there is no RY3NO gun to draw");
+        const std::string file = kMade + "picture.png";
+        once(folder, "picture", [&] {
+            // From its left and a little above and ahead. The barrel is at -y and its top at +x.
+            const Vec right = unit({0.12f, 0.86f, 0.5f}), ahead = unit(cross(right, {1.0f, 0.0f, 0.0f}) + Vec{0.3f, 0.0f, 0.0f});
+            const Vec up = unit(cross(ahead, right));
+            const Picture p = draw_model(folder / fs::u8path(a.guns[0].model), {right, up}, 768, 512);
+            write_file(folder / fs::u8path(file), png(p.rgba, static_cast<int>(p.width), static_cast<int>(p.height)));
+        });
+        a.picture = file;
+    });
+
+    part("RY3NO icon", [&] {
+        const std::string file = kMade + "icon.png";
+        once(folder, "icon", [&] { write_file(folder / fs::u8path(file), Rac3Level(level).icon(kIcon)); });
+        a.icon = file;
+    });
+
+    part("RY3NO description", [&] {
+        const fs::path file = folder / fs::u8path(kMade + "description.txt");
+        once(folder, "description", [&] {
+            const Rac3Level rac3(level);
+            if (rac3.text(kName) != "RY3NO") throw std::runtime_error("this disc has its texts in another order");
+            std::string text = rac3.text(kDescription);
+            while (!text.empty() && text.back() == ' ') text.pop_back();
+            // What the framework takes.
+            if (text.empty() || text.size() > 240 || std::any_of(text.begin(), text.end(), [](char c) { return c < ' ' || c > '~'; })) {
+                throw std::runtime_error("this disc's text has letters RAC2's vendor cannot show");
+            }
+            write_file(file, Bytes(text.begin(), text.end()));
+        });
+        const Bytes text = read_file(file);
+        a.description.assign(text.begin(), text.end());
+    });
 
     part("RY3NO sounds", [&] {
         const auto file = [](const Recipe& r, int take) { return kMade + r.name + "_" + std::to_string(take) + ".wav"; };

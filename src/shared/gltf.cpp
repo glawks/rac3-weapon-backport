@@ -230,11 +230,11 @@ const std::uint8_t* Model::data(std::size_t accessor, std::size_t size, int type
     return m_data.data() + from;
 }
 
-std::vector<float> Model::numbers(std::size_t accessor) const {
+std::vector<float> Model::numbers(std::size_t accessor, std::size_t each) const {
     std::size_t count = 0, stride = 0;
-    const std::uint8_t* from = data(accessor, 4, kFloat, count, stride);
-    std::vector<float> out(count);
-    for (std::size_t i = 0; i < count; ++i) std::memcpy(&out[i], from + i * stride, 4);
+    const std::uint8_t* from = data(accessor, each * 4, kFloat, count, stride);
+    std::vector<float> out(count * each);
+    for (std::size_t i = 0; i < count; ++i) std::memcpy(&out[i * each], from + i * stride, each * 4);
     return out;
 }
 
@@ -344,6 +344,34 @@ void Model::light(float level) {
             primitives().push(glow);
         }
     }
+}
+
+std::vector<Face> Model::faces() const {
+    std::vector<Face> out;
+    for (const auto& member : m_doc.at("meshes").at(std::size_t{0}).at("primitives").members) {
+        const Json& p = member.second;
+        const std::vector<float> places = numbers(p.at("attributes").at("POSITION").whole(), 3);
+        const std::vector<float> uvs = numbers(p.at("attributes").at("TEXCOORD_0").whole(), 2);
+        const Json& surface = m_doc.at("materials").at(p.at("material").whole()).at("pbrMetallicRoughness");
+        const Json& texture = m_doc.at("textures").at(surface.at("baseColorTexture").at("index").whole());
+        const std::string quoted = m_doc.at("images").at(texture.at("source").whole()).at("uri").plain;
+        Face f;
+        f.picture = quoted.substr(1, quoted.size() - 2);
+        f.glows = p.at("attributes").find("COLOR_0") != nullptr;  // as light() leaves them
+        if (const Json* shade = surface.find("baseColorFactor")) {
+            f.brightness = std::strtof(shade->at(std::size_t{0}).plain.c_str(), nullptr) * (f.glows ? kMost : 1.0f);
+        }
+        const std::vector<std::uint32_t> corners = indices(p.at("indices").whole());
+        for (std::size_t c = 0; c + 2 < corners.size(); c += 3) {
+            for (std::size_t k = 0; k < 3; ++k) {
+                const std::size_t v = corners[c + k];
+                if (v >= places.size() / 3 || v >= uvs.size() / 2) fail("a model names a vertex it does not have");
+                f.corners[k] = {{places[v * 3], places[v * 3 + 1], places[v * 3 + 2]}, {uvs[v * 2], uvs[v * 2 + 1]}};
+            }
+            out.push_back(f);
+        }
+    }
+    return out;
 }
 
 }  // namespace rac3
