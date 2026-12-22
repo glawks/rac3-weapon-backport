@@ -2,7 +2,8 @@
 
 `rac3-weapons` 0.3.0: the hero holds his firing pose while the button is down, and each shot launches 8 missiles at V1 or
 16 from V2. They hit nothing, do no damage, seek nothing and fly through walls: those are Stages 4 and 5. The framework
-is 0.58.0, unchanged. **Nothing here has been seen in RAC2 yet.** The checks below ran on the build machine.
+is 0.58.0, unchanged. The owner has run it in RAC2
+and says it looks good, with a screenshot of a V2 volley in flight.
 
 ## Firing pose
 
@@ -59,6 +60,6 @@ is 0.58.0, unchanged. **Nothing here has been seen in RAC2 yet.** The checks bel
 | Muzzle and aim from the hero's and gun's fields | pass, with made-up memory |
 | The built mod in a stand-in host on all three discs: props reused (26 at most for a held V5), frozen in a menu, dropped at a level load, no props to be had, first person | pass |
 | Registers with the real framework 0.58.0 in a stand-in host | pass (PAL, RAC3 mode) |
-| In RAC2: the pose, standing, running and in a jump | **not run** |
-| In RAC2: missiles seen, their size, path and number | **not run** |
+| In RAC2: a V2 volley is seen flying as a cluster of small orange darts | pass, by the owner's screenshot |
+| In RAC2: the pose, first person and ledges | the owner says "looks good" about the whole build, **not reported one by one** |
 | In RAC2: PAL and the other NTSC-U disc | **not run** |
