@@ -350,14 +350,14 @@ const orw_service_v1* find_framework(const openrac::Mod& mod) {
     const auto* framework = mod.service<orw_service_v1>(ORW_SERVICE_NAME, ORW_SERVICE_VERSION, &version);
     if (framework == nullptr) {
         mod.error("no weapons added: the Custom Weapon Framework's service was not found. "
-                  "Install Custom Weapon Framework 0.60.0 or later and switch it on.");
+                  "Install Custom Weapon Framework 0.61.0 or later and switch it on.");
         return nullptr;
     }
     if (version != ORW_SERVICE_VERSION || framework->size < sizeof(orw_service_v1)) {
         mod.error("no weapons added: this Custom Weapon Framework offers service version " + std::to_string(version) +
                   " with a table of " + std::to_string(framework->size) + " bytes. This mod needs version " +
                   std::to_string(ORW_SERVICE_VERSION) + " with at least " + std::to_string(sizeof(orw_service_v1)) +
-                  " bytes (framework 0.60.0).");
+                  " bytes (framework 0.61.0).");
         return nullptr;
     }
     return framework;
@@ -414,4 +414,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.10.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.11.0", load)

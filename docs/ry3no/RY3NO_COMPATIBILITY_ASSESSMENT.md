@@ -90,7 +90,8 @@ Kills by the strike are ordinary `post_hit_ex` hits at first. The fade-out death
 ## 3. Framework changes that RY3NO justifies
 
 F1, F2 and F4 were approved with Stage 8 and are framework 0.59.0, on the branch `claude/project-thread-hcpq3o`, neither merged nor
-released. F3 was approved with Stage 9 and is 0.60.0, on the same branch. The others are not authorised. F2 replaces an earlier idea, letting the framework itself read RAC3 data.
+released. F3 was approved with Stage 9 and is 0.60.0, on the same branch.
+F6, a Weapons screen picture for each level, was approved with Stage 10 and is 0.61.0. The others are not authorised. F2 replaces an earlier idea, letting the framework itself read RAC3 data.
 
 | # | Change | Why | Benefits others |
 |---|---|---|---|

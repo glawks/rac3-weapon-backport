@@ -145,7 +145,7 @@ void test_assets() {
     const orw_weapon_desc d = ry3no::describe(BalanceMode::Rac2, a);
     CHECK(d.model_source == nullptr && d.level_model_source[4] == a.guns[4].model && d.level_model_scale[4] == a.guns[4].scale);
     CHECK(near(d.level_model_scale[0], 0.0494892f) && d.level_model_source[5] == nullptr);
-    CHECK(d.menu_model_source == a.guns[0].model && d.icon_picture == a.icon && d.menu_picture == a.picture);
+    CHECK(d.menu_model_source == a.guns[0].model && d.icon_picture == a.icon && d.level_menu_picture[4] == a.pictures[4]);
     const ry3no::Assets own = ry3no::own_assets();
     const orw_weapon_desc plain = ry3no::describe(BalanceMode::Rac2, own);
     CHECK(plain.level_model_source[0] == nullptr && plain.menu_model_source == nullptr);

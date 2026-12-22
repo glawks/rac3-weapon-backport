@@ -61,7 +61,7 @@ Assets own_assets() {
     }
     a.ray = "assets/ray.glb";
     a.icon = "assets/ry3no_icon.png";
-    a.picture = "assets/ry3no_picture.png";
+    a.pictures.assign(kLevels, "assets/ry3no_picture.png");
     for (const Recipe& r : kRecipes) {
         a.noises[static_cast<std::size_t>(r.noise)] = {{std::string("assets/") + r.name + ".wav"}, r.range};
     }
@@ -137,18 +137,24 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
     gun("RY3NO gun", 0, kLevels - 1, {6257, 200114, 200113, 200112});
     gun("RYNOCIRATOR gun", kLevels - 1, kLevels, {7649});
 
-    part("RY3NO picture", [&] {
-        if (a.guns[0].model.empty()) throw std::runtime_error("there is no RY3NO gun to draw");
-        const std::string file = kMade + "picture.png";
-        once(folder, "picture", [&] {
-            // From its left and a little above and ahead. The barrel is at -y and its top at +x.
-            const Vec right = unit({0.12f, 0.86f, 0.5f}), ahead = unit(cross(right, {1.0f, 0.0f, 0.0f}) + Vec{0.3f, 0.0f, 0.0f});
-            const Vec up = unit(cross(ahead, right));
-            const Picture p = draw_model(folder / fs::u8path(a.guns[0].model), {right, up}, 768, 512);
-            write_file(folder / fs::u8path(file), png(p.rgba, static_cast<int>(p.width), static_cast<int>(p.height)));
+    const auto picture = [&](const char* name, std::size_t from, std::size_t to) {
+        part(name, [&] {
+            if (a.guns[from].model.empty()) throw std::runtime_error("there is no gun of RAC3's to draw");
+            const auto file = [](std::size_t level) { return kMade + "picture_v" + std::to_string(level + 1) + ".png"; };
+            once(folder, name, [&] {
+                // From its left and a little above and ahead. The barrel is at -y and its top at +x.
+                const Vec right = unit({0.12f, 0.86f, 0.5f}), ahead = unit(cross(right, {1.0f, 0.0f, 0.0f}) + Vec{0.3f, 0.0f, 0.0f});
+                const Vec up = unit(cross(ahead, right));
+                for (std::size_t level = from; level < to; ++level) {
+                    const Picture p = draw_model(folder / fs::u8path(a.guns[level].model), {right, up}, 768, 512);
+                    write_file(folder / fs::u8path(file(level)), png(p.rgba, static_cast<int>(p.width), static_cast<int>(p.height)));
+                }
+            });
+            for (std::size_t level = from; level < to; ++level) a.pictures[level] = file(level);
         });
-        a.picture = file;
-    });
+    };
+    picture("RY3NO pictures", 0, kLevels - 1);
+    picture("RYNOCIRATOR picture", kLevels - 1, kLevels);
 
     part("RY3NO icon", [&] {
         const std::string file = kMade + "icon.png";

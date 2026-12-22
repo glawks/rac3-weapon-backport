@@ -24,7 +24,8 @@ struct Clip {
 // Every path is in the mod's folder.
 struct Assets {
     std::string description = "Fires a volley of missiles that each home in on an enemy.";
-    std::string icon, picture;           // on the wheel and the HUD, and on the Weapons screen
+    std::string icon;                    // on the wheel and the HUD
+    std::vector<std::string> pictures;   // on the Weapons screen, for each level
     std::vector<MissileStyle> missiles;  // for each level
     std::string ray;
     std::array<Clip, static_cast<std::size_t>(Noise::Count)> noises;

@@ -165,7 +165,7 @@ int main() {
     int lines = 0;
     const ry3no::Assets own = ry3no::own_assets();
     const ry3no::Assets none = ry3no::rac3_assets(folder / "empty", folder / "mod", [&](const std::string&) { ++lines; });
-    CHECK(lines == 9 && none.icon == own.icon && none.picture == own.picture && none.description == own.description && none.guns[4].model.empty() && none.ray == own.ray && none.missiles.size() == 5);
+    CHECK(lines == 10 && none.icon == own.icon && none.pictures == own.pictures && none.description == own.description && none.guns[4].model.empty() && none.ray == own.ray && none.missiles.size() == 5);
     CHECK(none.missiles[0].body == own.missiles[0].body && none.noises[0].files == own.noises[0].files);
 
     if (const char* real = std::getenv("RAC3_DATA")) {
@@ -180,7 +180,7 @@ int main() {
         for (const ry3no::Gun& g : a.guns) {
             if (!g.model.empty()) std::printf("%s: %zu bytes\n", g.model.c_str(), static_cast<std::size_t>(fs::file_size(folder / "mod" / g.model)));
         }
-        for (const std::string& f : {a.icon, a.picture, a.ray, a.missiles[1].glow, a.missiles[1].ribbon, a.missiles[1].body}) CHECK(fs::exists(folder / "mod" / f));
+        for (const std::string& f : {a.icon, a.pictures[0], a.pictures[3], a.pictures[4], a.ray, a.missiles[1].glow, a.missiles[1].ribbon, a.missiles[1].body}) CHECK(fs::exists(folder / "mod" / f));
         CHECK(a.description != own.description && again.description == a.description);
         CHECK(read_png(read_file(folder / "mod" / a.icon)).width == 32);
     }

@@ -109,7 +109,9 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     d.level_name[kLevels - 1] = "RYNOCIRATOR";
     d.description = assets.description.c_str();
     if (!assets.icon.empty()) d.icon_picture = assets.icon.c_str();
-    if (!assets.picture.empty()) d.menu_picture = assets.picture.c_str();
+    for (std::size_t level = 0; level < assets.pictures.size() && level < kLevels; ++level) {
+        d.level_menu_picture[level] = assets.pictures[level].c_str();
+    }
     d.look = kLancer;
     d.flags = ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE;
     d.cooldown_seconds = 0.0f;  // on_trigger keeps the rate: it changes with the level

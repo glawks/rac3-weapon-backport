@@ -323,7 +323,7 @@ int main() {
         CHECK(d.pickup_ammo > 0);  // 0 would mean an eighth of the cap
         // V1 to V4 go by the weapon's name.
         CHECK(std::string(d.name) == "RY3NO" && std::string(d.level_name[4]) == "RYNOCIRATOR" && d.level_name[3] == nullptr);
-        CHECK(!std::string(d.description).empty() && d.icon_picture == nullptr && d.menu_picture == nullptr);
+        CHECK(!std::string(d.description).empty() && d.icon_picture == nullptr && d.level_menu_picture[0] == nullptr);
     }
 
     orw_service_v1 framework{};

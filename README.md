@@ -8,7 +8,7 @@ Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on
 levelled up, saved and switched off, and it fires volleys of missiles that hit walls and
 enemies. They home in on what is ahead, and at V5 they gather for one strike at every enemy around. It has RAC3's effects, sounds, guns and icon.
 
-- Needs Custom Weapon Framework 0.60.0, which is not released yet: build it from that repository's branch
+- Needs Custom Weapon Framework 0.61.0, which is not released yet: build it from that repository's branch
   `claude/project-thread-hcpq3o`.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
 - No RAC3 file is included or needed. If Ratchet & Clank 3 is installed in OpenRAC too, the guns, the missiles, their

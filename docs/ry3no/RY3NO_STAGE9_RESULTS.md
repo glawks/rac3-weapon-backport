@@ -26,7 +26,7 @@ The RYNO II's values are from the Ratchet & Clank wiki, not from the game's data
 | | With RAC3's data | Without |
 |---|---|---|
 | Icon | RAC3's (id 60012), decoded from level 1's HUD data | our own, three missiles (`tools/make_icons.py`) |
-| Weapons screen | V1's gun, drawn once by the mod from RAC3's model (`src/shared/picture.cpp`). RAC3 may have a picture of its own there; none was looked for | our own, three missiles |
+| Weapons screen | V1's gun, drawn once by the mod from RAC3's model (`src/shared/picture.cpp`); each level's own since [Stage 10](RY3NO_STAGE10_RESULTS.md). RAC3 has a picture of its own there, where the spikes look dark (the owner's picture of RAC3's menu). It was not looked for in the data | our own, three missiles |
 
 All that is made is kept in the mod's `rac3/` folder on the player's computer. Nothing of RAC3 is in the package.
 
@@ -51,4 +51,5 @@ from RAC3's code**.
 | Mod and framework together in a stand-in host, three discs, both modes: icon, picture, preview model and five guns taken | pass |
 | The mod alone in a stand-in host, three discs, and without RAC3's data | pass |
 | In a stand-in host, V2's waiting missiles start at the muzzle | pass |
-| All of it in RAC2 | **not tested yet** |
+| In RAC2 (NTSC-U, the owner's pictures and reports): V2's missiles leave the barrel; icon; RAC3 mode's prices, description and upright preview; buying the gun and ammo; the Weapons screen; the name at V5 | works |
+| In RAC2: RAC2 mode's prices, the name in the vendor and pickup messages at V5, play without RAC3's data | **not reported yet** |

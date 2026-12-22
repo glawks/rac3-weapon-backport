@@ -97,5 +97,33 @@ int main() {
     const Save kept = without.save();
     CHECK(same.load(kept) == orw::Result::Ok);
     CHECK(same.state(h)->owned && same.state(h)->level == 2 && same.state(h)->ammo == 30);
+
+    // Beside another mod's weapon: each keeps its own ammo and XP, also while either mod is away.
+    const auto add_other = [](orw::Registry& registry) {
+        orw::WeaponDef def;
+        def.id = "other-mod/blaster";
+        def.name = "Blaster";
+        def.max_ammo = 200;
+        def.starting_ammo = 100;
+        orw::Handle other_weapon = orw::kNoWeapon;
+        CHECK(registry.register_weapon("other-mod", def, &other_weapon) == orw::Result::Ok);
+        return other_weapon;
+    };
+    for (const bool first : {true, false}) {
+        orw::Registry both;
+        const orw::Handle early = first ? add_other(both) : orw::kNoWeapon;
+        const orw::Handle mine = add(both, BalanceMode::Rac3);
+        const orw::Handle theirs = first ? early : add_other(both);
+        CHECK(both.load(at_v2) == orw::Result::Ok);
+        CHECK(both.grant(theirs) == orw::Result::Ok && both.fire(theirs) == orw::Result::Ok);
+        CHECK(both.fire(mine) == orw::Result::Ok);
+        CHECK(both.state(mine)->ammo == 29 && both.state(theirs)->ammo == 99);
+        orw::Registry alone;
+        const orw::Handle left = add(alone, BalanceMode::Rac3);
+        CHECK(alone.load(both.save()) == orw::Result::Ok);
+        CHECK(alone.fire(left) == orw::Result::Ok && alone.state(left)->ammo == 28);
+        CHECK(both.load(alone.save()) == orw::Result::Ok);
+        CHECK(both.state(mine)->ammo == 28 && both.state(mine)->level == 2 && both.state(theirs)->ammo == 99);
+    }
     return report();
 }
