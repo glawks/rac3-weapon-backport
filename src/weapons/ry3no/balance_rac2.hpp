@@ -13,7 +13,8 @@ constexpr Balance kRac2Balance = {
     // RAC2 kills worth 48 to 143 units (1.5 to 4.5 points), which would make RAC3's 20,000 points
     // to V2 several thousand kills.
     /* xp_points */ {2000, 5000, 9000, 14000},
-    /* xp_scale */ 1.0f,
+    // RAC2-adjusted: with the thresholds above, the same pace as RAC3 mode. The owner's choice.
+    /* xp_scale */ 10.0f,
     /* seconds_between_shots */ {1.0f, 1.3f, 1.3f, 1.3f, 1.3f},  // RAC3's own
     // RAC2-adjusted: a third of RAC3's, so that a V1 missile does the 100 of RAC2's own RYNO II (read
     // from the game's weapon table) and the levels grow in RAC3's proportions.

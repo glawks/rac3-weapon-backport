@@ -1,7 +1,7 @@
 # RY3NO Stage 6 results
 
-`rac3-weapons` 0.6.1: the first person ready delay, RAC2 mode's own damage, and more XP per kill in RAC3 mode. The
-framework is 0.58.0, unchanged. Built and host tested; **not run in RAC2 yet**.
+`rac3-weapons` 0.6.2: the first person ready delay, RAC2 mode's own damage, and more XP per kill in both modes. The
+framework is 0.58.0, unchanged. Built and host tested; in RAC2, only RAC3 mode's XP has been reported on.
 
 ## Ready delay: matched
 
@@ -53,10 +53,11 @@ mode a kill now counts 100 times (`xp_scale`, RAC2-adjusted, the framework's mos
 |---|---|---|---|---|
 | RAC3 mode before | 10,300 | 25,800 | 46,500 | 72,300 |
 | RAC3 mode now | 104 | 259 | 465 | 723 |
-| RAC2 mode, unchanged | 1,030 | 2,580 | 4,650 | 7,230 |
+| RAC2 mode before | 1,030 | 2,580 | 4,650 | 7,230 |
+| RAC2 mode from 0.6.2 | 104 | 259 | 465 | 723 |
 
-Tougher enemies are worth more, so real numbers should be lower. **Open:** RAC2 mode is now ten times slower than RAC3
-mode. The approved scope was RAC3 mode only. An `xp_scale` of 10 in RAC2 mode would make them equal.
+Tougher enemies are worth more, so real numbers should be lower. The owner tried RAC3 mode in RAC2 and says the XP feels
+better, and then chose the same pace for RAC2 mode: its thresholds are a tenth of RAC3's, so a kill there counts 10 times.
 
 ## Checks
 
@@ -67,4 +68,5 @@ mode. The approved scope was RAC3 mode only. An `xp_scale` of 10 in RAC2 mode wo
 | Damage and splash of every level in both modes, and the XP scale | pass |
 | The built mod in a stand-in host on all three discs | pass |
 | The built mod with the real framework 0.58.0 in a stand-in host, three discs, both modes | pass: accepted |
-| In RAC2 | **not run yet** |
+| In RAC2: RAC3 mode's XP | feels better to the owner |
+| In RAC2: the delay, RAC2 mode's damage and XP, one ring per target | **not reported yet** |

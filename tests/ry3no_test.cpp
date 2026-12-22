@@ -271,7 +271,9 @@ int main() {
     for (int i = 0; i < 5; ++i) CHECK(rac3.level_max_ammo[i] == ammo[i]);
     for (int i = 0; i < 4; ++i) CHECK(rac3.level_xp[i] == xp[i]);
     CHECK(rac3.starting_ammo == 25);
-    CHECK(rac3.xp_scale == 100.0f && rac2.xp_scale == 1.0f);
+    CHECK(rac3.xp_scale == 100.0f && rac2.xp_scale == 10.0f);
+    // Both modes need the same kills for each level.
+    for (int i = 0; i < 4; ++i) CHECK(rac3.level_xp[i] / rac3.xp_scale == rac2.level_xp[i] / rac2.xp_scale);
 
     for (const orw_weapon_desc& d : {rac2, rac3}) {
         CHECK(d.size == sizeof(orw_weapon_desc));
