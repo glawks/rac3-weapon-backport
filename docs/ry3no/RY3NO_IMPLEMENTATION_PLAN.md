@@ -1,11 +1,11 @@
 # RY3NO implementation plan and technical summary
 
-No weapon code has been written. Stage 0 is done, apart from collision on the untested discs: see [its results](RY3NO_STAGE0_RESULTS.md). Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
+Stage 0 is done, apart from collision on the untested discs: see [its results](RY3NO_STAGE0_RESULTS.md). Stage 1 is
+built and host-tested, and waits for its check in game: see [its results](RY3NO_STAGE1_RESULTS.md). Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
 `RY3NO_BACKPORT_ANALYSIS.md` and `RY3NO_COMPATIBILITY_ASSESSMENT.md`. How these documents came here is in
 [`docs/MIGRATION.md`](../MIGRATION.md).
 
-Updated on 2026-12-22 for the owner's decisions (section 5). Tests, checks and tools described here are
-planned, not built.
+Updated on 2026-12-22 for the owner's decisions (section 5). Work described for a later stage is planned, not built.
 
 ## 1. Technical summary
 
@@ -155,5 +155,7 @@ overlap if their files are kept apart.
 - How to draw the guns' glowing parts, which a prop shows dark.
 - Whether the mod's folder can be written to on Android.
 - Whether the Lancer's hand pose suits the RY3NO.
+- Whether RAC3 mode should have no crate ammo, as in RAC3. That needs a general framework change: a weapon can only set
+  1 round or more today.
 - Whether the normal hit kind breaks crates and other breakables.
 - A route for RAC3's own sounds that ships no game asset was not found. RAC2 sounds are the fallback.

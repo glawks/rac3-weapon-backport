@@ -35,6 +35,8 @@ ammo pickup class 3269.
 
 - From V2 the missile code uses only +0x6C. The second damage is not read there.
 - V5's strike deals +0x6C, 500, to each of up to 32 enemies.
+- The XP steps are in points. RAC3 stores experience in 1/32 points and compares `item_xp >> 5` with the table
+  (`xp_level_check`), and RAC2 does the same. The framework compares stored units, so it needs the table's value times 32.
 - That the time is in seconds follows from the field's name. The countdown helper's source is still missing.
 
 **For RAC2 mode:** these numbers suit RAC3's enemies. RAC2 enemies have different health, so nothing here is a RAC2
