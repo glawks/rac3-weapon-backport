@@ -2,7 +2,8 @@
 
 `rac3-weapons` 0.4.0: missiles stop at walls and enemies, keep above the ground, and do direct and splash damage. The hits
 are posted through the framework, which gives the RY3NO the XP of its kills. They seek nothing yet (Stage 5), and they
-end without an explosion to see. The framework is 0.58.0, unchanged. **Not run in RAC2 yet.**
+end without an explosion to see. The framework is 0.58.0, unchanged. The owner has
+run it in RAC2, in RAC3 mode at V1.
 
 ## What a missile meets
 
@@ -52,4 +53,14 @@ there is not on the line, the mod logs one error and ends the missile at the end
 | Each level's damage and reach, in both modes | pass |
 | The built mod in a stand-in host on all three discs: hits on walls and enemies, dead mobys and far ones left alone, his own gun passed through, empty hands, a wall at the muzzle | pass, with a made-up `CollLine` and moby list |
 | Registers with the real framework 0.58.0 in a stand-in host, on all three discs | pass |
-| In RAC2: any of it, XP included | **not run** |
+| In RAC2, V1 in RAC3 mode: missiles hit and kill enemies, break crates, and end on lamps and other structures | pass, by the owner |
+| In RAC2: missiles end on raised ground, and those that miss it fly on | pass, by the owner |
+| In RAC2: they stop at walls | the owner thinks so |
+| In RAC2: a kill's XP goes to the RY3NO | pass, by the owner's log: 62 units for each of two kills |
+| In RAC2: V2 and higher, whose damage is all splash | **not reported** |
+| In RAC2: PAL and the other NTSC-U disc | **not run** |
+
+## For Stage 6
+
+RAC3 mode needs 640,000 of the framework's units for V2. At the 62 units a kill seen here that is about 10,000 kills, so
+the XP bar does not visibly move.
