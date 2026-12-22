@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// RAC2's own rule for when a held gun may fire. Its guns share it: see UpdateLockOnWeapon, the
-// RYNO II, in rac2-decomp's src/levels/shared/L00_003C6298-charge-g8.c. Read only.
+// RAC2's hero and the gun he holds, as RAC2's own guns read them: see UpdateLockOnWeapon (the
+// RYNO II) in rac2-decomp's src/levels/shared/L00_003C6298-charge-g8.c, and lancer_update in
+// L00_003A6C30-g8.c.
 #pragma once
 
 #include <cstdint>
 #include <cstring>
 #include <string_view>
+
+#include "shared/vec.hpp"
 
 namespace rac3 {
 
@@ -19,12 +22,67 @@ constexpr std::uint32_t hero_address(std::string_view disc) {
 // The ticks a stock gun must have been out of its holster.
 constexpr std::int32_t kDrawTicks = 0x17;
 
-// False on a ledge and in the hero's other states where guns refuse to fire, and just after drawing.
-inline bool hero_may_fire(const std::uint8_t* memory, std::uint32_t hero) {
-    const std::uint8_t no_firing = memory[hero + 0x22BC];  // set by hero_set_action for each state
-    std::int32_t held_ticks;
-    std::memcpy(&held_ticks, memory + hero + 0x1240, sizeof held_ticks);
-    return no_firing == 0 && held_ticks >= kDrawTicks;
-}
+class Hero {
+public:
+    Hero(std::uint8_t* memory, std::uint32_t hero) : m_memory(memory), m_hero(hero) {}
+
+    // False on a ledge and in the hero's other states where guns refuse to fire, and just after drawing.
+    bool may_fire() const {
+        return m_memory[m_hero + 0x22BC] == 0  // set by hero_set_action for each state
+               && read<std::int32_t>(m_hero + 0x1240) >= kDrawTicks;
+    }
+
+    Vec position() const { return vec(m_hero + 0x80); }
+
+    // Aiming in first person (hero_set_action's 0x1D), where shots leave from the camera.
+    bool in_first_person() const { return read<std::int32_t>(m_hero + 0x2294) == 0x1D; }
+
+    // Where the held gun is, false when he holds none.
+    bool gun_position(Vec& out) const {
+        const std::uint32_t gun = held_gun();
+        if (gun != 0) out = vec(gun + 0x10);
+        return gun != 0;
+    }
+
+    // Where a shot leaves the held gun, `offset` being in the gun's own axes, and which way.
+    bool muzzle(Vec offset, Vec& from, Vec& direction) const {
+        const std::uint32_t gun = held_gun();
+        if (gun == 0) return false;
+        const Vec back = vec(gun + 0xD0);
+        from = vec(gun + 0x10) + vec(gun + 0xC0) * offset.x + back * offset.y + vec(gun + 0xE0) * offset.z;
+        // His aim, or along the barrel in the states that turn the gun by themselves.
+        direction = read<std::int16_t>(m_hero + 0x24EC) != 0 ? back * -1.0f : vec(m_hero + 0x760);
+        return true;
+    }
+
+    // Keeps the firing pose up for another tick. The stock gun underneath (the Lancer) never sees the
+    // fire button, so it takes the pose down once it is 10 ticks old (+0x1D8, with +0x22B8 on).
+    // Below 6 the game would let some moves start that only a new shot allows.
+    void hold_firing_pose() {
+        const std::uint32_t age = m_hero + 0x1D8;
+        if (m_memory[m_hero + 0x22B8] != 0 && read<std::int32_t>(age) > kPoseAge) {
+            std::memcpy(m_memory + age, &kPoseAge, sizeof kPoseAge);
+        }
+    }
+
+private:
+    static constexpr std::int32_t kPoseAge = 8;  // the game adds 1 before the gun looks
+
+    template <class T>
+    T read(std::uint32_t at) const {
+        T value;
+        std::memcpy(&value, m_memory + at, sizeof value);
+        return value;
+    }
+    Vec vec(std::uint32_t at) const { return {read<float>(at), read<float>(at + 4), read<float>(at + 8)}; }
+
+    std::uint32_t held_gun() const {
+        const std::uint32_t gun = read<std::uint32_t>(m_hero + 0x1220);
+        return gun < 0x02000000 - 0x100 ? gun : 0;  // the console's 32 MB
+    }
+
+    std::uint8_t* m_memory;
+    std::uint32_t m_hero;
+};
 
 }  // namespace rac3

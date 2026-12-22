@@ -5,6 +5,7 @@
 
 #include "custom-weapon-framework/service.h"
 #include "shared/balance_mode.hpp"
+#include "shared/missiles.hpp"
 #include "weapons/ry3no/balance.hpp"
 
 namespace rac3::ry3no {
@@ -17,11 +18,22 @@ const Balance& balance(BalanceMode mode);
 // How the RY3NO is described to the framework. Its strings are constants.
 orw_weapon_desc describe(BalanceMode mode);
 
-// Whether the hero may fire a gun now.
-using MayFire = bool (*)();
+// What it needs of the game, so that tests can stand in for it.
+class Game {
+public:
+    virtual ~Game() = default;
+    virtual bool may_fire() = 0;
+    // Where a shot leaves the gun and its direction (a unit vector). `offset` is in the gun's own axes.
+    virtual bool muzzle(Vec offset, Vec& from, Vec& direction) = 0;
+    // The hero's firing pose: started at each shot, held each tick the button stays down.
+    virtual void start_firing_pose() = 0;
+    virtual void hold_firing_pose() = 0;
+};
 
-// Registers it and answers its fire button from then on. Returns the framework's ORW_OK or ORW_E_* and writes its handle into `weapon`.
-std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, MayFire may_fire,
+// Registers it and answers its fire button from then on, adding its missiles to `missiles`. The
+// references must outlive the framework's use of them. Returns the framework's ORW_OK or ORW_E_* and
+// writes its handle into `weapon`.
+std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Missiles& missiles,
                              std::uint32_t& weapon);
 
 }  // namespace rac3::ry3no

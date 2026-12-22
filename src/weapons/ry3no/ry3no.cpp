@@ -5,6 +5,7 @@
 
 #include "weapons/ry3no/balance_rac2.hpp"
 #include "weapons/ry3no/balance_rac3.hpp"
+#include "weapons/ry3no/volley.hpp"
 
 namespace rac3::ry3no {
 
@@ -14,7 +15,8 @@ constexpr std::uint32_t kLancer = 30;  // the stock weapon whose hand pose it bo
 struct State {
     const orw_service_v1* framework = nullptr;
     const Balance* balance = nullptr;
-    MayFire may_fire = nullptr;
+    Game* game = nullptr;
+    Missiles* missiles = nullptr;
     float wait = 0.0f;  // seconds until the next volley
 };
 State g_state;
@@ -25,9 +27,19 @@ void on_trigger(void* user, const orw_trigger* t) {
     State& s = *static_cast<State*>(user);
     // Half a tick of slack: added-up ticks are never exactly a second.
     if (s.wait > t->tick_seconds * 0.5f) s.wait -= t->tick_seconds;
-    if (s.wait > t->tick_seconds * 0.5f || !t->held || !s.may_fire()) return;
-    if (s.framework->shoot(t->weapon) != ORW_OK) return;  // no ammo left
-    s.wait = s.balance->seconds_between_shots[std::min<std::size_t>(t->level, kLevels) - 1];
+    if (!t->held || !s.game->may_fire()) return;
+    if (s.wait <= t->tick_seconds * 0.5f && s.framework->shoot(t->weapon) == ORW_OK) {
+        const std::size_t level = std::clamp<std::size_t>(t->level, 1, kLevels) - 1;
+        s.wait = s.balance->seconds_between_shots[level];
+        s.game->start_firing_pose();
+        Vec from, direction;
+        if (s.game->muzzle(kMuzzle, from, direction)) {
+            for (int i = 0; i < kVolleys[level].missiles; ++i) {
+                s.missiles->launch(kVolleys[level].kind, from, direction);
+            }
+        }
+    }
+    s.game->hold_firing_pose();
 }
 }  // namespace
 
@@ -57,10 +69,10 @@ orw_weapon_desc describe(BalanceMode mode) {
     return d;
 }
 
-std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, MayFire may_fire,
+std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Missiles& missiles,
                              std::uint32_t& weapon) {
     const orw_weapon_desc d = describe(mode);
-    g_state = State{&framework, &balance(mode), may_fire, 0.0f};
+    g_state = State{&framework, &balance(mode), &game, &missiles, 0.0f};
     return framework.register_weapon(&d, on_trigger, &g_state, &weapon);
 }
 

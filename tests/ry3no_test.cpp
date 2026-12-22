@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What the RY3NO tells the framework, in both balance modes.
+// What the RY3NO tells the framework in both balance modes, its firing, and the hero's fields it uses.
 #include "check.hpp"
 
 #include <cstring>
@@ -19,9 +19,21 @@ std::int32_t g_answer = ORW_OK;
 orw_trigger_fn g_trigger = nullptr;
 void* g_user = nullptr;
 int g_ammo = 0;
-bool g_may_fire = true;
 
-bool may_fire() { return g_may_fire; }
+struct FakeGame final : ry3no::Game {
+    bool can_fire = true, has_gun = true;
+    int poses = 0, holds = 0;
+    bool may_fire() override { return can_fire; }
+    bool muzzle(rac3::Vec offset, rac3::Vec& from, rac3::Vec& direction) override {
+        CHECK(offset.x == 0.513f && offset.y == -1.0f && offset.z == 0.183f);
+        from = {100, 200, 50};
+        direction = {0, 1, 0};
+        return has_gun;
+    }
+    void start_firing_pose() override { ++poses; }
+    void hold_firing_pose() override { ++holds; }
+} g_game;
+rac3::Missiles g_missiles;
 
 std::int32_t fake_register(const orw_weapon_desc* desc, orw_trigger_fn trigger, void* user,
                            std::uint32_t* out) {
@@ -48,9 +60,15 @@ bool tick(int rate, std::uint32_t level, bool held) {
     t.ammo = g_ammo;
     t.level = level;
     t.tick_seconds = 1.0f / static_cast<float>(rate);
-    const int before = g_ammo;
+    const int before = g_ammo, poses = g_game.poses, holds = g_game.holds;
+    g_missiles.clear();
     g_trigger(g_user, &t);
     CHECK(before - g_ammo == 0 || before - g_ammo == 1);
+    // Missiles and a new pose come with a shot and only then. The pose holds while the button does.
+    const std::size_t volley = level == 1 ? 8 : 16;
+    CHECK(g_missiles.all().size() == (g_ammo != before ? volley : 0));
+    CHECK(g_game.poses - poses == before - g_ammo);
+    CHECK(g_game.holds - holds == (held && g_game.can_fire ? 1 : 0));
     return g_ammo != before;
 }
 
@@ -59,7 +77,7 @@ void check_firing(const orw_service_v1& framework, BalanceMode mode) {
     const int tenths[] = {10, 13, 13, 13, 13};  // of a second between volleys, V1 to V5
     for (const int rate : {50, 60}) {
         for (std::uint32_t level = 1; level <= 5; ++level) {
-            CHECK(ry3no::register_weapon(framework, mode, may_fire, weapon) == ORW_OK);
+            CHECK(ry3no::register_weapon(framework, mode, g_game, g_missiles, weapon) == ORW_OK);
             const int gap = rate * tenths[level - 1] / 10;
             const int rounds = ry3no::balance(mode).max_ammo[level - 1];
             // Held down until it is empty: one round a volley, evenly spaced, then nothing.
@@ -80,9 +98,9 @@ void check_firing(const orw_service_v1& framework, BalanceMode mode) {
             CHECK(tick(rate, level, true));
             // Nothing fires while the hero may not, however long, and it fires as soon as he may.
             g_ammo = 1;
-            g_may_fire = false;
+            g_game.can_fire = false;
             for (int i = 0; i < 3 * gap; ++i) CHECK(!tick(rate, level, true));
-            g_may_fire = true;
+            g_game.can_fire = true;
             CHECK(tick(rate, level, true));
         }
     }
@@ -93,14 +111,55 @@ void check_hero() {
     CHECK(rac3::hero_address("ntsc2") == 0x189E20);
     CHECK(rac3::hero_address("pal") == 0x189EA0);
     CHECK(rac3::hero_address("other") == 0);
-    std::vector<std::uint8_t> memory(0x3000);
-    const auto held = [&memory](std::int32_t ticks) { std::memcpy(&memory[0x100 + 0x1240], &ticks, sizeof ticks); };
-    held(22);
-    CHECK(!rac3::hero_may_fire(memory.data(), 0x100));
-    held(23);
-    CHECK(rac3::hero_may_fire(memory.data(), 0x100));
-    memory[0x100 + 0x22BC] = 1;  // a ledge
-    CHECK(!rac3::hero_may_fire(memory.data(), 0x100));
+    std::vector<std::uint8_t> memory(0x5000);
+    constexpr std::uint32_t kHero = 0x100, kGun = 0x4000;
+    const auto put = [&memory](std::uint32_t at, auto value) { std::memcpy(&memory[at], &value, sizeof value); };
+    const auto put_vec = [&put](std::uint32_t at, rac3::Vec v) {
+        put(at, v.x);
+        put(at + 4, v.y);
+        put(at + 8, v.z);
+    };
+    rac3::Hero hero(memory.data(), kHero);
+    put(kHero + 0x1240, 22);
+    CHECK(!hero.may_fire());
+    put(kHero + 0x1240, 23);
+    CHECK(hero.may_fire());
+    memory[kHero + 0x22BC] = 1;  // a ledge
+    CHECK(!hero.may_fire());
+
+    // The muzzle: no gun, then one whose barrel points along +X, its axes being right, back and up.
+    rac3::Vec from, direction;
+    CHECK(!hero.muzzle({}, from, direction) && !hero.gun_position(from));
+    put(kHero + 0x1220, kGun);
+    put_vec(kGun + 0x10, {10, 20, 30});
+    put_vec(kGun + 0xC0, {0, -1, 0});
+    put_vec(kGun + 0xD0, {-1, 0, 0});
+    put_vec(kGun + 0xE0, {0, 0, 1});
+    put_vec(kHero + 0x760, {0, 0.6f, 0.8f});
+    CHECK(hero.muzzle({0.5f, -1.0f, 0.25f}, from, direction));
+    CHECK(from.x == 11 && from.y == 19.5f && from.z == 30.25f);
+    CHECK(direction.y == 0.6f && direction.z == 0.8f);
+    put(kHero + 0x24EC, std::int16_t{1});
+    CHECK(hero.muzzle({}, from, direction) && direction.x == 1 && direction.z == 0);
+    CHECK(!hero.in_first_person());
+    put(kHero + 0x2294, 0x1D);
+    CHECK(hero.in_first_person());
+
+    // The pose's age is kept under the Lancer's limit of 10, but only while a pose is up.
+    const auto age = [&] {
+        std::int32_t v;
+        std::memcpy(&v, &memory[kHero + 0x1D8], sizeof v);
+        return v;
+    };
+    put(kHero + 0x1D8, 9);
+    hero.hold_firing_pose();
+    CHECK(age() == 9);
+    memory[kHero + 0x22B8] = 1;
+    hero.hold_firing_pose();
+    CHECK(age() == 8);
+    put(kHero + 0x1D8, 3);
+    hero.hold_firing_pose();
+    CHECK(age() == 3);
 }
 
 }  // namespace
@@ -133,12 +192,25 @@ int main() {
     framework.register_weapon = fake_register;
     framework.shoot = fake_shoot;
     std::uint32_t weapon = 0;
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, may_fire, weapon) == ORW_OK);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
     CHECK(weapon == 7);
     CHECK(g_seen.level_xp[0] == xp[0]);
     check_firing(framework, BalanceMode::Rac2);
     check_firing(framework, BalanceMode::Rac3);
+    // No gun moby to fire from (it is being swapped): the round is spent, nothing flies.
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, weapon) == ORW_OK);
+    g_game.has_gun = false;
+    g_ammo = 1;
+    orw_trigger t{};
+    t.size = sizeof t;
+    t.weapon = 7;
+    t.held = 1;
+    t.level = 1;
+    t.tick_seconds = 1.0f / 60.0f;
+    g_missiles.clear();
+    g_trigger(g_user, &t);
+    CHECK(g_ammo == 0 && g_missiles.all().empty());
     g_answer = ORW_E_CLOSED;
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac2, may_fire, weapon) == ORW_E_CLOSED);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac2, g_game, g_missiles, weapon) == ORW_E_CLOSED);
     return report();
 }

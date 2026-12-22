@@ -42,9 +42,10 @@ function(rac3_target name)
 endfunction()
 
 # What every weapon may use. It never uses a weapon.
-add_library(rac3_shared INTERFACE)
-target_include_directories(rac3_shared INTERFACE
+add_library(rac3_shared STATIC src/shared/missiles.cpp)
+target_include_directories(rac3_shared PUBLIC
   ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/third_party)
+rac3_target(rac3_shared)
 
 # One library for each weapon, which never uses another weapon (tests/check_boundaries.cmake).
 add_library(rac3_ry3no STATIC src/weapons/ry3no/ry3no.cpp)
@@ -58,12 +59,20 @@ if(MINGW)
   target_link_options(rac3_weapons PRIVATE -static)
 endif()
 
+add_custom_command(TARGET rac3_weapons POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/assets
+          ${CMAKE_BINARY_DIR}/package/rac3_weapons/assets)
+
 include(CTest)
 if(BUILD_TESTING)
   add_executable(ry3no_test tests/ry3no_test.cpp)
   target_link_libraries(ry3no_test PRIVATE rac3_ry3no)
   rac3_target(ry3no_test)
   add_test(NAME ry3no COMMAND ry3no_test)
+  add_executable(missiles_test tests/missiles_test.cpp)
+  target_link_libraries(missiles_test PRIVATE rac3_shared)
+  rac3_target(missiles_test)
+  add_test(NAME missiles COMMAND missiles_test)
   add_test(NAME boundaries COMMAND ${CMAKE_COMMAND} "-DROOT=${PROJECT_SOURCE_DIR}" -P
            "${PROJECT_SOURCE_DIR}/tests/check_boundaries.cmake")
   if(ORW_FRAMEWORK_DIR)
