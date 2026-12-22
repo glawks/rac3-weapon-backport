@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Missiles simulated by the mod, with the flight RAC3's missiles have: a straight course with a
 // corkscrew around it, and a pull towards the target once it is close (ryno_missile_update,
-// func_L01_00384518, and its V2 form func_L01_003DD0F8 in rac3-decomp). They end on what they meet. No engine calls here, so tests can run it.
+// func_L01_00384518, and its V2 form func_L01_003DD0F8 in rac3-decomp). They end on what they meet.
+// No engine calls here, so tests can run it.
 #pragma once
 
 #include <cstdint>

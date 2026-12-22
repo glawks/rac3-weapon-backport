@@ -45,18 +45,23 @@ def missile():
 
 
 def marker():
-    """Four arcs of a ring of radius 1 across +X, each with a tooth pointing in."""
+    """Two rings across +X, the outer of radius 0.8, with a pair of ticks out to 1 on each side."""
     points, faces = [], []
 
     def at(radius, degrees):
         points.append((0.0, radius * math.cos(math.radians(degrees)), radius * math.sin(math.radians(degrees))))
         return len(points) - 1
 
-    for quarter in range(4):
-        steps = [(at(0.85, a), at(1.0, a)) for a in range(quarter * 90 - 30, quarter * 90 + 31, 10)]
+    def arc(inner, outer, angles):
+        steps = [(at(inner, a), at(outer, a)) for a in angles]
         for (a, b), (c, d) in zip(steps, steps[1:]):
-            faces += [(a, b, d), (a, d, c)]
-        faces.append((at(0.85, quarter * 90 - 10), at(0.85, quarter * 90 + 10), at(0.55, quarter * 90)))
+            faces.extend([(a, b, d), (a, d, c)])
+
+    arc(0.62, 0.70, range(0, 361, 10))
+    arc(0.77, 0.80, range(0, 361, 10))
+    for side in range(0, 360, 90):
+        for tick in (side - 6, side + 6):
+            arc(0.80, 1.00, (tick - 1.5, tick + 1.5))
     write("marker.glb", points, faces, [1.0, 1.0, 1.0, 1.0])
 
 

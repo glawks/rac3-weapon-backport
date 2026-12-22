@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Marks targets for the player, as RAC3's and RAC2's lock-on guns do: a green mark that turns, faces
-// the camera and is smaller far away. The mark is our own mesh, flat across +X and 1 in radius.
+// the camera and is smaller far away. The mark is our own mesh after theirs, flat across +X and 1
+// in radius.
 #pragma once
 
 #include <algorithm>
@@ -10,6 +11,7 @@
 
 #include "openrac/mod.hpp"
 
+#include "shared/camera.hpp"
 #include "shared/props.hpp"
 #include "shared/targeting.hpp"
 
@@ -20,9 +22,9 @@ public:
     explicit Markers(const char* mesh) : m_props(mesh) {}
 
     // One mark on each of `targets`, and none of the ones before.
-    void draw(const openrac::Mod& mod, const std::vector<Candidate>& targets, float seconds) {
-        openrac_camera camera{};
-        const std::size_t count = targets.empty() || !mod.camera_view(camera) ? 0 : targets.size();
+    void draw(const openrac::Mod& mod, Camera& camera, const std::vector<Candidate>& targets, float seconds) {
+        View view;
+        const std::size_t count = targets.empty() || !camera.view(view) ? 0 : targets.size();
         while (m_shown.size() > count) {
             m_props.give_back(mod, m_shown.back());
             m_shown.pop_back();
@@ -30,15 +32,13 @@ public:
         if (count == 0) return;
         // UpdateLockOnWeapon and ryno_update turn it 2 degrees a tick of 60 a second.
         m_turn = std::remainder(m_turn + 2.0944f * seconds, 6.2831853f);
-        const auto vec = [](const float(&v)[3]) { return Vec{v[0], v[1], v[2]}; };
-        const Vec eye = vec(camera.eye);
         for (std::size_t i = 0; i < count; ++i) {
             if (i == m_shown.size()) {
                 const int prop = m_props.take(mod);
                 if (prop < 0) return;
                 m_shown.push_back(prop);
             }
-            const Vec to_eye = eye - targets[i].aim;
+            const Vec to_eye = view.eye - targets[i].aim;
             const float distance = length(to_eye);
             const Vec front = unit(to_eye);
             // In front of the target, which would hide it, and smaller by as much as it is nearer.
@@ -46,7 +46,7 @@ public:
             const float near = distance > 0.0f ? 1.0f - ahead / distance : 1.0f;
             // The size falls with the distance as theirs does (0.9 - 0.65 * distance / 150).
             const float size = std::fabs(0.9f - distance / 150.0f * 0.65f) * near;
-            const Vec side = turned(unit(cross(vec(camera.up), front), vec(camera.left)), front, m_turn);
+            const Vec side = turned(unit(cross(view.up, front), view.left), front, m_turn);
             const Vec up = cross(front, side);
             const Vec at = targets[i].aim + front * ahead;
             const Vec x = front * size, y = side * size, z = up * size;

@@ -10,6 +10,7 @@
 
 #include "custom-weapon-framework/service.h"
 #include "shared/balance_mode.hpp"
+#include "shared/camera.hpp"
 #include "shared/damage.hpp"
 #include "shared/game_world.hpp"
 #include "shared/hero.hpp"
@@ -38,7 +39,7 @@ StartPose find_start_pose(const openrac::Mod& mod) {
 class Play final : public rac3::ry3no::Game {
 public:
     Play(openrac::Mod& mod, std::uint32_t hero)
-        : m_mod(mod), m_hero(mod.api().memory, hero), m_world(mod, m_hero), m_start_pose(find_start_pose(mod)),
+        : m_mod(mod), m_hero(mod.api().memory, hero), m_world(mod, m_hero), m_camera(mod), m_start_pose(find_start_pose(mod)),
           m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
         if (m_start_pose == nullptr) mod.error("no firing pose: this OpenRAC has no start_equipped_item_animation");
     }
@@ -46,17 +47,15 @@ public:
     bool may_fire() override { return m_hero.may_fire(); }
 
     bool muzzle(rac3::Vec offset, rac3::Vec& from, rac3::Vec& direction) override {
-        openrac_camera camera{};
-        if (m_hero.in_first_person() && m_mod.camera_view(camera)) {
+        rac3::View view;
+        if (m_hero.in_first_person() && m_camera.view(view)) {
             // As both games do: a little below and right of the eye, towards what is in the middle of
             // the view, up to 30 ahead.
-            const auto vec = [](const float(&v)[3]) { return rac3::Vec{v[0], v[1], v[2]}; };
-            const rac3::Vec eye = vec(camera.eye), ahead = vec(camera.forward);
-            from = eye + vec(camera.up) * -0.2f + vec(camera.left) * -0.25f;
-            rac3::Contact aim{eye + ahead * 30.0f};
-            m_world.shot(eye, aim.point, aim);
-            direction = rac3::unit(aim.point - from, ahead);
-            keep_out_of_walls(eye, from);
+            from = view.eye + view.up * -0.2f + view.left * -0.25f;
+            rac3::Contact aim{view.eye + view.forward * 30.0f};
+            m_world.shot(view.eye, aim.point, aim);
+            direction = rac3::unit(aim.point - from, view.forward);
+            keep_out_of_walls(view.eye, from);
             return true;
         }
         rac3::Vec gun, along;
@@ -112,7 +111,7 @@ public:
             log_ryno2();
         }
         // Marked anew each tick the gun is in hand.
-        m_markers.draw(m_mod, m_marked, m_seconds);
+        m_markers.draw(m_mod, m_camera, m_marked, m_seconds);
         m_marked.clear();
         if (m_missiles.all().empty()) return;
         m_hero.gun_position(m_gun);  // the last place, once he has put it away
@@ -172,6 +171,7 @@ private:
     openrac::Mod& m_mod;
     rac3::Hero m_hero;
     rac3::GameWorld m_world;
+    rac3::Camera m_camera;
     const orw_service_v1* m_framework = nullptr;
     StartPose m_start_pose;
     float m_seconds;  // in a game tick
@@ -240,4 +240,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.5.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.5.1", load)

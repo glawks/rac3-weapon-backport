@@ -36,6 +36,7 @@ and says it looks good, with a screenshot of a V2 volley in flight.
 
 - **Aim:** along the hero's aim, or the gun's barrel in the states that turn it by themselves. In first person, from just
   below and right of the camera. RAC3 and the RYNO II do the same.
+  (It did not run before 0.5.1: see [Stage 5](RY3NO_STAGE5_RESULTS.md).)
 - **V5 is a stand-in.** It fires V4's volley. Its own attack, above the hero, is Stage 7.
 - **Look:** our own plain orange dart. RAC3's missile models, glow and trails come later.
 - `src/shared/missiles.*` has the flight and `missile_props.hpp` the drawing. Neither knows about the RY3NO.
