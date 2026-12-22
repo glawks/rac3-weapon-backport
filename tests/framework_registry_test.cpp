@@ -58,6 +58,18 @@ int main() {
         }
     }
 
+    // A volley is one round, with no wait of the framework's own, down to none.
+    {
+        orw::Registry registry;
+        const orw::Handle h = add(registry, BalanceMode::Rac2);
+        registry.grant(h);
+        for (int left = 24; left >= 0; --left) {
+            CHECK(registry.fire(h) == orw::Result::Ok);
+            CHECK(registry.state(h)->ammo == left);
+        }
+        CHECK(registry.fire(h) == orw::Result::NoAmmo);
+    }
+
     // Saved and loaded in the same mode.
     orw::Registry same;
     const orw::Handle h = add(same, BalanceMode::Rac3);

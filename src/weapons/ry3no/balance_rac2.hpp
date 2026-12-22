@@ -14,7 +14,7 @@ constexpr Balance kRac2Balance = {
     // RAC2 kills worth 48 to 143 units (1.5 to 4.5 points), which would make RAC3's 20,000 points
     // to V2 several thousand kills.
     /* xp_points */ {2000, 5000, 9000, 14000},
-    /* seconds_between_shots */ 1.0f,                    // RAC3's own
+    /* seconds_between_shots */ {1.0f, 1.3f, 1.3f, 1.3f, 1.3f},  // RAC3's own
     // RAC2-adjusted: the framework's least, since one round is a whole volley.
     /* crate_ammo */ 1,
 };

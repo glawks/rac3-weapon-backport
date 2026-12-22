@@ -10,7 +10,25 @@ namespace rac3::ry3no {
 
 namespace {
 constexpr std::uint32_t kLancer = 30;  // the stock weapon whose hand pose it borrows
+
+struct State {
+    const orw_service_v1* framework = nullptr;
+    const Balance* balance = nullptr;
+    float wait = 0.0f;  // seconds until the next volley
+};
+State g_state;
+
+// Each tick in hand. As ryno_update does: a volley whenever the button is down, the wait is over and
+// there is ammo, one round for the whole volley, then the wait of the level it has now.
+void on_trigger(void* user, const orw_trigger* t) {
+    State& s = *static_cast<State*>(user);
+    // Half a tick of slack: added-up ticks are never exactly a second.
+    if (s.wait > t->tick_seconds * 0.5f) s.wait -= t->tick_seconds;
+    if (s.wait > t->tick_seconds * 0.5f || !t->held) return;
+    if (s.framework->shoot(t->weapon) != ORW_OK) return;  // no ammo left
+    s.wait = s.balance->seconds_between_shots[std::min<std::size_t>(t->level, kLevels) - 1];
 }
+}  // namespace
 
 const Balance& balance(BalanceMode mode) {
     return mode == BalanceMode::Rac3 ? kRac3Balance : kRac2Balance;
@@ -26,7 +44,7 @@ orw_weapon_desc describe(BalanceMode mode) {
     d.description = "Fires a volley of homing missiles.";
     d.look = kLancer;
     d.flags = ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE;
-    d.cooldown_seconds = b.seconds_between_shots;
+    d.cooldown_seconds = 0.0f;  // on_trigger keeps the rate: it changes with the level
     d.max_ammo = b.max_ammo.front();
     d.starting_ammo = b.starting_ammo;
     d.level_count = kLevels;
@@ -40,8 +58,8 @@ orw_weapon_desc describe(BalanceMode mode) {
 
 std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, std::uint32_t& weapon) {
     const orw_weapon_desc d = describe(mode);
-    // No trigger yet: the framework stops the stock gun's fire, so the button does nothing.
-    return framework.register_weapon(&d, nullptr, nullptr, &weapon);
+    g_state = State{&framework, &balance(mode), 0.0f};
+    return framework.register_weapon(&d, on_trigger, &g_state, &weapon);
 }
 
 }  // namespace rac3::ry3no

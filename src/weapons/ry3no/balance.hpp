@@ -19,7 +19,7 @@ struct Balance {
     std::array<std::int32_t, kLevels> max_ammo;         // V1 to V5
     std::int32_t starting_ammo;
     std::array<std::uint32_t, kLevels - 1> xp_points;   // the total to reach V2 to V5
-    float seconds_between_shots;                        // V1's, the shortest of the five
+    std::array<float, kLevels> seconds_between_shots;   // V1 to V5, for a whole volley
     std::int32_t crate_ammo;                            // rounds in one crate pickup
 };
 

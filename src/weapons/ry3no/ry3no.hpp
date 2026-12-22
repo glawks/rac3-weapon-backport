@@ -17,7 +17,7 @@ const Balance& balance(BalanceMode mode);
 // How the RY3NO is described to the framework. Its strings are constants.
 orw_weapon_desc describe(BalanceMode mode);
 
-// Registers it. Returns the framework's ORW_OK or ORW_E_* and writes its handle into `weapon`.
+// Registers it and answers its fire button from then on. Returns the framework's ORW_OK or ORW_E_* and writes its handle into `weapon`.
 std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, std::uint32_t& weapon);
 
 }  // namespace rac3::ry3no

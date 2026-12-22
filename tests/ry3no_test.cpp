@@ -13,11 +13,67 @@ namespace {
 
 orw_weapon_desc g_seen{};
 std::int32_t g_answer = ORW_OK;
+orw_trigger_fn g_trigger = nullptr;
+void* g_user = nullptr;
+int g_ammo = 0;
 
-std::int32_t fake_register(const orw_weapon_desc* desc, orw_trigger_fn, void*, std::uint32_t* out) {
+std::int32_t fake_register(const orw_weapon_desc* desc, orw_trigger_fn trigger, void* user,
+                           std::uint32_t* out) {
     g_seen = *desc;
+    g_trigger = trigger;
+    g_user = user;
     if (g_answer == ORW_OK) *out = 7;
     return g_answer;
+}
+
+std::int32_t fake_shoot(std::uint32_t weapon) {
+    CHECK(weapon == 7);
+    if (g_ammo == 0) return ORW_E_NO_AMMO;
+    --g_ammo;
+    return ORW_OK;
+}
+
+// One tick with the weapon in hand. True when a volley was fired.
+bool tick(int rate, std::uint32_t level, bool held) {
+    orw_trigger t{};
+    t.size = sizeof t;
+    t.weapon = 7;
+    t.held = held;
+    t.ammo = g_ammo;
+    t.level = level;
+    t.tick_seconds = 1.0f / static_cast<float>(rate);
+    const int before = g_ammo;
+    g_trigger(g_user, &t);
+    CHECK(before - g_ammo == 0 || before - g_ammo == 1);
+    return g_ammo != before;
+}
+
+void check_firing(const orw_service_v1& framework, BalanceMode mode) {
+    std::uint32_t weapon = 0;
+    const int tenths[] = {10, 13, 13, 13, 13};  // of a second between volleys, V1 to V5
+    for (const int rate : {50, 60}) {
+        for (std::uint32_t level = 1; level <= 5; ++level) {
+            CHECK(ry3no::register_weapon(framework, mode, weapon) == ORW_OK);
+            const int gap = rate * tenths[level - 1] / 10;
+            const int rounds = ry3no::balance(mode).max_ammo[level - 1];
+            // Held down until it is empty: one round a volley, evenly spaced, then nothing.
+            g_ammo = rounds;
+            int fired = 0;
+            for (int i = 0; i < gap * (rounds + 2); ++i) {
+                const bool volley = tick(rate, level, true);
+                CHECK(volley == (i % gap == 0 && fired < rounds));
+                fired += volley;
+            }
+            CHECK(fired == rounds && g_ammo == 0);
+            // Ammo picked up with the button still down fires at once.
+            g_ammo = 2;
+            CHECK(tick(rate, level, true));
+            // Letting go and pressing again does not beat the wait, and nothing fires by itself.
+            for (int i = 1; i < gap; ++i) CHECK(!tick(rate, level, i % 2 == 0));
+            for (int i = 0; i < gap; ++i) CHECK(!tick(rate, level, false));
+            CHECK(tick(rate, level, true));
+        }
+    }
 }
 
 }  // namespace
@@ -32,7 +88,6 @@ int main() {
     for (int i = 0; i < 5; ++i) CHECK(rac3.level_max_ammo[i] == ammo[i]);
     for (int i = 0; i < 4; ++i) CHECK(rac3.level_xp[i] == xp[i]);
     CHECK(rac3.starting_ammo == 25);
-    CHECK(rac3.cooldown_seconds == 1.0f);
 
     for (const orw_weapon_desc& d : {rac2, rac3}) {
         CHECK(d.size == sizeof(orw_weapon_desc));
@@ -40,6 +95,7 @@ int main() {
         CHECK(d.level_count == 5);
         CHECK((d.flags & ORW_FIRE_CUSTOM) != 0);
         CHECK((d.flags & ORW_FLAG_STARTS_OWNED) == 0);
+        CHECK(d.cooldown_seconds == 0.0f);  // the weapon keeps its own rate
         CHECK(d.pickup_ammo > 0);  // 0 would mean an eighth of the cap
         CHECK(d.price == 0 && d.ammo_price == 0);
     }
@@ -47,10 +103,13 @@ int main() {
     orw_service_v1 framework{};
     framework.size = sizeof framework;
     framework.register_weapon = fake_register;
+    framework.shoot = fake_shoot;
     std::uint32_t weapon = 0;
     CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, weapon) == ORW_OK);
     CHECK(weapon == 7);
     CHECK(g_seen.level_xp[0] == xp[0]);
+    check_firing(framework, BalanceMode::Rac2);
+    check_firing(framework, BalanceMode::Rac3);
     g_answer = ORW_E_CLOSED;
     CHECK(ry3no::register_weapon(framework, BalanceMode::Rac2, weapon) == ORW_E_CLOSED);
     return report();
