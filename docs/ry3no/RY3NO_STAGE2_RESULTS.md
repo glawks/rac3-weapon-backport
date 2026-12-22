@@ -2,7 +2,7 @@
 
 `rac3-weapons` 0.2.1: the fire button fires volleys and uses ammo. There are no missiles, sounds or effects yet, so only
 the ammo count shows it. The framework is 0.58.0, unchanged. The owner's
-first run in RAC2 found that 0.2.0 fired while hanging from a ledge. **0.2.1 fixes that and has not been run yet.**
+first run in RAC2 found that 0.2.0 fired while hanging from a ledge. 0.2.1 fixes that, and the owner has confirmed it.
 
 ## Behaviour
 
@@ -46,4 +46,4 @@ first run in RAC2 found that 0.2.0 fired while hanging from a ledge. **0.2.1 fix
 | In RAC2: nothing visible happens at 0 ammo and the gun stays in hand | pass |
 | In RAC2: RAC3 mode after a restart shows V1 (25/25) with the XP bar about 70% full, as 448,000 of 640,000 units should | pass |
 | In RAC2: V1's rate of one round a second | **not reported** |
-| In RAC2, 0.2.1: no shot while hanging from a ledge | **not reported** |
+| In RAC2, 0.2.1: no shot while hanging from a ledge | pass |
