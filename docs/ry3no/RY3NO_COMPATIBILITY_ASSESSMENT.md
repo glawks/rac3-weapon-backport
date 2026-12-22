@@ -97,6 +97,7 @@ None is authorised yet. F2 replaces an earlier idea, letting the framework itsel
 | F2 | Accept a model file from the weapon mod's own folder | gun model, copied by the backport from the player's RAC3 data | yes, any mod with its own model |
 | F3 | Optional per-level name | RYNOCIRATOR | yes, any weapon renamed on upgrade |
 | F4 | Optional per-level model | V5 gun, if its model differs | yes; the models do differ from V2 on (Stage 0 results) |
+| F5 (idea) | Show the weapon's level to players | the owner could not see V1 to V5: the game's HUD does not show it, and the framework's overlay panel that does is for developers only | yes, any weapon with levels |
 
 **Not justified yet:** a framework projectile, homing, area damage or effects system. RY3NO is its first user,
 so that code belongs in this repository's `shared/` folder, with no RY3NO names. If a weapon outside this repository

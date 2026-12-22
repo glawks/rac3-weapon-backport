@@ -44,5 +44,6 @@ first run in RAC2 found that 0.2.0 fired while hanging from a ledge. **0.2.1 fix
 | In RAC2, 0.2.0: fires while hanging from a ledge | **fail**, fixed in 0.2.1 |
 | In RAC2: one round about every 1.3 seconds at V5, by eye | pass |
 | In RAC2: nothing visible happens at 0 ammo and the gun stays in hand | pass |
-| In RAC2: V1's rate in RAC3 mode | **open**: the owner still saw the top level in RAC3 mode. A test with the framework's registry gives V1 for the XP that RAC2 mode's four steps add (448,000 units) |
+| In RAC2: RAC3 mode after a restart shows V1 (25/25) with the XP bar about 70% full, as 448,000 of 640,000 units should | pass |
+| In RAC2: V1's rate of one round a second | **not reported** |
 | In RAC2, 0.2.1: no shot while hanging from a ledge | **not reported** |

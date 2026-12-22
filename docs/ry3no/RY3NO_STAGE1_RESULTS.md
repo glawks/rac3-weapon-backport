@@ -38,6 +38,7 @@ No price, so vendors do not sell it. The name stays RY3NO at V5 (F3). It shows t
 | In RAC2: ammo goes to 30, 35, 40 and 50 as it levels up | pass |
 | In RAC2: comes back with 50 ammo after saving and loading | pass |
 | In RAC2: gone when loaded with the mod off, back when it is on again | pass |
-| In RAC2: RAC3 balance mode, and the other discs | **not reported** |
+| In RAC2: RAC3 balance mode, after a restart | pass |
+| In RAC2: the other discs | **not reported** |
 
 The stand-in host is a scratch program and is not in the repository.
