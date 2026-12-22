@@ -10,7 +10,7 @@ owner ran it in RAC2 on 2026-12-22.
 | Max ammo, V1 to V5 | 25, 30, 35, 40, 50: RAC3's own, not tuned | 25, 30, 35, 40, 50: authentic |
 | Starting ammo | 25: RAC3's own, not tuned | 25: authentic |
 | XP points to V2, V3, V4, V5 | 2,000, 5,000, 9,000, 14,000: RAC2-adjusted, provisional | 20,000, 50,000, 90,000, 140,000: authentic |
-| Seconds between shots | 1.0: RAC3's own | 1.0: authentic for V1. V2's 1.3 comes with firing |
+| Seconds between shots | see [Stage 2](RY3NO_STAGE2_RESULTS.md) | see [Stage 2](RY3NO_STAGE2_RESULTS.md) |
 | Rounds from a crate | 1: RAC2-adjusted | 1: approximation, RAC3 gives 0 |
 
 - **XP in RAC2 mode** is a tenth of RAC3's. The framework's test logs show RAC2 kills worth 48 to 143 units, or 1.5 to 4.5

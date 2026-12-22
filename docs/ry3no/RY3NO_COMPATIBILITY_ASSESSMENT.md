@@ -16,7 +16,7 @@ or behaviour rebuilt for RAC2).
 | Ammo caps 25/30/35/40/50 | 1 | `level_max_ammo` |
 | Five levels, XP, refill on level-up | 1 | `level_xp`; thresholds from RAC3 data, adjusted in RAC2 mode |
 | One ammo per volley, hold to fire | 1 | `orw_trigger`, one `shoot` per volley |
-| Fire rate change at V2 | 2 | the mod gates its own rate; framework cooldown set to the shorter one |
+| Fire rate change at V2 | 2 | the mod keeps its own rate; framework cooldown 0 |
 | Kill credit after a weapon switch | 1 | `post_hit_ex` |
 | Vendor, crate ammo, HUD, quick select | 1 | descriptor fields |
 | Icon and Weapons picture | 2 | `set_icon_pixels`, `menu_picture`; our own art as the fallback; the RAC3 icon can be decoded (section 4) |
