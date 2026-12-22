@@ -14,7 +14,7 @@ using Save = std::vector<std::uint8_t>;
 namespace {
 
 orw::Handle add(orw::Registry& registry, BalanceMode mode) {
-    const orw_weapon_desc d = rac3::ry3no::describe(mode);
+    const orw_weapon_desc d = rac3::ry3no::describe(mode, {});
     orw::WeaponDef def;
     def.id = d.id;
     def.name = d.name;

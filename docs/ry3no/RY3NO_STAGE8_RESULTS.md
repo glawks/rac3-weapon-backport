@@ -1,7 +1,8 @@
 # RY3NO Stage 8 results
 
 Stage 8 comes in two parts. **Part 1**, `rac3-weapons` 0.8.0, is the effects, the missiles' look and the sounds, all in this
-mod with framework 0.58.0 unchanged. **Part 2**, RAC3's own gun models, needs framework changes F1, F2 and F4 and is not in 0.8.0.
+mod with framework 0.58.0 unchanged. **Part 2**, `rac3-weapons` 0.9.0, is RAC3's own gun at each level. It needs framework
+0.59.0, which is **not released**: it is commit 9942544 on the framework's branch `claude/project-thread-hcpq3o`.
 
 ## Part 1: how it is made
 
@@ -66,3 +67,50 @@ rules OpenRAC's own player has. Where RAC3 picks at random, there are two or thr
 | The built mod in a stand-in host, three discs, with and without RAC3 data: arguments of every particle call in range, meshes and sounds found | pass, against stand-ins for the game's routines |
 | The built mod with the real framework 0.58.0 in a stand-in host, three discs, both modes | pass: accepted |
 | How any of it looks or sounds in RAC2, and its cost | **not tested yet** |
+
+## Part 2: the gun
+
+### Framework 0.59.0
+
+| Change | What |
+|---|---|
+| F1 | Descriptions shorter than the framework's own are accepted, back to 0.37.0's. What they lack counts as 0 |
+| F2 | `model_source` without `model_game` is a `.glb` in the registering mod's own folder |
+| F4 | `level_model_source` and `level_model_scale`: a model for each level, changed at once on a level-up |
+
+Besides these, the framework keeps the props it made until the next level load. It used to make a new one at every change between
+weapons with models of their own, and OpenRAC has 256 for all mods. Nothing in it knows of RAC3.
+
+### The models
+
+| Level | RAC3's model | Source |
+|---|---|---|
+| V1 | class 6257 | `port/<version>/level_01/mobys/` |
+| V2, V3, V4 | the same with part 200114, then 200113, then 200112 | `ryno_update` sets `m+0x7C` to 4, 6 and 7 |
+| V5 | class 7649 | the row's held class |
+
+- The mod puts each level's pieces together into one file in its `rac3/` folder (`src/shared/gltf.cpp`). Without RAC3's data the Lancer is held, as before.
+- **Place in the hand:** no turn and no offset. Both games copy the hand joint's axes to the gun, and both use the muzzle (0.513, -1.0, 0.183).
+  **Assumed:** that RAC3's Ratchet has his hand joint turned as RAC2's has.
+- **Glow:** the glowing faces get a material of their own at 0x787878, both classes' own glow (+0x40), whatever the light. OpenRAC draws a prop's
+  glowing faces as dark surface, so they are flooded with colour that the material brings back down. In a level's darkest light they could still dim.
+- **Movements:** RAC3's own three: it unfolds as he draws it (0.27 s, V5 0.37 s), rests, and recoils at each volley (0.27 s, V5 0.3 s).
+- **Light at the muzzle:** RAC2's moving light, with RAC3's reach of 8 and its colour. RAC3 shows it for a quarter of a second once the recoil is over, and so does this.
+  0.8.0 lacked it.
+
+### Differences from RAC3
+
+- The Lancer still runs underneath, unseen. In first person its ring in the middle of the screen is expected to stay (from the code, not yet seen): having the RY3NO's own gun does not remove it, unlike what the Stage 6 notes expected.
+- The icon is still the Lancer's (Stage 9).
+
+### Checks
+
+| Check | Result |
+|---|---|
+| Framework: build for Linux and Windows, 3 of 3 host tests, among them older and newer descriptions and a level-up in hand | pass |
+| Mod: build for Linux and Windows, 10 of 10 host tests | pass |
+| The five guns put together from the owner's RAC3 data and drawn to a picture | pass: complete, glow bright |
+| Mod and framework together in a stand-in host, three discs, both modes: five models taken | pass |
+| Movements and light in a stand-in host, three discs | pass, against stand-ins for the game's routines |
+| An older mod (0.8.0, built against 0.58.0) with framework 0.59.0 | pass: accepted |
+| The gun in RAC2: its place in the hand, glow, movements, light, level-ups | **not tested yet** |

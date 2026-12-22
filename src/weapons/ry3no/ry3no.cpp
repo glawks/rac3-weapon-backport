@@ -99,7 +99,7 @@ const Balance& balance(BalanceMode mode) {
     return mode == BalanceMode::Rac3 ? kRac3Balance : kRac2Balance;
 }
 
-orw_weapon_desc describe(BalanceMode mode) {
+orw_weapon_desc describe(BalanceMode mode, const std::vector<Gun>& guns) {
     const Balance& b = balance(mode);
     orw_weapon_desc d{};
     d.size = sizeof d;
@@ -118,13 +118,20 @@ orw_weapon_desc describe(BalanceMode mode) {
     d.xp_scale = b.xp_scale;
     std::copy(b.max_ammo.begin(), b.max_ammo.end(), d.level_max_ammo);
     d.pickup_ammo = b.crate_ammo;
+    // Both games put a gun's own axes on the hand's, so it needs no turn and no offset.
+    static_assert(kLevels <= ORW_MAX_LEVELS);
+    for (std::size_t level = 0; level < guns.size() && level < kLevels; ++level) {
+        if (guns[level].model.empty()) continue;
+        d.level_model_source[level] = guns[level].model.c_str();
+        d.level_model_scale[level] = guns[level].scale;
+    }
     // No price yet, so vendors do not sell it.
     return d;
 }
 
-std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Missiles& missiles,
-                             Strikes& strikes, std::uint32_t& weapon) {
-    const orw_weapon_desc d = describe(mode);
+std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, const std::vector<Gun>& guns, Game& game,
+                             Missiles& missiles, Strikes& strikes, std::uint32_t& weapon) {
+    const orw_weapon_desc d = describe(mode, guns);
     g_state = State{&framework, &balance(mode), &game, &missiles, &strikes};
     return framework.register_weapon(&d, on_trigger, &g_state, &weapon);
 }

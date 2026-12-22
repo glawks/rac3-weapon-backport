@@ -29,10 +29,19 @@ public:
     // False on a ledge and in the hero's other states where guns refuse to fire, and just after drawing.
     bool may_fire() const {
         return m_memory[m_hero + 0x22BC] == 0  // set by hero_set_action for each state
-               && read<std::int32_t>(m_hero + 0x1240) >= kDrawTicks;
+               && drawn() >= kDrawTicks;
     }
 
+    // The ticks since he drew the gun he holds.
+    std::int32_t drawn() const { return read<std::int32_t>(m_hero + 0x1240); }
+
     Vec position() const { return vec(m_hero + 0x80); }
+
+    // Up, as his body has it.
+    Vec up() const {
+        const std::uint32_t own = body();
+        return own != 0 ? vec(own + 0xE0) : Vec{0.0f, 0.0f, 1.0f};
+    }
 
     // The way he aims: a unit vector.
     Vec aim() const { return unit(vec(m_hero + 0x760)); }

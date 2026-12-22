@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <exception>
 
+#include "shared/gltf.hpp"
 #include "shared/rac3_data.hpp"
 #include "weapons/ry3no/balance.hpp"
 
@@ -14,6 +15,8 @@ namespace fs = std::filesystem;
 namespace {
 // In the mod's folder. The number goes up when what is made there changes.
 const std::string kMade = "rac3/ry3no-1/";
+// Class 6257's scale, and class 7649's, which V5 has. Their glow is 0x787878 (+0x40 of each class).
+constexpr float kGunScale = 0.0494892f, kLastGunScale = 0.0570947f, kGunGlow = 120.0f / 128.0f;
 constexpr float kRibbonHalf = 0.2125f;  // func_L01_003DE510: a quarter of 0.85
 
 struct Recipe {
@@ -50,6 +53,8 @@ Assets own_assets() {
         const bool first = level == 0;
         a.missiles.push_back({"assets/missile.glb", 1.0f, first ? "assets/glow_blue.glb" : "assets/glow_orange.glb",
                               first ? 0.4f : 0.1f, first ? "" : "assets/ribbon.glb", first ? 0.0f : kRibbonHalf});
+        const bool last = level + 1 == kLevels;
+        a.guns.push_back({"", last ? kLastGunScale : kGunScale, last ? 11.0f / 30.0f : 8.0f / 30.0f, last ? 0.3f : 8.0f / 30.0f});
     }
     a.ray = "assets/ray.glb";
     for (const Recipe& r : kRecipes) {
@@ -101,6 +106,31 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
     // The scale of each class in the level's data. From V2 on RAC3 draws them at 2.5 times that.
     missile("RY3NO V1 missile", "level_01/mobys/moby_6259.glb", 0.0773091f, 0, 1);
     missile("RY3NO V2 missile", "level_01/mobys/moby_7630.glb", 0.0019835f * 2.5f, 1, kLevels);
+
+    // The gun of each level: its class, and from V2 on the parts ryno_update adds (+0x7C, a bit for
+    // each: 4, 6 and 7). OpenRAC exports a class's parts as classes 100000 + 16 times its number.
+    const auto gun = [&](const char* name, std::size_t from, std::size_t to, const std::vector<int>& classes) {
+        part(name, [&] {
+            const std::string mobys = "level_01/mobys/";
+            const auto file = [&](std::size_t level) { return kMade + "models/" + mobys + "ry3no_v" + std::to_string(level + 1) + ".glb"; };
+            once(folder, name, [&] {
+                std::vector<Model> pieces;
+                for (int c : classes) {
+                    pieces.emplace_back(read_file(copy_model(data, mobys + "moby_" + std::to_string(c) + ".glb", folder / fs::u8path(kMade + "models"))));
+                }
+                Model whole = pieces.front();
+                for (std::size_t level = from; level < to; ++level) {
+                    if (level > from) whole.add(pieces[level - from]);
+                    Model lit = whole;
+                    lit.light(kGunGlow);
+                    write_file(folder / fs::u8path(file(level)), lit.glb());
+                }
+            });
+            for (std::size_t level = from; level < to; ++level) a.guns[level].model = file(level);
+        });
+    };
+    gun("RY3NO gun", 0, kLevels - 1, {6257, 200114, 200113, 200112});
+    gun("RYNOCIRATOR gun", kLevels - 1, kLevels, {7649});
 
     part("RY3NO sounds", [&] {
         const auto file = [](const Recipe& r, int take) { return kMade + r.name + "_" + std::to_string(take) + ".wav"; };

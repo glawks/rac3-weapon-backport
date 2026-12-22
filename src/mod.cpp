@@ -15,6 +15,7 @@
 #include "shared/balance_mode.hpp"
 #include "shared/camera.hpp"
 #include "shared/damage.hpp"
+#include "shared/game_light.hpp"
 #include "shared/game_particles.hpp"
 #include "shared/game_world.hpp"
 #include "shared/hero.hpp"
@@ -26,6 +27,7 @@
 #include "shared/targeting.hpp"
 #include "weapons/ry3no/assets.hpp"
 #include "weapons/ry3no/effects.hpp"
+#include "weapons/ry3no/gun.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
 namespace {
@@ -51,7 +53,7 @@ class Play final : public rac3::ry3no::Game {
 public:
     Play(openrac::Mod& mod, std::uint32_t hero)
         : m_mod(mod), m_hero(mod.api().memory, hero), m_world(mod, m_hero), m_camera(mod), m_particles(mod, m_camera), m_effects(m_particles),
-          m_start_pose(find_start_pose(mod)), m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
+          m_light(mod), m_motion(mod.version() == "pal"), m_start_pose(find_start_pose(mod)), m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
         if (m_start_pose == nullptr) mod.error("no firing pose: this OpenRAC has no start_equipped_item_animation");
     }
 
@@ -108,6 +110,8 @@ public:
     void fired(std::size_t level, rac3::Vec muzzle) override {
         rac3::Vec from, along;
         if (!m_hero.muzzle(muzzle, from, along)) return;
+        m_muzzle = muzzle;
+        m_motion.fired();
         m_effects.muzzle(level, from, m_hero.aim(), m_hero.moves() * (1.0f / m_seconds));
         play(level == 0 ? Noise::FirstLaunch : Noise::LaterLaunch, from);
         if (level + 1 == rac3::ry3no::kLevels) play(Noise::Charge, m_hero.position());
@@ -123,11 +127,12 @@ public:
     rac3::Missiles& missiles() { return m_missiles; }
     rac3::ry3no::Strikes& strikes() { return m_strikes; }
 
-    void use(const orw_service_v1& framework) { m_framework = &framework; }
+    void use(const orw_service_v1& framework, std::uint32_t weapon) { m_framework = &framework, m_weapon = weapon; }
 
     // What it is drawn and heard with, before the first level.
     void use(const rac3::ry3no::Assets& assets) {
         m_styles = assets.missiles;
+        m_guns = assets.guns;
         m_rays.use(assets.ray);
         for (const rac3::ry3no::Clip& c : assets.noises) m_sounds.add(m_mod, c.files, c.range);
     }
@@ -147,6 +152,8 @@ public:
             m_missiles.clear();
             m_strikes.clear();
             m_effects.clear();
+            m_motion.put_away();
+            m_light.forget();
         }
         if (status.phase != OPENRAC_PLAY_PLAYING) return;
         if (status.loads != m_loads) {
@@ -162,6 +169,7 @@ public:
         // Without a camera only the way some of the effects face differs.
         if (!m_camera.view(m_view)) m_view = {m_hero.position(), {1.0f, 0.0f, 0.0f}, {}, {}};
         m_effects.tick(m_seconds);
+        tick_gun();
         tick_strikes();
         if (m_missiles.all().empty()) return;
         m_hero.gun_position(m_gun);  // the last place, once he has put it away
@@ -192,6 +200,28 @@ private:
         rac3::Missile missile;
         rac3::Contact contact;
     };
+
+    // The gun's movements and the light at its muzzle.
+    void tick_gun() {
+        orw_weapon_info info{};
+        info.size = sizeof info;
+        rac3::Vec from, along;
+        if (m_framework == nullptr || m_framework->info(m_weapon, &info) != ORW_OK || !info.in_hand || info.level < 1 ||
+            info.level > m_guns.size() || !m_hero.muzzle(m_muzzle, from, along)) {
+            m_motion.put_away();
+            m_light.out();
+            return;
+        }
+        const rac3::ry3no::Gun& gun = m_guns[info.level - 1];
+        const auto pose = m_motion.tick(gun, m_seconds, static_cast<float>(m_hero.drawn()) * m_seconds);
+        if (!gun.model.empty()) m_framework->model_animate(m_weapon, pose.clip, pose.seconds, 0);
+        if (m_motion.lit()) {
+            const float red = m_motion.brightness();
+            m_light.shine(from + along + m_hero.up() * 0.3f, 8.0f, red, red * 0.8f, red * 0.5f);
+        } else {
+            m_light.out();
+        }
+    }
 
     void play(Noise noise, rac3::Vec from) { m_sounds.play(m_mod, static_cast<std::size_t>(noise), from, m_view.eye); }
 
@@ -281,7 +311,12 @@ private:
     rac3::GameParticles m_particles;
     rac3::ry3no::Effects m_effects;
     rac3::Sounds m_sounds;
+    std::vector<rac3::ry3no::Gun> m_guns;
+    rac3::GameLight m_light;
+    rac3::ry3no::GunMotion m_motion;
+    rac3::Vec m_muzzle;  // in the gun's own axes
     const orw_service_v1* m_framework = nullptr;
+    std::uint32_t m_weapon = 0;  // the RY3NO
     StartPose m_start_pose;
     float m_seconds;  // in a game tick
     std::uint32_t m_loads = 0;
@@ -310,14 +345,14 @@ const orw_service_v1* find_framework(const openrac::Mod& mod) {
     const auto* framework = mod.service<orw_service_v1>(ORW_SERVICE_NAME, ORW_SERVICE_VERSION, &version);
     if (framework == nullptr) {
         mod.error("no weapons added: the Custom Weapon Framework's service was not found. "
-                  "Install Custom Weapon Framework 0.58.0 or later and switch it on.");
+                  "Install Custom Weapon Framework 0.59.0 or later and switch it on.");
         return nullptr;
     }
     if (version != ORW_SERVICE_VERSION || framework->size < sizeof(orw_service_v1)) {
         mod.error("no weapons added: this Custom Weapon Framework offers service version " + std::to_string(version) +
                   " with a table of " + std::to_string(framework->size) + " bytes. This mod needs version " +
                   std::to_string(ORW_SERVICE_VERSION) + " with at least " + std::to_string(sizeof(orw_service_v1)) +
-                  " bytes (framework 0.58.0).");
+                  " bytes (framework 0.59.0).");
         return nullptr;
     }
     return framework;
@@ -344,16 +379,17 @@ void add_ry3no(const openrac::Mod& mod, const orw_service_v1& framework) {
         mod.info("RY3NO: switched off in the settings. Its saved ammo and XP are kept.");
         return;
     }
-    g_play->use(framework);
-    g_play->use(ry3no_assets(mod));
+    const rac3::ry3no::Assets assets = ry3no_assets(mod);
+    g_play->use(assets);
     const BalanceMode mode = balance_setting(mod, "ry3no_balance");
     std::uint32_t weapon = 0;
-    const std::int32_t result = rac3::ry3no::register_weapon(framework, mode, *g_play, g_play->missiles(),
+    const std::int32_t result = rac3::ry3no::register_weapon(framework, mode, assets.guns, *g_play, g_play->missiles(),
                                                               g_play->strikes(), weapon);
     if (result != ORW_OK) {
         mod.error("RY3NO: the framework refused it (" + std::to_string(result) + "). Its own log line says why.");
         return;
     }
+    g_play->use(framework, weapon);
     mod.info("RY3NO: registered as weapon " + std::to_string(weapon) + " with " + name_of(mode) + " balance");
 }
 
@@ -373,4 +409,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.8.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.9.0", load)

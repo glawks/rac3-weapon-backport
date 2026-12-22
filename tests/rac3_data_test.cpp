@@ -113,7 +113,7 @@ int main() {
     int lines = 0;
     const ry3no::Assets own = ry3no::own_assets();
     const ry3no::Assets none = ry3no::rac3_assets(folder / "empty", folder / "mod", [&](const std::string&) { ++lines; });
-    CHECK(lines == 4 && none.ray == own.ray && none.missiles.size() == 5);
+    CHECK(lines == 6 && none.guns[4].model.empty() && none.ray == own.ray && none.missiles.size() == 5);
     CHECK(none.missiles[0].body == own.missiles[0].body && none.noises[0].files == own.noises[0].files);
 
     if (const char* real = std::getenv("RAC3_DATA")) {
@@ -124,6 +124,9 @@ int main() {
         CHECK(a.ray != own.ray && again.ray == a.ray && a.noises[0].files.size() == 3);
         for (const ry3no::Clip& c : a.noises) {
             for (const std::string& f : c.files) CHECK(fs::file_size(folder / "mod" / f) > 10000);
+        }
+        for (const ry3no::Gun& g : a.guns) {
+            if (!g.model.empty()) std::printf("%s: %zu bytes\n", g.model.c_str(), static_cast<std::size_t>(fs::file_size(folder / "mod" / g.model)));
         }
         for (const std::string& f : {a.ray, a.missiles[1].glow, a.missiles[1].ribbon, a.missiles[1].body}) CHECK(fs::exists(folder / "mod" / f));
     }

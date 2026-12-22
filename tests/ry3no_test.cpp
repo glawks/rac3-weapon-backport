@@ -113,7 +113,7 @@ void check_firing(const orw_service_v1& framework, BalanceMode mode) {
     const int tenths[] = {10, 13, 13, 13, 13};  // of a second between volleys, V1 to V5
     for (const int rate : {50, 60}) {
         for (std::uint32_t level = 1; level <= 5; ++level) {
-            CHECK(ry3no::register_weapon(framework, mode, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
+            CHECK(ry3no::register_weapon(framework, mode, {}, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
             const int gap = rate * tenths[level - 1] / 10;
             const int rounds = ry3no::balance(mode).max_ammo[level - 1];
             // Held down until it is empty: one round a volley, evenly spaced, then nothing.
@@ -145,7 +145,7 @@ void check_firing(const orw_service_v1& framework, BalanceMode mode) {
 // V5 ignores what is ahead: no marks, no targets, and one strike a volley with its damage.
 void check_v5(const orw_service_v1& framework) {
     std::uint32_t weapon = 0;
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, {}, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
     g_strikes.clear();
     g_game.in_cone = {{{5, 1}, {120, 200, 50}, 1, false}};
     g_game.obstacle = true;
@@ -169,7 +169,7 @@ void check_aim_delay(const orw_service_v1& framework) {
     std::uint32_t weapon = 0;
     for (const int rate : {50, 60}) {
         const int delay = rate == 60 ? 40 : 33;
-        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
+        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, {}, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
         g_ammo = 10;
         CHECK(tick(rate, 1, true));
         for (int i = 0; i < rate; ++i) tick(rate, 1, false);
@@ -193,7 +193,7 @@ void check_aim_delay(const orw_service_v1& framework) {
 void check_sharing(const orw_service_v1& framework) {
     std::uint32_t weapon = 0;
     const auto volley = [&] {
-        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
+        CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, {}, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
         g_ammo = 1;
         CHECK(tick(60, 1, true));
         std::vector<int> slots;
@@ -297,8 +297,8 @@ void check_hero() {
 
 int main() {
     check_hero();
-    const orw_weapon_desc rac3 = ry3no::describe(BalanceMode::Rac3);
-    const orw_weapon_desc rac2 = ry3no::describe(BalanceMode::Rac2);
+    const orw_weapon_desc rac3 = ry3no::describe(BalanceMode::Rac3, {});
+    const orw_weapon_desc rac2 = ry3no::describe(BalanceMode::Rac2, {});
 
     // RAC3 mode holds the Stage 0 values. Experience is in the games' 1/32 points.
     const std::int32_t ammo[] = {25, 30, 35, 40, 50};
@@ -326,7 +326,7 @@ int main() {
     framework.register_weapon = fake_register;
     framework.shoot = fake_shoot;
     std::uint32_t weapon = 0;
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, {}, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
     CHECK(weapon == 7);
     CHECK(g_seen.level_xp[0] == xp[0]);
     check_sharing(framework);
@@ -335,7 +335,7 @@ int main() {
     check_firing(framework, BalanceMode::Rac2);
     check_firing(framework, BalanceMode::Rac3);
     // No gun moby to fire from (it is being swapped): the round is spent, nothing flies.
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, {}, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
     g_game.has_gun = false;
     g_ammo = 1;
     orw_trigger t{};
@@ -348,6 +348,6 @@ int main() {
     g_trigger(g_user, &t);
     CHECK(g_ammo == 0 && g_missiles.all().empty());
     g_answer = ORW_E_CLOSED;
-    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac2, g_game, g_missiles, g_strikes, weapon) == ORW_E_CLOSED);
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac2, {}, g_game, g_missiles, g_strikes, weapon) == ORW_E_CLOSED);
     return report();
 }

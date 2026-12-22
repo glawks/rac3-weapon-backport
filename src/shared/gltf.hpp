@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Changes a model (.glb) that OpenRAC exported: puts another one's mesh on it, and lights the parts
+// that glow. Whatever it does not know it keeps. No engine calls here. Everything throws
+// std::runtime_error when a file is not what it expects.
+#pragma once
+
+#include <cstddef>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "shared/rac3_data.hpp"
+
+namespace rac3 {
+
+// A JSON value. Numbers and strings are kept as they are written.
+struct Json {
+    enum class Kind { Plain, Array, Object };  // Plain: a number, a string with its quotes, true, false or null
+    Kind kind = Kind::Plain;
+    std::string plain = "null";
+    std::vector<std::pair<std::string, Json>> members;  // an array's have no name
+
+    static Json parse(const std::string& text);
+    static Json number(double value);
+    static Json list(std::vector<Json> items);
+    std::string text() const;
+
+    const Json* find(const std::string& name) const;  // null when it is not there
+    const Json& at(const std::string& name) const;
+    const Json& at(std::size_t index) const;
+    Json& operator[](const std::string& name);  // made when it is not there
+    std::size_t size() const { return members.size(); }
+    std::size_t whole() const;  // as an index or a count
+    std::size_t push(Json item);  // its place
+};
+
+class Model {
+public:
+    explicit Model(const Bytes& glb);
+    Bytes glb() const;
+
+    // Puts `part`'s mesh on this model's. It must have the same joints.
+    void add(const Model& part);
+
+    // Has the vertices OpenRAC marks as glowing drawn at `level` (1: as the picture is), whatever
+    // the light. A prop would draw them as the rest, without the glow the game has for them.
+    void light(float level);
+
+private:
+    Json& primitives();
+    std::vector<float> numbers(std::size_t accessor) const;
+    std::vector<std::uint32_t> indices(std::size_t accessor) const;
+    const std::uint8_t* data(std::size_t accessor, std::size_t size, int type, std::size_t& count, std::size_t& stride) const;
+    std::size_t add_accessor(const Bytes& data, std::size_t count, int type, const char* shape);
+
+    Json m_doc;
+    Bytes m_data;
+};
+
+}  // namespace rac3

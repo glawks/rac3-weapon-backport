@@ -102,7 +102,7 @@ fallbacks are in the assessment, section 4.
 
 ### Framework dependency
 
-- At run time the manifest requires `custom-weapon-framework` `>=0.58.0`. The framework is never compiled in.
+- At run time the manifest requires `custom-weapon-framework` `>=0.59.0` (0.58.0 up to mod version 0.8.0). The framework is never compiled in.
 - To build, only the copied `service.h` is needed. `framework.lock` records its version, commit, SHA-256 and
   service version. Every build fails unless the header, the lock and the manifest's minimum agree.
 - The mod accepts only service version 1 and checks the service table's size. If the framework is not suitable,
@@ -155,7 +155,6 @@ overlap if their files are kept apart.
 ## 6. Open questions
 
 - Line collision on PAL and on the NTSC-U version not yet tested.
-- How to draw the guns' glowing parts, which a prop shows dark.
 - Whether the mod's folder can be written to on Android.
 - Whether the Lancer's hand pose suits the RY3NO.
 - Whether RAC3 mode should have no crate ammo, as in RAC3. That needs a general framework change: a weapon can only set

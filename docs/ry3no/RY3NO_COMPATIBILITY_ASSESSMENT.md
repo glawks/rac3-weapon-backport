@@ -89,7 +89,8 @@ Kills by the strike are ordinary `post_hit_ex` hits at first. The fade-out death
 
 ## 3. Framework changes that RY3NO justifies
 
-None is authorised yet. F2 replaces an earlier idea, letting the framework itself read RAC3 data.
+F1, F2 and F4 were approved with Stage 8 and are framework 0.59.0, on the branch `claude/project-thread-hcpq3o`, neither merged nor
+released. The others are not authorised. F2 replaces an earlier idea, letting the framework itself read RAC3 data.
 
 | # | Change | Why | Benefits others |
 |---|---|---|---|

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "shared/missile_style.hpp"
+#include "weapons/ry3no/gun.hpp"
 
 namespace rac3::ry3no {
 
@@ -25,6 +26,7 @@ struct Assets {
     std::vector<MissileStyle> missiles;  // for each level
     std::string ray;
     std::array<Clip, static_cast<std::size_t>(Noise::Count)> noises;
+    std::vector<Gun> guns;  // for each level. The mod has none of its own: RAC2's Lancer is held then
 };
 
 // The mod's own.
