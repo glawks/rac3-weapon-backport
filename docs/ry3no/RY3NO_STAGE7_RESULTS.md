@@ -2,7 +2,8 @@
 
 `rac3-weapons` 0.7.0: at V5 the RY3NO has the RYNOCIRATOR's own attack. Missiles gather above and ahead of the hero.
 About a second and a half later every enemy around that point is hit at once. The framework is 0.58.0, unchanged.
-Built and host tested; **not run in RAC2 yet**.
+The owner ran it in RAC2: it gathers, shows its rays and
+kills the enemies around.
 
 ## The missiles
 
@@ -61,4 +62,7 @@ them. V1 does use 4 for everything, as in RAC3.
 | All-round targets, no marks, and the corrected splash | pass |
 | The built mod in a stand-in host, three discs: 16 missiles and 24 rays at the point, two enemies hit once each, a crate not | pass, with made-up mobys |
 | The built mod with the real framework 0.58.0 in a stand-in host, three discs, both modes | pass: accepted |
-| In RAC2 | **not run yet** |
+| In RAC2: the missiles gather and the rays show, on two levels | pass, by the owner's screenshots |
+| In RAC2: enemies around the point | pass: the owner saw two die |
+| In RAC2: crates | break only in the missiles' direct line of fire, by the owner's report, as this code does |
+| In RAC2: V5's damage in either mode, V2 to V4's splash on crates | **not reported yet** |
