@@ -14,7 +14,7 @@ namespace fs = std::filesystem;
 
 namespace {
 // In the mod's folder. The number goes up when what is made there changes.
-const std::string kMade = "rac3/ry3no-1/";
+const std::string kMade = "rac3/ry3no-2/";
 // Class 6257's scale, and class 7649's, which V5 has. Their glow is 0x787878 (+0x40 of each class).
 constexpr float kGunScale = 0.0494892f, kLastGunScale = 0.0570947f, kGunGlow = 120.0f / 128.0f;
 constexpr float kRibbonHalf = 0.2125f;  // func_L01_003DE510: a quarter of 0.85

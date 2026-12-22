@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "shared/gltf.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -318,6 +319,9 @@ void Model::light(float level) {
             for (std::size_t k = 0; k < 3; ++k) put(glows ? bright : dark, corners[c + k]);
         }
         if (bright.empty()) continue;
+        Json plain = p;
+        auto& marks = plain["attributes"].members;
+        marks.erase(std::remove_if(marks.begin(), marks.end(), [](const auto& a) { return a.first == "_LIGHT_SLOT"; }), marks.end());
 
         const std::size_t material = p.at("material").whole();
         Json lit = m_doc.at("materials").at(material);
@@ -327,7 +331,7 @@ void Model::light(float level) {
         Bytes colours;
         for (std::size_t v = 0; v < slot.size() * 3; ++v) put(colours, kFlood);
 
-        Json glow = p;
+        Json glow = plain;
         glow["indices"] = Json::number(static_cast<double>(add_accessor(bright, bright.size() / 4, kUint, "SCALAR")));
         glow["attributes"]["COLOR_0"] = Json::number(static_cast<double>(add_accessor(colours, slot.size(), kFloat, "VEC3")));
         glow["material"] = Json::number(static_cast<double>(m_doc["materials"].push(lit)));
@@ -335,7 +339,8 @@ void Model::light(float level) {
             primitives().members[i].second = glow;
         } else {
             const std::size_t rest = add_accessor(dark, dark.size() / 4, kUint, "SCALAR");
-            primitives().members[i].second["indices"] = Json::number(static_cast<double>(rest));
+            plain["indices"] = Json::number(static_cast<double>(rest));
+            primitives().members[i].second = plain;
             primitives().push(glow);
         }
     }

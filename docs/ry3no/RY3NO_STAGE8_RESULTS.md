@@ -1,7 +1,7 @@
 # RY3NO Stage 8 results
 
 Stage 8 comes in two parts. **Part 1**, `rac3-weapons` 0.8.0, is the effects, the missiles' look and the sounds, all in this
-mod with framework 0.58.0 unchanged. **Part 2**, `rac3-weapons` 0.9.0, is RAC3's own gun at each level. It needs framework
+mod with framework 0.58.0 unchanged. **Part 2**, `rac3-weapons` 0.9.0 and 0.9.1, is RAC3's own gun at each level. It needs framework
 0.59.0, which is **not released**: it is commit 9942544 on the framework's branch `claude/project-thread-hcpq3o`.
 
 ## Part 1: how it is made
@@ -92,8 +92,10 @@ weapons with models of their own, and OpenRAC has 256 for all mods. Nothing in i
 - The mod puts each level's pieces together into one file in its `rac3/` folder (`src/shared/gltf.cpp`). Without RAC3's data the Lancer is held, as before.
 - **Place in the hand:** no turn and no offset. Both games copy the hand joint's axes to the gun, and both use the muzzle (0.513, -1.0, 0.183).
   **Assumed:** that RAC3's Ratchet has his hand joint turned as RAC2's has.
-- **Glow:** the glowing faces get a material of their own at 0x787878, both classes' own glow (+0x40), whatever the light. OpenRAC draws a prop's
-  glowing faces as dark surface, so they are flooded with colour that the material brings back down. In a level's darkest light they could still dim.
+- **Glow:** the glowing faces get a material of their own at 0x787878, both classes' own glow (+0x40), whatever the light. They lose OpenRAC's
+  glow mark (`_LIGHT_SLOT` -2): `mesh.vert` paints marked vertices in the instance's glow colour, which a prop always has as black
+  (`moby_ambient` w = 1). 0.9.0 kept the mark, so the owner saw black parts in RAC2; 0.9.1 takes it off. With OpenRAC's enhanced lighting the
+  glow's strength still follows the light around it.
 - **Movements:** RAC3's own three: it unfolds as he draws it (0.27 s, V5 0.37 s), rests, and recoils at each volley (0.27 s, V5 0.3 s).
 - **Light at the muzzle:** RAC2's moving light, with RAC3's reach of 8 and its colour. RAC3 shows it for a quarter of a second once the recoil is over, and so does this.
   0.8.0 lacked it.
@@ -113,4 +115,5 @@ weapons with models of their own, and OpenRAC has 256 for all mods. Nothing in i
 | Mod and framework together in a stand-in host, three discs, both modes: five models taken | pass |
 | Movements and light in a stand-in host, three discs | pass, against stand-ins for the game's routines |
 | An older mod (0.8.0, built against 0.58.0) with framework 0.59.0 | pass: accepted |
-| The gun in RAC2: its place in the hand, glow, movements, light, level-ups | **not tested yet** |
+| V5's gun in RAC2 (0.9.0, the owner's picture): place in the hand | looks right |
+| The gun in RAC2: glow in 0.9.1, movements, light, V1 to V4 and level-ups | **not tested yet** |

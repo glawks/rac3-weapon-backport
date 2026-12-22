@@ -43,7 +43,8 @@ public:
     void add(const Model& part);
 
     // Has the vertices OpenRAC marks as glowing drawn at `level` (1: as the picture is), whatever
-    // the light. A prop would draw them as the rest, without the glow the game has for them.
+    // the light. The mark is taken off: OpenRAC paints a prop's marked vertices in a glow colour a mod
+    // cannot set, which is black.
     void light(float level);
 
 private:

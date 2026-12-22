@@ -99,16 +99,20 @@ void test_models() {
     CHECK(near(std::strtof(material.at("baseColorFactor").at(std::size_t{0}).plain.c_str(), nullptr), 0.5f * 128.0f / 255.0f));
     CHECK(material.at("baseColorTexture").at("index").whole() == 0);
 
+    // Neither keeps OpenRAC's mark, which would have the prop's glow painted black.
+    for (std::size_t i = 0; i < 2; ++i) CHECK(lit.primitive(i).at("attributes").find("_LIGHT_SLOT") == nullptr);
+    CHECK(Read(model("a.png", true)).primitive(0).at("attributes").find("_LIGHT_SLOT") != nullptr);
+
     // A part keeps its own picture, corners and glow.
     Model whole(model("a.png", false));
     whole.add(Model(model("b.png", true)));
+    CHECK(Read(whole.glb()).value<float>(Read(whole.glb()).primitive(1).at("attributes").at("_LIGHT_SLOT").whole(), 5) == -2.0f);
     whole.light(1.0f);
     const Read both(whole.glb());
     CHECK(both.primitives() == 3 && both.doc.at("images").size() == 2 && both.doc.at("materials").size() == 3);
     const Json& part = both.doc.at("materials").at(both.primitive(1).at("material").whole());
     const Json& texture = both.doc.at("textures").at(part.at("pbrMetallicRoughness").at("baseColorTexture").at("index").whole());
     CHECK(both.doc.at("images").at(texture.at("source").whole()).at("uri").plain == "\"b.png\"");
-    CHECK(both.value<float>(both.primitive(1).at("attributes").at("_LIGHT_SLOT").whole(), 5) == -2.0f);
     CHECK(both.value<std::uint32_t>(both.primitive(2).at("indices").whole(), 2) == 5);
 
     CHECK(throws([&] { whole.add(Model(model("c.png", true, 2))); }));  // other joints
