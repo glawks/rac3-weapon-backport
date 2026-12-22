@@ -19,7 +19,7 @@ or behaviour rebuilt for RAC2).
 | Fire rate change at V2 | 2 | the mod gates its own rate; framework cooldown set to the shorter one |
 | Kill credit after a weapon switch | 1 | `post_hit_ex` |
 | Vendor, crate ammo, HUD, quick select | 1 | descriptor fields |
-| Icon and Weapons picture | 2 | `set_icon_pixels`, `menu_picture`; our own art first; the RAC3 icon needs a decoder (section 4) |
+| Icon and Weapons picture | 2 | `set_icon_pixels`, `menu_picture`; our own art as the fallback; the RAC3 icon can be decoded (section 4) |
 | Name change to RYNOCIRATOR | 3 | optional per-level name |
 | Gun model from RAC3 | 3 | the backport copies it and passes its own file (F2); per-level model or parts for V2 to V5 |
 | Hand pose | 2 | Lancer or Gravity Bomb look. RYNO II (44) look would be class 3 |
@@ -96,7 +96,7 @@ None is authorised yet. F2 replaces an earlier idea, letting the framework itsel
 | F1 | Accept older `orw_weapon_desc` sizes in `svc_register` | any new field breaks built mods (L3) | yes, all mods |
 | F2 | Accept a model file from the weapon mod's own folder | gun model, copied by the backport from the player's RAC3 data | yes, any mod with its own model |
 | F3 | Optional per-level name | RYNOCIRATOR | yes, any weapon renamed on upgrade |
-| F4 | Optional per-level model | V5 gun, if its model differs | yes; decide after seeing the models |
+| F4 | Optional per-level model | V5 gun, if its model differs | yes; the models do differ from V2 on (Stage 0 results) |
 
 **Not justified yet:** a framework projectile, homing, area damage or effects system. RY3NO is its first user,
 so that code belongs in this repository's `shared/` folder, with no RY3NO names. If a weapon outside this repository
@@ -105,15 +105,15 @@ if the Lancer pose looks wrong.
 
 ## 4. RAC3 assets
 
-Read from OpenRAC's source at `84a214383bff9678e55260438e634ec9bcc81d17` and SDK 1.42.4. Not yet tried with real RAC3
-data.
+Read from OpenRAC's source at `84a214383bff9678e55260438e634ec9bcc81d17` and SDK 1.42.4, then
+checked against real NTSC-U data in Stage 0. Not yet tried in RAC2.
 
 | Question | Finding |
 |---|---|
 | Is RAC3's model format compatible with RAC2's rendering? | Not directly, and it need not be. Mods draw `.glb` models through OpenRAC's renderer |
 | Is conversion needed? | OpenRAC's data preparation already writes RAC3 models as `.glb` with PNG textures |
-| Are the RY3NO models included? | The held classes 6257 and 7649 are on the extractor's list. The missile models are unknown |
-| Is the icon available? | Only as compressed HUD data in the disc files. OpenRAC's HUD reader does not know RAC3's layout |
+| Are the RY3NO models included? | Yes: the guns, their added parts and both missiles ([Stage 0 results](RY3NO_STAGE0_RESULTS.md)) |
+| Is the icon available? | As compressed HUD data in the disc files. RAC1's layout reads it (Stage 0 results) |
 | Can models load from the mod's persistent folder (`data_dir`)? | No. Only from the mod's installed folder, which an update or reinstall replaces |
 
 **Design:** at game start, copy the needed files from the player's prepared RAC3 data into a cache in the installed

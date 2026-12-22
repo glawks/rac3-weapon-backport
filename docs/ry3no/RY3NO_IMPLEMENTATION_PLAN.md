@@ -1,6 +1,6 @@
 # RY3NO implementation plan and technical summary
 
-No implementation has started. Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
+No weapon code has been written. Stage 0 is under way: see [its results](RY3NO_STAGE0_RESULTS.md). Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
 `RY3NO_BACKPORT_ANALYSIS.md` and `RY3NO_COMPATIBILITY_ASSESSMENT.md`. How these documents came here is in
 [`docs/MIGRATION.md`](../MIGRATION.md).
 
@@ -23,7 +23,7 @@ moderate, with a working pattern in blaster-example. Faithful effects and suppor
 **Biggest risks**
 1. Speed: 16 or more missiles at once, each with a collision query and props. Unmeasured.
 2. Game function addresses on PAL and NTSC-U v2.00. The existing pattern is NTSC-U v1.01 only.
-3. RAC3's damage, fire rate and XP values are not in the source. Both balance modes depend on them.
+3. RAC2 mode needs its own balance. RAC3's values are now known, but suit RAC3's enemies.
 4. The look of explosions and trails, with RAC2's limited effect calls.
 5. Missiles following a reused moby slot after their target dies.
 
@@ -151,10 +151,8 @@ overlap if their files are kept apart.
 
 ## 6. Open questions
 
-- RAC3 row 151 values: damage, splash, rate, shot speed, XP steps, prices.
-- Which model classes V1 to V5 use. OpenRAC's extractor lists held classes 6257 (0x1871) and 7649 (0x1DE1), so
-  the gun models should be in prepared RAC3 data. The missile classes (0x1873, 0x1DCE) are not in that list.
-- The layout of RAC3's icon data, and whether the mod's folder can be written to on Android.
+- Line collision on each disc, the cost of many missiles, and RAC3's models in RAC2: the probe answers these.
+- Whether the mod's folder can be written to on Android.
 - Whether the Lancer's hand pose suits the RY3NO.
 - Whether the normal hit kind breaks crates and other breakables.
 - A route for RAC3's own sounds that ships no game asset was not found. RAC2 sounds are the fallback.

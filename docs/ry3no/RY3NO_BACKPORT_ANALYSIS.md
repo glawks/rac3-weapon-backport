@@ -33,7 +33,8 @@ for V5: the code branches on `level >= 4`. **So the RYNOCIRATOR is an upgrade of
 | Missile blast radius | 4 | 4 | 4 | 4 | 1 |
 | Screen-wide strike | no | no | no | no | yes |
 
-`rate` (`shots_per_second`), shot speed, damage, splash, XP steps and prices are disc data, not in the repo.
+`rate` (`shots_per_second`), shot speed, damage, splash, XP steps and prices are disc data, not in the decomp. They were
+read later from prepared data: see [the Stage 0 results](RY3NO_STAGE0_RESULTS.md).
 
 ## 2. Source map
 
@@ -141,10 +142,9 @@ and 48-unit range, the same markers, the same breakable-object check, claims and
 
 ## 6. Uncertainties
 
-- Row values must come from the user's own RAC3 data. Nothing here gives the damage or fire rate.
 - Hero state 0x1D as "aiming stance" is inferred.
-- `m+0x7C` is set to 4, 6 and 7 at V2, V3 and V4. It looks like a mask of visible gun parts. Not confirmed.
-- Which held class (0x1871 or 0x1DE1) belongs to which version is in the row data, not read.
+- Settled in Stage 0: the row values, the gun part mask at `m+0x7C`, and the held classes (0x1871 for V1 to V4, 0x1DE1
+  for V5).
 - XP for V5 strike kills: `ryno_sun_update` adds none itself. V5 is the last level, so it has no effect there.
 - The rate countdown helper `func_L01_0040E050` has no C definition in the repository, so its unit
   (seconds) is an assumption.
