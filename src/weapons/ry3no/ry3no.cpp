@@ -43,6 +43,7 @@ void gather(State& s, const Volley& volley, const Warhead& w, Vec from, Vec dire
     const Vec rally = s.game->rally(kRallyAhead, kRallyUp);
     for (int i = 0; i < volley.missiles; ++i) {
         Missile& m = s.missiles->launch(volley.kind, w, from, direction);
+        m.level = kLevels - 1;
         m.gathers = true;
         m.rally = rally;
         if (i == 0) s.strikes->start(rally, w.weapon, w.splash, m.delay);
@@ -71,6 +72,7 @@ void on_trigger(void* user, const orw_trigger* t) {
     if (ready && s.wait <= t->tick_seconds * 0.5f && s.framework->shoot(t->weapon) == ORW_OK) {
         s.wait = s.balance->seconds_between_shots[level];
         s.game->start_firing_pose();
+        s.game->fired(level, kMuzzle);
         Vec from, direction;
         if (s.game->muzzle(kMuzzle, from, direction)) {
             const Warhead w = warhead(*s.balance, t->weapon, level);
@@ -80,12 +82,12 @@ void on_trigger(void* user, const orw_trigger* t) {
             const std::size_t first = !gathers && s.game->breakable_at_muzzle(obstacle) ? 1 : 0;
             for (std::size_t i = 0; !gathers && i < most; ++i) {
                 if (i >= first && targets.empty()) {
-                    s.missiles->launch(volley.kind, w, from, direction);
+                    s.missiles->launch(volley.kind, w, from, direction).level = level;
                     continue;
                 }
                 const Candidate c = i < first ? obstacle : share(targets, i - first);
                 const Vec course = s.game->gun_turns() ? direction : unit(c.aim - from, direction);
-                s.missiles->launch(volley.kind, w, from, course, c.target);
+                s.missiles->launch(volley.kind, w, from, course, c.target).level = level;
             }
         }
     }

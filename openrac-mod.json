@@ -2,15 +2,16 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "author": "glawks",
-  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: the RY3NO can be given, held, levelled up and saved, and it fires volleys of missiles that home in on enemies and hit them. At V5 they gather for one strike at every enemy around.",
+  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: the RY3NO can be given, held, levelled up and saved, and it fires volleys of missiles that home in on enemies and hit them. At V5 they gather for one strike at every enemy around. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
   "license": "GPL-3.0-or-later",
   "api": "1.42",
   "multiplayer": "solo",
   "games": { "rac2": ["ntsc", "pal", "ntsc2"] },
   "requires": [{ "id": "custom-weapon-framework", "version": ">=0.58.0" }],
   "hooks": [],
+  "reads_games": ["rac3"],
   "assets": "assets",
   "settings": [
     {

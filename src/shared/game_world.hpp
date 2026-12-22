@@ -69,7 +69,8 @@ public:
             if (record == 0 || !drawn(at)) return;
             const bool breakable = is_breakable(at);
             if (!breakable && (!is_enemy(at) || !(read<float>(record) > 0.0f))) return;
-            all.push_back({{slot, identity(at)}, aim_point(at, record), read<float>(at + 0x0C) / 1024.0f, breakable});
+            all.push_back({{slot, identity(at)}, aim_point(at, record), read<float>(at + 0x0C) / 1024.0f, breakable,
+                           read<float>(record)});
         });
         return all;
     }

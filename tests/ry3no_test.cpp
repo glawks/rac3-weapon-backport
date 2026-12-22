@@ -23,6 +23,7 @@ int g_ammo = 0;
 struct FakeGame final : ry3no::Game {
     bool can_fire = true, has_gun = true, first_person = false;
     int poses = 0, holds = 0;
+    std::vector<std::size_t> fired_at;
     bool may_fire() override { return can_fire; }
     bool aiming() override { return first_person; }
     bool muzzle(rac3::Vec offset, rac3::Vec& from, rac3::Vec& direction) override {
@@ -49,6 +50,7 @@ struct FakeGame final : ry3no::Game {
     }
     void mark(const std::vector<rac3::Candidate>& targets) override { marked = targets.size(); }
     void start_firing_pose() override { ++poses; }
+    void fired(std::size_t level, rac3::Vec) override { fired_at.push_back(level); }
     void hold_firing_pose() override { ++holds; }
 } g_game;
 rac3::Missiles g_missiles;
@@ -81,6 +83,7 @@ bool tick(int rate, std::uint32_t level, bool held, BalanceMode mode = BalanceMo
     t.tick_seconds = 1.0f / static_cast<float>(rate);
     const int before = g_ammo, poses = g_game.poses, holds = g_game.holds;
     g_missiles.clear();
+    g_game.fired_at.clear();
     g_trigger(g_user, &t);
     CHECK(before - g_ammo == 0 || before - g_ammo == 1);
     // Missiles and a new pose come with a shot and only then. The pose holds while the button does.
@@ -91,6 +94,7 @@ bool tick(int rate, std::uint32_t level, bool held, BalanceMode mode = BalanceMo
         const float rac2[] = {100, 117, 133, 150, 167};
         const bool original = mode == BalanceMode::Rac3;
         const float full = original ? 250.0f + 50.0f * static_cast<float>(level) : rac2[level - 1];
+        CHECK(m.level == level - 1);
         CHECK(m.warhead.weapon == 7 && m.warhead.radius == (level == 5 ? 1.0f : 4.0f));
         CHECK(m.warhead.blast == (level == 1 ? 0.0f : 1.25f));
         CHECK(m.gathers == (level == 5) && (level != 5 || (!m.target && m.rally.z == 54)));
@@ -98,6 +102,8 @@ bool tick(int rate, std::uint32_t level, bool held, BalanceMode mode = BalanceMo
         CHECK(m.warhead.splash == (level == 1 ? (original ? 30.0f : 10.0f) : full));
     }
     CHECK(g_game.poses - poses == before - g_ammo);
+    CHECK(g_game.fired_at.size() == static_cast<std::size_t>(before - g_ammo));
+    CHECK(g_game.fired_at.empty() || g_game.fired_at[0] == level - 1);
     CHECK(g_game.holds - holds == (held && g_game.can_fire ? 1 : 0));
     return g_ammo != before;
 }

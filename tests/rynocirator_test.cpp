@@ -18,12 +18,18 @@ int main() {
         Strikes strikes;
         strikes.start(place, 7, 500, 0);
         int due = 0, seen_from = 0, seen = 0;
+        float flash = 0.0f;
         for (int tick = 1; tick <= 200; ++tick) {
             strikes.tick(seconds, eye, [&](const Strike& s) {
                 CHECK(due == 0 && s.weapon == 7 && s.damage == 500);
                 due = tick;
             });
-            if (strikes.rays().empty()) continue;
+            if (strikes.rays().empty()) {
+                CHECK(strikes.flash() == 0.0f);
+                continue;
+            }
+            CHECK(strikes.flash() >= flash);  // whiter and whiter
+            flash = strikes.flash();
             if (seen_from == 0) seen_from = tick;
             ++seen;
             CHECK(strikes.rays().size() == 24);
@@ -33,6 +39,7 @@ int main() {
             }
             CHECK(std::fabs(strikes.ray_length() - (4 + 0.06f * static_cast<float>(seen))) < 1e-3f);
         }
+        CHECK(flash == 1.0f);
         // One tick to appear, the unseen ones, the rays' ones, and then it strikes.
         CHECK(seen_from == unseen + 2 && seen == build && due == unseen + build + 2);
         CHECK(strikes.empty() && strikes.rays().empty());

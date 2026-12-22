@@ -17,6 +17,7 @@ struct Candidate {
     Vec aim;          // where to aim at it
     float radius;     // of its bounding sphere
     bool breakable;   // a crate or the like, which comes after every enemy
+    float health = 0.0f;
 };
 
 struct Cone {

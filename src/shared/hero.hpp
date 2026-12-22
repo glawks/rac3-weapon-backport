@@ -34,6 +34,13 @@ public:
 
     Vec position() const { return vec(m_hero + 0x80); }
 
+    // The way he aims: a unit vector.
+    Vec aim() const { return unit(vec(m_hero + 0x760)); }
+
+    // How far he moves in a tick, or nothing while he stands: g_hero_state's velocity, as RAC2's own
+    // weapon_spawn_muzzle_burst reads it.
+    Vec moves() const { return read<std::int32_t>(m_hero + 0x340) != 0 ? vec(m_hero + 0x110) : Vec{}; }
+
     // A point `ahead` of his chest, the way he faces, and `up` above it.
     Vec ahead(float ahead, float up) const {
         const std::uint32_t own = body();

@@ -3,6 +3,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "openrac/mod.hpp"
@@ -11,7 +12,7 @@ namespace rac3 {
 
 class Props {
 public:
-    explicit Props(const char* mesh) : m_mesh(mesh) {}
+    explicit Props(std::string mesh) : m_mesh(std::move(mesh)) {}
 
     // -1 when there is none to be had.
     int take(const openrac::Mod& mod) {
@@ -23,7 +24,7 @@ public:
         const int prop = m_refused ? -1 : mod.prop_create(m_mesh);
         if (prop < 0 && !m_refused) {
             m_refused = true;  // said once a level, not for every one
-            mod.error(std::string("no more props of ") + m_mesh + ": some will not be seen in this level");
+            mod.error("no more props of " + m_mesh + ": some will not be seen in this level");
         }
         return prop;
     }
@@ -44,7 +45,7 @@ public:
     }
 
 private:
-    const char* m_mesh;
+    std::string m_mesh;
     std::vector<int> m_free;
     bool m_refused = false;
 };

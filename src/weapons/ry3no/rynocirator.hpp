@@ -52,6 +52,8 @@ public:
     const std::vector<Ray>& rays() const { return m_shown ? m_rays : m_none; }
     Vec rays_from() const { return m_rays_from; }
     float ray_length() const { return m_length; }
+    // How much white it adds to the whole picture, 0 to 1 (func_L01_003DF558).
+    float flash() const { return m_flash; }
 
     bool empty() const { return m_all.empty(); }
     void clear();
@@ -65,6 +67,7 @@ private:
     Vec m_rays_from;
     float m_length = 0.0f;
     bool m_shown = false;
+    float m_flash = 0.0f;
     std::uint32_t m_random = 1;
 };
 

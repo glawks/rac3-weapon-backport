@@ -3,6 +3,8 @@
 #pragma once
 
 #include <cstddef>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "openrac/mod.hpp"
@@ -14,7 +16,10 @@ namespace rac3 {
 
 class RayProps {
 public:
-    explicit RayProps(const char* mesh) : m_props(mesh) {}
+    explicit RayProps(std::string mesh) : m_props(std::move(mesh)) {}
+
+    // From the next restart() on.
+    void use(std::string mesh) { m_props = Props(std::move(mesh)); }
 
     // One ray along each of `ways` (unit vectors), and none of the ones before.
     void draw(const openrac::Mod& mod, Vec from, const std::vector<Vec>& ways, float length, Vec eye,

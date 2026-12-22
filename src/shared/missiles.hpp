@@ -5,6 +5,7 @@
 // No engine calls here, so tests can run it.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -36,6 +37,8 @@ struct Warhead {
 
 struct Missile {
     Vec position;
+    Vec before;                          // where it was a tick ago
+    bool outside = false;                // it left the level's space
     Vec forward, side, up;               // the way it points: unit vectors
     Vec course;                          // unit vector
     float speed = 0.0f;
@@ -48,7 +51,8 @@ struct Missile {
     bool gathers = false;                // pulled to `rally` all the way
     Vec rally;
     Warhead warhead;
-    int prop = -1;                       // for whoever draws it
+    std::size_t level = 0;               // the weapon's when it was fired, from 0
+    int look = -1;                       // for whoever draws it
 
     bool waiting() const { return delay > 0.0f; }
 };

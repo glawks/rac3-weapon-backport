@@ -39,7 +39,7 @@ float Missiles::random(float from, float to) {
 
 Missile& Missiles::launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course, Target target) {
     Missile m;
-    m.position = from;
+    m.position = m.before = from;
     m.course = unit(course);
     m.speed = kind.speed;
     m.turn = random(kind.turn_min, kind.turn_max) * kRadians;
@@ -58,7 +58,7 @@ Missile& Missiles::launch(const MissileKind& kind, const Warhead& warhead, Vec f
 
 Missiles::End Missiles::step(Missile& m, float seconds, Vec hero, Vec gun, World& world, Contact& contact) {
     if (m.waiting()) {
-        m.position = gun;
+        m.position = m.before = gun;
         m.delay -= seconds;
         return End::None;
     }
@@ -66,7 +66,7 @@ Missiles::End Missiles::step(Missile& m, float seconds, Vec hero, Vec gun, World
     if (m.target && !world.find(m.target, place, aim)) m.target = {};
     point(m);
     m.spin = std::remainder(m.spin + m.spin_rate * seconds, kTurn);
-    const Vec before = m.position;
+    m.before = m.position;
     m.position = m.position + m.forward * (m.speed * seconds);
     if (m.target && length(place - m.position) < kPull) {
         // As fast again as it flies, on top of its flight.
@@ -74,12 +74,15 @@ Missiles::End Missiles::step(Missile& m, float seconds, Vec hero, Vec gun, World
     } else if (!m.target && m.gathers) {
         m.position = m.position + unit(m.rally - m.position, {}) * (m.speed * seconds);
     }
-    if (!in_level(m.position)) return End::Over;
+    if (!in_level(m.position)) {
+        m.outside = true;
+        return End::Over;
+    }
     Vec ground;
     if (world.ground(m.position, m.position - Vec{0.0f, 0.0f, kClearance}, ground)) {
         m.position = ground + Vec{0.0f, 0.0f, kClearance};
     }
-    if (world.shot(before, m.position, contact)) {
+    if (world.shot(m.before, m.position, contact)) {
         m.position = contact.point;
         return End::Met;
     }

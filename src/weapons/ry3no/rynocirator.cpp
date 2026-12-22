@@ -20,6 +20,7 @@ void Strikes::clear() {
     m_all.clear();
     m_rays.clear();
     m_shown = false;
+    m_flash = 0.0f;
 }
 
 // Each points at a right angle to the way it is seen from.
@@ -40,6 +41,7 @@ void Strikes::tick(float seconds, Vec eye, const std::function<void(const Strike
     const float over = seconds * 0.5f;
     std::size_t kept = 0;
     m_shown = false;
+    m_flash = 0.0f;
     for (Strike& s : m_all) {
         bool strikes = false;
         if (s.delay > 0.0f) {
@@ -52,6 +54,10 @@ void Strikes::tick(float seconds, Vec eye, const std::function<void(const Strike
         } else if (s.build > over) {
             s.build -= seconds;
             m_shown = m_shown || (s.rays && !m_rays.empty());
+            // Four times over the picture, a grey of `level` as strong as itself: its colour is of 255,
+            // its opacity of 128.
+            const float level = 128.0f - 2.0f * s.build / seconds;
+            m_flash += 4.0f * level * level / (255.0f * 128.0f);
         } else {
             strikes = true;
         }
@@ -64,6 +70,7 @@ void Strikes::tick(float seconds, Vec eye, const std::function<void(const Strike
         }
     }
     m_all.resize(kept);
+    if (m_flash > 1.0f) m_flash = 1.0f;
     if (!m_shown) return;
     m_length += kRayGrowth;
     for (Ray& r : m_rays) r.along = turned(r.along, r.axis, kRayTurn);

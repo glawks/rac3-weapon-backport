@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The particles RAC3's weapons make. RAC2 has the same routines, so an effect is given in the
+// numbers RAC3's code passes, and the game answers through Particles (game_particles.hpp). Tests can
+// stand in for it.
+//
+// Ticks are of 60 a second and speeds in units a second. Colours are the games' own: 0xBBGGRR,
+// with 0x80 for full, as for opacity.
+#pragma once
+
+#include <cstdint>
+
+#include "shared/vec.hpp"
+
+namespace rac3 {
+
+// One of the pictures the game has for a kind of particle: entry `entry` of kind `kind`'s list.
+struct Picture {
+    int kind = -1;  // -1: the one its routine picks
+    int entry = 0;
+};
+
+// A spark or puff that fades out: RAC3's func_L01_0046A610 (type 0x2C).
+struct Ember {
+    Vec at, velocity;
+    int ticks = 0;
+    int opacity = 0x80;
+    std::uint32_t colour = 0;
+    int spin = 0;
+    float size = 0.0f;         // units
+    float growth = 0.0f;       // 210000ths of a unit a tick
+    float drag = 1.0f;         // the part of its speed it keeps each tick
+    float w = 1.0f;            // passed on as it is
+    Picture picture;
+    bool smoke = false;        // covers what is behind it instead of adding light
+};
+
+// A picture that grows and fades where it is: func_L01_0046FB40 (type 0x55).
+struct Fade {
+    Vec at;
+    int ticks = 0;
+    std::uint32_t colour = 0;
+    int opacity = 0x80, opacity_end = 0;
+    float size = 0.0f, size_end = 0.0f;
+    Picture picture;
+};
+
+// A flame that flies off and falls: func_L01_004713C8 (type 0x61).
+struct Flame {
+    Vec at, velocity;
+    int ticks = 0;
+    std::uint32_t colour = 0;
+    int spin = 0;
+    int opacity = 0x80;        // to its end
+    float size = 0.0f, size_end = 0.0f;
+    float gravity = 0.0f;      // units a tick a tick
+    int kind = 0;
+    Picture picture;
+};
+
+// A flash that swells quickly and fades: func_L01_00470C78 (type 0x5C).
+struct Flare {
+    enum class Angle { First, Second, Any };
+    Vec at;
+    int ticks = 0;
+    std::uint32_t colour = 0;
+    int opacity = 0x80;
+    Angle angle = Angle::Any;
+    int spin = 0;
+    float size = 0.0f, size_end = 0.0f;
+    Picture picture;
+};
+
+// A line of light from `tail` to `head` that flies on: func_L01_004660F8 (type 0x13).
+struct Streak {
+    Vec tail, head, velocity;
+};
+
+// A shell that grows around a blast: func_L01_002F9578 (moby class 0x70).
+struct Dome {
+    Vec at;
+    Vec lift;                  // units a second
+    int ticks = 0;
+    int red = 0, green = 0, blue = 0, opacity = 0;  // 0 to 255
+    float scale = 1.0f;
+};
+
+class Particles {
+public:
+    virtual ~Particles() = default;
+    virtual void add(const Ember&) = 0;
+    virtual void add(const Fade&) = 0;
+    virtual void add(const Flame&) = 0;
+    virtual void add(const Flare&) = 0;
+    virtual void add(const Streak&) = 0;
+    virtual void add(const Dome&) = 0;
+};
+
+}  // namespace rac3

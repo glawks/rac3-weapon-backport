@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Finds the Custom Weapon Framework, registers each weapon that is switched on, and runs what they
 // share: the hero's firing pose, the targets, the missiles and their hits.
+#include <cmath>
 #include <cstdint>
+#include <exception>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -12,18 +15,25 @@
 #include "shared/balance_mode.hpp"
 #include "shared/camera.hpp"
 #include "shared/damage.hpp"
+#include "shared/game_particles.hpp"
 #include "shared/game_world.hpp"
 #include "shared/hero.hpp"
 #include "shared/markers.hpp"
-#include "shared/missile_props.hpp"
+#include "shared/missile_looks.hpp"
 #include "shared/missiles.hpp"
 #include "shared/ray_props.hpp"
+#include "shared/sounds.hpp"
 #include "shared/targeting.hpp"
+#include "weapons/ry3no/assets.hpp"
+#include "weapons/ry3no/effects.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
 namespace {
 
 using rac3::BalanceMode;
+using rac3::ry3no::Noise;
+
+constexpr const char* kModId = "rac3-weapons";
 
 // start_equipped_item_animation (rac2-decomp func_L00_002AF568), which each level's program has a copy
 // of. Its name on each disc comes from OpenRAC's release_names.json. Null when the port has none.
@@ -40,8 +50,8 @@ StartPose find_start_pose(const openrac::Mod& mod) {
 class Play final : public rac3::ry3no::Game {
 public:
     Play(openrac::Mod& mod, std::uint32_t hero)
-        : m_mod(mod), m_hero(mod.api().memory, hero), m_world(mod, m_hero), m_camera(mod), m_start_pose(find_start_pose(mod)),
-          m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
+        : m_mod(mod), m_hero(mod.api().memory, hero), m_world(mod, m_hero), m_camera(mod), m_particles(mod, m_camera), m_effects(m_particles),
+          m_start_pose(find_start_pose(mod)), m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
         if (m_start_pose == nullptr) mod.error("no firing pose: this OpenRAC has no start_equipped_item_animation");
     }
 
@@ -95,6 +105,14 @@ public:
         m_hero.hold_lancer_targeting();  // it would add a mark of its own
     }
 
+    void fired(std::size_t level, rac3::Vec muzzle) override {
+        rac3::Vec from, along;
+        if (!m_hero.muzzle(muzzle, from, along)) return;
+        m_effects.muzzle(level, from, m_hero.aim(), m_hero.moves() * (1.0f / m_seconds));
+        play(level == 0 ? Noise::FirstLaunch : Noise::LaterLaunch, from);
+        if (level + 1 == rac3::ry3no::kLevels) play(Noise::Charge, m_hero.position());
+    }
+
     rac3::Vec rally(float ahead, float up) override { return m_hero.ahead(ahead, up); }
 
     void start_firing_pose() override {
@@ -107,17 +125,33 @@ public:
 
     void use(const orw_service_v1& framework) { m_framework = &framework; }
 
+    // What it is drawn and heard with, before the first level.
+    void use(const rac3::ry3no::Assets& assets) {
+        m_styles = assets.missiles;
+        m_rays.use(assets.ray);
+        for (const rac3::ry3no::Clip& c : assets.noises) m_sounds.add(m_mod, c.files, c.range);
+    }
+
+    // Over the level, each frame.
+    void draw_over(const openrac_overlay& overlay) const {
+        const float flash = m_strikes.flash();
+        if (flash <= 0.0f || !openrac::overlay_set_blend(&overlay, OPENRAC_OVERLAY_BLEND_ADD)) return;
+        overlay.rect(overlay.context, 0.0f, 0.0f, 512.0f, 448.0f,
+                     0xFFFFFF00u | static_cast<std::uint32_t>(std::lround(flash * 255.0f)));
+    }
+
     // After each game tick.
     void tick() {
         const openrac_play_status status = m_mod.play_status();
         if (status.loads != m_loads) {
             m_missiles.clear();
             m_strikes.clear();
+            m_effects.clear();
         }
         if (status.phase != OPENRAC_PLAY_PLAYING) return;
         if (status.loads != m_loads) {
             m_loads = status.loads;
-            m_props.restart(m_mod);
+            m_looks.restart(m_mod, m_styles);
             m_markers.restart(m_mod);
             m_rays.restart(m_mod);
             log_ryno2();
@@ -125,17 +159,28 @@ public:
         // Marked anew each tick the gun is in hand.
         m_markers.draw(m_mod, m_camera, m_marked, m_seconds);
         m_marked.clear();
+        // Without a camera only the way some of the effects face differs.
+        if (!m_camera.view(m_view)) m_view = {m_hero.position(), {1.0f, 0.0f, 0.0f}, {}, {}};
+        m_effects.tick(m_seconds);
         tick_strikes();
         if (m_missiles.all().empty()) return;
         m_hero.gun_position(m_gun);  // the last place, once he has put it away
         m_ended.clear();
         m_missiles.tick(m_seconds, m_hero.position(), m_gun, m_world,
                         [this](const rac3::Missile& m, const rac3::Contact& c) { m_ended.push_back({m, c}); },
-                        [this](const rac3::Missile& m) { m_props.release(m_mod, m); });
-        m_props.draw(m_mod, m_missiles.all());
+                        [this](const rac3::Missile& m) {
+                            m_looks.release(m_mod, m);
+                            // RAC3's V1 missiles also go off where the level's space ends.
+                            if (m.outside && m.level == 0) m_effects.blast(m.level, m.position, m_view.eye);
+                        });
+        m_looks.draw(m_mod, m_missiles.all(), m_styles, m_view.eye, m_seconds);
+        for (const rac3::Missile& m : m_missiles.all()) {
+            if (!m.waiting()) m_effects.smoke(m.level, m.before, m.position, m.speed * m_seconds);
+        }
         if (m_ended.empty()) return;
         const std::vector<rac3::Body> bodies = m_world.bodies();
         for (const End& end : m_ended) {
+            show_end(end, bodies);
             for (const rac3::Hit& hit : rac3::hits_of(end.missile, end.contact, bodies)) {
                 post(end.missile.warhead.weapon, end.contact.point, hit);
             }
@@ -148,17 +193,34 @@ private:
         rac3::Contact contact;
     };
 
+    void play(Noise noise, rac3::Vec from) { m_sounds.play(m_mod, static_cast<std::size_t>(noise), from, m_view.eye); }
+
+    // V1's always goes off. From V2 on (func_L01_003DDDA8) only for what is no enemy within its
+    // reach, or when there is nothing there: an enemy just takes the hit.
+    void show_end(const End& end, const std::vector<rac3::Body>& bodies) {
+        const rac3::Missile& m = end.missile;
+        m_effects.smoke(m.level, m.before, end.contact.point, m.speed * m_seconds);
+        if (m.level == 0) {
+            play(Noise::FirstBlast, end.contact.point);
+        } else {
+            bool enemies = false, others = false;
+            for (const rac3::Body& b : bodies) {
+                if (rac3::length(b.centre - end.contact.point) > m.warhead.radius + b.radius) continue;
+                (b.enemy ? enemies : others) = true;
+            }
+            if (enemies && !others) return;
+        }
+        m_effects.blast(m.level, end.contact.point, m_view.eye);
+    }
+
     // The RYNOCIRATOR's strikes and their rays.
     void tick_strikes() {
-        rac3::View view;
-        // Without a camera only the rays' first directions and the side of the shove differ.
-        if (!m_camera.view(view)) view = {m_hero.position(), {1.0f, 0.0f, 0.0f}, {}, {}};
-        m_strikes.tick(m_seconds, view.eye, [&](const rac3::ry3no::Strike& s) { strike(s, view); });
+        m_strikes.tick(m_seconds, m_view.eye, [&](const rac3::ry3no::Strike& s) { strike(s, m_view); });
         std::vector<rac3::Vec> ways;
         for (const rac3::ry3no::Ray& r : m_strikes.rays()) ways.push_back(r.along);
         // RAC3's 0x204080FF: orange, a quarter strong.
-        const float colour[4] = {1.0f, 0.5f, 0.25f, 0.25f};
-        m_rays.draw(m_mod, m_strikes.rays_from(), ways, m_strikes.ray_length(), view.eye, colour);
+        const float colour[4] = {2.0f, 1.0f, 0.5f, 0.25f};
+        m_rays.draw(m_mod, m_strikes.rays_from(), ways, m_strikes.ray_length(), m_view.eye, colour);
     }
 
     // On every enemy around it, if it sees the best of them.
@@ -173,6 +235,7 @@ private:
              rac3::pick_targets(s.place, view.forward, rac3::ry3no::kStrikeCone, enemies, rac3::ry3no::kStrikeTargets,
                                 [&](const rac3::Candidate& e) { return m_world.sees(s.place, e); })) {
             post(s.weapon, c.aim, {c.target.slot, rac3::kSplashHit, s.damage, shove});
+            if (c.health <= s.damage) play(Noise::Strike, m_hero.position());
         }
     }
 
@@ -214,6 +277,10 @@ private:
     rac3::Hero m_hero;
     rac3::GameWorld m_world;
     rac3::Camera m_camera;
+    rac3::View m_view;  // this tick's
+    rac3::GameParticles m_particles;
+    rac3::ry3no::Effects m_effects;
+    rac3::Sounds m_sounds;
     const orw_service_v1* m_framework = nullptr;
     StartPose m_start_pose;
     float m_seconds;  // in a game tick
@@ -222,7 +289,8 @@ private:
     rac3::Vec m_gun;
     rac3::Missiles m_missiles;
     std::vector<End> m_ended;  // on something, this tick
-    rac3::MissileProps m_props{"assets/missile.glb"};
+    std::vector<rac3::MissileStyle> m_styles;
+    rac3::MissileLooks m_looks;
     std::vector<rac3::Candidate> m_candidates, m_marked;
     rac3::Markers m_markers{"assets/marker.glb"};
     rac3::ry3no::Strikes m_strikes;
@@ -255,12 +323,29 @@ const orw_service_v1* find_framework(const openrac::Mod& mod) {
     return framework;
 }
 
+// RAC3's own pictures, missiles and sounds where the player has that game, and this mod's where not.
+rac3::ry3no::Assets ry3no_assets(const openrac::Mod& mod) {
+    namespace fs = std::filesystem;
+    std::string data;
+    const int found = mod.game_data_dir("rac3", data);
+    const fs::path folder = fs::u8path(mod.plugins_folder()) / kModId;
+    std::error_code ignored;
+    if (found <= 0 || !fs::exists(folder / "openrac-mod.json", ignored)) {
+        mod.info(found == 0  ? "RY3NO: Ratchet & Clank 3 is not installed in OpenRAC, so this mod's own looks and sounds are used"
+                 : found < 0 ? "RY3NO: this OpenRAC cannot say where Ratchet & Clank 3's data is, so this mod's own looks are used"
+                             : "RY3NO: cannot find this mod's own folder, so its own looks and sounds are used");
+        return rac3::ry3no::own_assets();
+    }
+    return rac3::ry3no::rac3_assets(fs::u8path(data), folder, [&](const std::string& line) { mod.info(line); });
+}
+
 void add_ry3no(const openrac::Mod& mod, const orw_service_v1& framework) {
     if (!mod.setting<bool>("ry3no_enabled")) {
         mod.info("RY3NO: switched off in the settings. Its saved ammo and XP are kept.");
         return;
     }
     g_play->use(framework);
+    g_play->use(ry3no_assets(mod));
     const BalanceMode mode = balance_setting(mod, "ry3no_balance");
     std::uint32_t weapon = 0;
     const std::int32_t result = rac3::ry3no::register_weapon(framework, mode, *g_play, g_play->missiles(),
@@ -278,6 +363,9 @@ void load(openrac::Mod& mod) {
     if (hero == 0) throw openrac::Error("unknown Going Commando disc: " + std::string(mod.version()));
     g_play = std::make_unique<Play>(mod, hero);
     mod.on_frame([] { g_play->tick(); });
+    if (!mod.on_overlay([](void*, const openrac_overlay* overlay) { g_play->draw_over(*overlay); })) {
+        mod.error("the RYNOCIRATOR's white flash will be missing: this OpenRAC draws nothing over the level");
+    }
     mod.on_mods_loaded([&mod] {
         if (const orw_service_v1* framework = find_framework(mod)) add_ry3no(mod, *framework);
     });
@@ -285,4 +373,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.7.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.8.0", load)

@@ -40,6 +40,8 @@ public:
     virtual bool breakable_at_muzzle(Candidate& found) = 0;
     // Shows the player what is targeted, for this tick.
     virtual void mark(const std::vector<Candidate>& targets) = 0;
+    // A volley left at `level` (from 0), `muzzle` being in the gun's own axes: its sparks and its sound.
+    virtual void fired(std::size_t level, Vec muzzle) = 0;
     // Where the RYNOCIRATOR's missiles gather: `ahead` of the hero's chest and `up` above it.
     virtual Vec rally(float ahead, float up) = 0;
     // The hero's firing pose: started at each shot, held each tick the button stays down.
