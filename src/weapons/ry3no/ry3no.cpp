@@ -12,6 +12,13 @@ namespace rac3::ry3no {
 namespace {
 constexpr std::uint32_t kLancer = 30;  // the stock weapon whose hand pose it borrows
 
+// ryno_missile_update hits what it meets and splashes a tenth of that. From V2 on (func_L01_003DDDA8)
+// the splash is all there is.
+Warhead warhead(const Balance& b, std::uint32_t weapon, std::size_t level) {
+    const bool first = level == 0;
+    return {weapon, first ? b.damage[level] : 0.0f, first ? b.first_splash : b.damage[level], kVolleys[level].reach};
+}
+
 struct State {
     const orw_service_v1* framework = nullptr;
     const Balance* balance = nullptr;
@@ -34,8 +41,9 @@ void on_trigger(void* user, const orw_trigger* t) {
         s.game->start_firing_pose();
         Vec from, direction;
         if (s.game->muzzle(kMuzzle, from, direction)) {
+            const Warhead w = warhead(*s.balance, t->weapon, level);
             for (int i = 0; i < kVolleys[level].missiles; ++i) {
-                s.missiles->launch(kVolleys[level].kind, from, direction);
+                s.missiles->launch(kVolleys[level].kind, w, from, direction);
             }
         }
     }

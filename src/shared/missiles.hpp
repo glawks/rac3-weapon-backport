@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Missiles simulated by the mod, with the flight RAC3's missiles have: a straight course with a
 // corkscrew around it (ryno_missile_update, func_L01_00384518, and its V2 form func_L01_003DD0F8 in
-// rac3-decomp). They hit nothing and seek nothing yet. No engine calls here, so tests can run it.
+// rac3-decomp). They end on what they meet and seek nothing yet. No engine calls here, so tests can run it.
 #pragma once
 
 #include <cstdint>
 #include <vector>
 
 #include "shared/vec.hpp"
+#include "shared/world.hpp"
 
 namespace rac3 {
 
@@ -21,6 +22,14 @@ struct MissileKind {
     float range;                         // units from the hero
 };
 
+// What a missile does when it ends on something, and for whom.
+struct Warhead {
+    std::uint32_t weapon = 0;  // whose hits they are: the framework's handle
+    float direct = 0.0f;       // to what it met
+    float splash = 0.0f;       // to everything within `radius`
+    float radius = 0.0f;
+};
+
 struct Missile {
     Vec position;
     Vec forward, side, up;               // the way it points: unit vectors
@@ -31,6 +40,7 @@ struct Missile {
     float delay = 0.0f;                  // seconds left at the gun: not flying, and not to be drawn
     float life = 0.0f;
     float range = 0.0f;
+    Warhead warhead;
     int prop = -1;                       // for whoever draws it
 
     bool waiting() const { return delay > 0.0f; }
@@ -40,19 +50,22 @@ class Missiles {
 public:
     explicit Missiles(std::uint32_t seed = 1) : m_random(seed != 0 ? seed : 1) {}
 
-    void launch(const MissileKind& kind, Vec from, Vec course);
+    void launch(const MissileKind& kind, const Warhead& warhead, Vec from, Vec course);
 
-    // One game tick. `gun` is where waiting missiles leave from. The ones whose time or range is over
-    // are taken out, after `gone(missile)`.
-    template <class Gone>
-    void tick(float seconds, Vec hero, Vec gun, Gone gone) {
+    // One game tick. `gun` is where waiting missiles leave from. The ones that met something are
+    // taken out after `met(missile, contact)`, and every one that is over after `gone(missile)`.
+    template <class Met, class Gone>
+    void tick(float seconds, Vec hero, Vec gun, World& world, Met met, Gone gone) {
         std::size_t kept = 0;
         for (Missile& m : m_all) {
-            if (step(m, seconds, hero, gun)) {
+            Contact contact;
+            const End end = step(m, seconds, hero, gun, world, contact);
+            if (end == End::None) {
                 m_all[kept++] = m;
-            } else {
-                gone(m);
+                continue;
             }
+            if (end == End::Met) met(m, contact);
+            gone(m);
         }
         m_all.resize(kept);
     }
@@ -62,8 +75,8 @@ public:
 
 private:
     float random(float from, float to);
-    // False when it is over.
-    static bool step(Missile& m, float seconds, Vec hero, Vec gun);
+    enum class End { None, Over, Met };
+    static End step(Missile& m, float seconds, Vec hero, Vec gun, World& world, Contact& contact);
 
     std::vector<Missile> m_all;
     std::uint32_t m_random;

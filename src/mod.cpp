@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Finds the Custom Weapon Framework, registers each weapon that is switched on, and runs what they
-// share: the hero's firing pose and the missiles.
+// share: the hero's firing pose, the missiles and their hits.
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "openrac/mod.hpp"
 
 #include "custom-weapon-framework/service.h"
 #include "shared/balance_mode.hpp"
+#include "shared/damage.hpp"
+#include "shared/game_world.hpp"
 #include "shared/hero.hpp"
 #include "shared/missile_props.hpp"
 #include "shared/missiles.hpp"
@@ -33,7 +36,7 @@ StartPose find_start_pose(const openrac::Mod& mod) {
 class Play final : public rac3::ry3no::Game {
 public:
     Play(openrac::Mod& mod, std::uint32_t hero)
-        : m_mod(mod), m_hero(mod.api().memory, hero), m_start_pose(find_start_pose(mod)),
+        : m_mod(mod), m_hero(mod.api().memory, hero), m_world(mod, m_hero), m_start_pose(find_start_pose(mod)),
           m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
         if (m_start_pose == nullptr) mod.error("no firing pose: this OpenRAC has no start_equipped_item_animation");
     }
@@ -43,15 +46,22 @@ public:
     bool muzzle(rac3::Vec offset, rac3::Vec& from, rac3::Vec& direction) override {
         openrac_camera camera{};
         if (m_hero.in_first_person() && m_mod.camera_view(camera)) {
-            // As both games do: a little below and right of the eye, towards a point 30 ahead of it.
-            // RAC3 stops that point at the first wall, which needs the collision of Stage 4.
+            // As both games do: a little below and right of the eye, towards what is in the middle of
+            // the view, up to 30 ahead.
             const auto vec = [](const float(&v)[3]) { return rac3::Vec{v[0], v[1], v[2]}; };
             const rac3::Vec eye = vec(camera.eye), ahead = vec(camera.forward);
             from = eye + vec(camera.up) * -0.2f + vec(camera.left) * -0.25f;
-            direction = rac3::unit(eye + ahead * 30.0f - from, ahead);
+            rac3::Contact aim{eye + ahead * 30.0f};
+            m_world.shot(eye, aim.point, aim);
+            direction = rac3::unit(aim.point - from, ahead);
+            keep_out_of_walls(eye, from);
             return true;
         }
-        return m_hero.muzzle(offset, from, direction);
+        rac3::Vec gun, along;
+        // The gun's own place, at the muzzle's height.
+        if (!m_hero.muzzle(offset, from, direction) || !m_hero.muzzle({0.0f, 0.0f, offset.z}, gun, along)) return false;
+        keep_out_of_walls(gun, from);
+        return true;
     }
 
     void start_firing_pose() override {
@@ -61,6 +71,8 @@ public:
 
     rac3::Missiles& missiles() { return m_missiles; }
 
+    void use(const orw_service_v1& framework) { m_framework = &framework; }
+
     // After each game tick.
     void tick() {
         const openrac_play_status status = m_mod.play_status();
@@ -69,22 +81,74 @@ public:
         if (status.loads != m_loads) {
             m_loads = status.loads;
             m_props.restart(m_mod);
+            log_ryno2();
         }
         if (m_missiles.all().empty()) return;
         m_hero.gun_position(m_gun);  // the last place, once he has put it away
-        m_missiles.tick(m_seconds, m_hero.position(), m_gun,
+        m_ended.clear();
+        m_missiles.tick(m_seconds, m_hero.position(), m_gun, m_world,
+                        [this](const rac3::Missile& m, const rac3::Contact& c) { m_ended.push_back({m, c}); },
                         [this](const rac3::Missile& m) { m_props.release(m_mod, m); });
         m_props.draw(m_mod, m_missiles.all());
+        if (m_ended.empty()) return;
+        const std::vector<rac3::Body> bodies = m_world.bodies();
+        for (const End& end : m_ended) {
+            for (const rac3::Hit& hit : rac3::hits_of(end.missile, end.contact, bodies)) post(end, hit);
+        }
     }
 
 private:
+    struct End {
+        rac3::Missile missile;
+        rac3::Contact contact;
+    };
+
+    // RAC3 starts a missile at the wall when one stands between the gun and its muzzle, and has it go
+    // off there. Starting it just short of that wall has its first tick do the same.
+    void keep_out_of_walls(rac3::Vec gun, rac3::Vec& muzzle) {
+        rac3::Contact wall;
+        if (m_world.shot(gun, muzzle, wall)) muzzle = wall.point - rac3::unit(muzzle - gun) * 0.05f;
+    }
+
+    // What to measure RAC2 mode's damage against (Stage 6).
+    void log_ryno2() {
+        const std::uint32_t record = m_mod.weapon_record(44);
+        if (m_logged || record == 0) return;
+        m_logged = true;
+        m_mod.info("for balance: RAC2's RYNO II does " + std::to_string(m_mod.memory().read<float>(record + 0x70)) +
+                   " damage a rocket");
+    }
+
+    // Through the framework, so that the kill is the weapon's even after a switch.
+    void post(const End& end, const rac3::Hit& hit) {
+        if (m_framework == nullptr) return;
+        orw_hit h{};
+        h.size = sizeof h;
+        h.victim = hit.slot;
+        h.attacker = -1;  // the gun in the hero's hands
+        h.mask = hit.mask;
+        h.damage = hit.damage;
+        const rac3::Vec p = end.contact.point, v = hit.direction;
+        h.position[0] = p.x, h.position[1] = p.y, h.position[2] = p.z;
+        h.velocity[0] = v.x, h.velocity[1] = v.y, h.velocity[2] = v.z;
+        const std::uint32_t weapon = end.missile.warhead.weapon;
+        if (m_framework->post_hit_ex(weapon, &h) != ORW_E_UNAVAILABLE) return;
+        // His hands are empty (or the victim is gone): the hit still lands, as his own.
+        h.attacker = m_mod.moby_slot_of(m_hero.body());
+        if (h.attacker >= 0) m_framework->post_hit_ex(weapon, &h);
+    }
+
     openrac::Mod& m_mod;
     rac3::Hero m_hero;
+    rac3::GameWorld m_world;
+    const orw_service_v1* m_framework = nullptr;
     StartPose m_start_pose;
     float m_seconds;  // in a game tick
     std::uint32_t m_loads = 0;
+    bool m_logged = false;
     rac3::Vec m_gun;
     rac3::Missiles m_missiles;
+    std::vector<End> m_ended;  // on something, this tick
     rac3::MissileProps m_props{"assets/missile.glb"};
 };
 std::unique_ptr<Play> g_play;
@@ -119,6 +183,7 @@ void add_ry3no(const openrac::Mod& mod, const orw_service_v1& framework) {
         mod.info("RY3NO: switched off in the settings. Its saved ammo and XP are kept.");
         return;
     }
+    g_play->use(framework);
     const BalanceMode mode = balance_setting(mod, "ry3no_balance");
     std::uint32_t weapon = 0;
     const std::int32_t result = rac3::ry3no::register_weapon(framework, mode, *g_play, g_play->missiles(), weapon);
@@ -142,4 +207,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.3.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.4.0", load)

@@ -23,7 +23,8 @@ class Game {
 public:
     virtual ~Game() = default;
     virtual bool may_fire() = 0;
-    // Where a shot leaves the gun and its direction (a unit vector). `offset` is in the gun's own axes.
+    // Where a shot leaves the gun (short of any wall in between) and its direction (a unit vector).
+    // `offset` is in the gun's own axes.
     virtual bool muzzle(Vec offset, Vec& from, Vec& direction) = 0;
     // The hero's firing pose: started at each shot, held each tick the button stays down.
     virtual void start_firing_pose() = 0;

@@ -37,6 +37,10 @@ public:
     // Aiming in first person (hero_set_action's 0x1D), where shots leave from the camera.
     bool in_first_person() const { return read<std::int32_t>(m_hero + 0x2294) == 0x1D; }
 
+    // The addresses of his own moby and of the gun he holds, 0 for none.
+    std::uint32_t body() const { return moby(0x2290); }
+    std::uint32_t held_gun() const { return moby(0x1220); }
+
     // Where the held gun is, false when he holds none.
     bool gun_position(Vec& out) const {
         const std::uint32_t gun = held_gun();
@@ -76,9 +80,9 @@ private:
     }
     Vec vec(std::uint32_t at) const { return {read<float>(at), read<float>(at + 4), read<float>(at + 8)}; }
 
-    std::uint32_t held_gun() const {
-        const std::uint32_t gun = read<std::uint32_t>(m_hero + 0x1220);
-        return gun < 0x02000000 - 0x100 ? gun : 0;  // the console's 32 MB
+    std::uint32_t moby(std::uint32_t field) const {
+        const std::uint32_t at = read<std::uint32_t>(m_hero + field);
+        return at < 0x02000000 - 0x100 ? at : 0;  // the console's 32 MB
     }
 
     std::uint8_t* m_memory;

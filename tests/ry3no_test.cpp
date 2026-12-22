@@ -67,6 +67,13 @@ bool tick(int rate, std::uint32_t level, bool held) {
     // Missiles and a new pose come with a shot and only then. The pose holds while the button does.
     const std::size_t volley = level == 1 ? 8 : 16;
     CHECK(g_missiles.all().size() == (g_ammo != before ? volley : 0));
+    // The V1 missile hits, then splashes for a tenth. From V2 on the splash is all.
+    for (const rac3::Missile& m : g_missiles.all()) {
+        const float full = 250.0f + 50.0f * static_cast<float>(level);
+        CHECK(m.warhead.weapon == 7 && m.warhead.radius == 4.0f);
+        CHECK(m.warhead.direct == (level == 1 ? full : 0.0f));
+        CHECK(m.warhead.splash == (level == 1 ? 30.0f : full));
+    }
     CHECK(g_game.poses - poses == before - g_ammo);
     CHECK(g_game.holds - holds == (held && g_game.can_fire ? 1 : 0));
     return g_ammo != before;

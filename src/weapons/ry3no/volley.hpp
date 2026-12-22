@@ -16,6 +16,7 @@ constexpr Vec kMuzzle = {0.513f, -1.0f, 0.183f};
 
 struct Volley {
     int missiles;
+    float reach;  // of a missile's splash
     MissileKind kind;
 };
 
@@ -31,12 +32,12 @@ constexpr MissileKind kLaterMissile = {
 };
 
 constexpr std::array<Volley, kLevels> kVolleys = {{
-    {8, kFirstMissile},
-    {16, kLaterMissile},
-    {16, kLaterMissile},
-    {16, kLaterMissile},
-    // Stand-in: V5's missiles gather above the hero instead (the RYNOCIRATOR's own attack, Stage 7).
-    {16, kLaterMissile},
+    {8, 4.0f, kFirstMissile},
+    {16, 4.0f, kLaterMissile},
+    {16, 4.0f, kLaterMissile},
+    {16, 4.0f, kLaterMissile},
+    // Stand-in: V5's missiles gather above the hero instead and reach 1.0 (the RYNOCIRATOR's own attack, Stage 7).
+    {16, 4.0f, kLaterMissile},
 }};
 
 }  // namespace rac3::ry3no

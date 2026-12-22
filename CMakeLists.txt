@@ -42,7 +42,7 @@ function(rac3_target name)
 endfunction()
 
 # What every weapon may use. It never uses a weapon.
-add_library(rac3_shared STATIC src/shared/missiles.cpp)
+add_library(rac3_shared STATIC src/shared/missiles.cpp src/shared/damage.cpp)
 target_include_directories(rac3_shared PUBLIC
   ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/third_party)
 rac3_target(rac3_shared)
@@ -73,6 +73,10 @@ if(BUILD_TESTING)
   target_link_libraries(missiles_test PRIVATE rac3_shared)
   rac3_target(missiles_test)
   add_test(NAME missiles COMMAND missiles_test)
+  add_executable(damage_test tests/damage_test.cpp)
+  target_link_libraries(damage_test PRIVATE rac3_shared)
+  rac3_target(damage_test)
+  add_test(NAME damage COMMAND damage_test)
   add_test(NAME boundaries COMMAND ${CMAKE_COMMAND} "-DROOT=${PROJECT_SOURCE_DIR}" -P
            "${PROJECT_SOURCE_DIR}/tests/check_boundaries.cmake")
   if(ORW_FRAMEWORK_DIR)
