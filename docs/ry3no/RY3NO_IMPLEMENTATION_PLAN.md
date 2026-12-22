@@ -1,7 +1,7 @@
 # RY3NO implementation plan and technical summary
 
 Stage 0 is done, apart from collision on the untested discs: see [its results](RY3NO_STAGE0_RESULTS.md). Stage 1 is
-built and host-tested, and waits for its check in game: see [its results](RY3NO_STAGE1_RESULTS.md). Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
+built and works in RAC2, apart from the checks still listed as not reported: see [its results](RY3NO_STAGE1_RESULTS.md). Evidence is in the framework's [architecture document](https://github.com/glawks/custom-weapon-framework/blob/63fef400bcb6c32482a62b8a34bf1f055d83698d/WEAPON_FRAMEWORK_ARCHITECTURE.md),
 `RY3NO_BACKPORT_ANALYSIS.md` and `RY3NO_COMPATIBILITY_ASSESSMENT.md`. How these documents came here is in
 [`docs/MIGRATION.md`](../MIGRATION.md).
 
