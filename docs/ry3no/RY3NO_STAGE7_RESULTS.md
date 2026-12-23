@@ -32,7 +32,8 @@ The rally point is 10 units ahead of the hero's chest (+0xE0), the way he faces,
 | Then hits | up to 32 enemies, once, for V5's damage: 500, or 167 in RAC2 mode | |
 
 - **Who:** enemies with health that were drawn in the last frame, within 60 units of the rally point, all the way round and
-  up to 80 degrees above or below. Never crates.
+  up to 80 degrees above or below. Never crates. Since 0.15.3 also those not drawn: see
+  [below](#enemies-out-of-the-picture-0153).
 - **Walls:** the rally point must see one of them. Those ranked after that one are hit even behind a wall.
 - **Rays:** 24, starting 4 units long and growing 0.06 a tick, each turning 2 degrees a tick, orange. RAC3 has one set of
   them, and any strike puts it out. With the button held, volleys come faster than strikes end, so later strikes often show none.
@@ -52,6 +53,18 @@ them. V1 does use 4 for everything, as in RAC3.
 - The gun and its name are still the RY3NO's stand-ins. The name needs framework change F3, which is not approved.
 - The hits use the mask of RAC2's own rockets, as before, and splash finds things by their bounding spheres.
 - RAC2 mode's 167 is RAC2-adjusted (Stage 6).
+
+## Enemies out of the picture (0.15.3)
+
+RAC3's strike hits only enemies in the picture: `ryno_sun_update` calls `gun_aim_target` with `s0` set, which skips a moby whose drawn
+flag (+0x31) is 0. Up to 0.15.2 this mod did the same. The owner asked for the enemies behind the camera too, so this is a **chosen
+difference** from RAC3, in both balance modes.
+
+- Range, angles, the most enemies (32) and the sight rule stay RAC3's. With more than 32, those nearest the middle of the view come first.
+- An enemy out of the picture is left out when the level hides it (mode bits 0x81) or has taken its collision away.
+- V1 to V4 and the aiming of every level's missiles still take only what is in the picture.
+- Checked in a stand-in host on three discs: with nothing drawn, 0.15.2 hits none and 0.15.3 hits the same enemies as with all drawn.
+  Not seen in RAC2 yet.
 
 ## Checks
 

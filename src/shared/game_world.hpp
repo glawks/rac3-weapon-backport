@@ -75,6 +75,20 @@ public:
         return all;
     }
 
+    // Every enemy that could be hit, in the picture or not. Out of the picture, one its
+    // level has taken the collision from does not count: it is not in play.
+    std::vector<Candidate> enemies() const {
+        std::vector<Candidate> all;
+        each_moby([&](int slot, std::uint32_t at) {
+            const std::uint32_t record = target_record(at);
+            if (record == 0 || is_breakable(at) || !is_enemy(at) || !(read<float>(record) > 0.0f)) return;
+            if (!drawn(at) && read<std::uint32_t>(at + 0x98) == 0) return;
+            all.push_back({{slot, identity(at)}, aim_point(at, record), read<float>(at + 0x0C) / 1024.0f, false,
+                           read<float>(record)});
+        });
+        return all;
+    }
+
     bool find(Target target, Vec& place, Vec& aim) override {
         const std::uint32_t at = address(target.slot);
         if (at == 0 || identity(at) != target.identity) return false;

@@ -250,16 +250,13 @@ private:
         m_rays.draw(m_session.mod, m_strikes.rays_from(), ways, m_strikes.ray_length(), m_session.view.eye, colour);
     }
 
-    // On every enemy around it, if it sees the best of them.
+    // On every enemy around it, if it sees the best of them. RAC3 takes only those in the picture
+    // (gun_aim_target's s0): the owner wants those behind the camera too.
     void strike(const Strike& s, const View& view) {
-        std::vector<Candidate> enemies;
-        for (const Candidate& c : m_session.world.candidates()) {
-            if (!c.breakable) enemies.push_back(c);
-        }
         const Vec to_eye = unit(view.eye - s.place);
         const Vec shove = unit(cross({0.0f, 0.0f, 1.0f}, to_eye));
         for (const Candidate& c :
-             pick_targets(s.place, view.forward, kStrikeCone, enemies, kStrikeTargets,
+             pick_targets(s.place, view.forward, kStrikeCone, m_session.world.enemies(), kStrikeTargets,
                           [&](const Candidate& e) { return m_session.world.sees(s.place, e); })) {
             const Hit hit = {c.target.slot, kSplashHit, s.damage, shove};
             if (c.health <= s.damage) play(Noise::Strike, m_session.hero.position());
