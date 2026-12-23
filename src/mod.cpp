@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "openrac/mod.hpp"
@@ -16,6 +17,8 @@
 #include "shared/balance_mode.hpp"
 #include "shared/camera.hpp"
 #include "shared/damage.hpp"
+#include "shared/enemy_fades.hpp"
+#include "shared/game_enemies.hpp"
 #include "shared/game_light.hpp"
 #include "shared/game_particles.hpp"
 #include "shared/game_world.hpp"
@@ -27,6 +30,7 @@
 #include "shared/sounds.hpp"
 #include "shared/targeting.hpp"
 #include "weapons/ry3no/assets.hpp"
+#include "weapons/ry3no/deaths.hpp"
 #include "weapons/ry3no/effects.hpp"
 #include "weapons/ry3no/gun.hpp"
 #include "weapons/ry3no/ry3no.hpp"
@@ -54,6 +58,7 @@ class Play final : public rac3::ry3no::Game {
 public:
     Play(openrac::Mod& mod, std::uint32_t hero)
         : m_mod(mod), m_hero(mod.api().memory, hero), m_world(mod, m_hero), m_camera(mod), m_particles(mod, m_camera), m_effects(m_particles),
+          m_deaths(m_particles), m_enemies(mod, m_hero, m_world), m_fades(m_enemies),
           m_light(mod), m_motion(mod.version() == "pal"), m_start_pose(find_start_pose(mod)), m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
         if (m_start_pose == nullptr) mod.error("no firing pose: this OpenRAC has no start_equipped_item_animation");
     }
@@ -153,6 +158,9 @@ public:
             m_missiles.clear();
             m_strikes.clear();
             m_effects.clear();
+            m_deaths.clear();
+            m_fades.clear();
+            m_enemies.clear();
             m_motion.put_away();
             m_light.forget();
         }
@@ -172,6 +180,23 @@ public:
         m_effects.tick(m_seconds);
         tick_gun();
         tick_strikes();
+        tick_missiles();
+        // After this tick's kills, so that theirs start at once.
+        m_fades.tick(m_seconds);
+        m_deaths.tick(m_seconds, m_fades.all(), m_view.eye, [this](rac3::Vec at) {
+            rac3::Vec ground;
+            const rac3::Vec up = {0.0f, 0.0f, 0.5f}, down = {0.0f, 0.0f, 30.0f};
+            return m_world.ground(at + up, at - down, ground) ? ground.z : at.z - down.z;
+        });
+    }
+
+private:
+    struct End {
+        rac3::Missile missile;
+        rac3::Contact contact;
+    };
+
+    void tick_missiles() {
         if (m_missiles.all().empty()) return;
         // Where waiting missiles leave from: the last muzzle, once he has put the gun away. RAC3 has
         // them leave from the gun's own place, which is his hand; the owner wants the barrel.
@@ -195,16 +220,11 @@ public:
         for (const End& end : m_ended) {
             show_end(end, bodies);
             for (const rac3::Hit& hit : rac3::hits_of(end.missile, end.contact, bodies)) {
+                if (end.missile.level > 0 && kill(end.missile.warhead.weapon, end.contact.point, hit, rac3::ry3no::kBurn)) continue;
                 post(end.missile.warhead.weapon, end.contact.point, hit);
             }
         }
     }
-
-private:
-    struct End {
-        rac3::Missile missile;
-        rac3::Contact contact;
-    };
 
     // The gun's movements and the light at its muzzle.
     void tick_gun() {
@@ -269,8 +289,9 @@ private:
         for (const rac3::Candidate& c :
              rac3::pick_targets(s.place, view.forward, rac3::ry3no::kStrikeCone, enemies, rac3::ry3no::kStrikeTargets,
                                 [&](const rac3::Candidate& e) { return m_world.sees(s.place, e); })) {
-            post(s.weapon, c.aim, {c.target.slot, rac3::kSplashHit, s.damage, shove});
+            const rac3::Hit hit = {c.target.slot, rac3::kSplashHit, s.damage, shove};
             if (c.health <= s.damage) play(Noise::Strike, m_hero.position());
+            if (!kill(s.weapon, c.aim, hit, rac3::ry3no::kDust)) post(s.weapon, c.aim, hit);
         }
     }
 
@@ -290,9 +311,26 @@ private:
                    " damage a rocket");
     }
 
+    // An enemy that `hit` kills burns away or turns to dust, as func_L01_003DDDA8 and func_L01_0040A8C0
+    // have it. False when it takes the hit as any other.
+    bool kill(std::uint32_t weapon, rac3::Vec p, rac3::Hit hit, rac3::ry3no::Death death) {
+        if (const rac3::Target whole = m_enemies.whole(hit.slot); whole && m_fades.has(whole)) return true;
+        const rac3::Target enemy = m_enemies.doomed(hit.slot, hit.damage);
+        if (!enemy || m_fades.full()) return false;
+        rac3::Fading f;
+        f.enemy = enemy;
+        f.kind = death;
+        f.tint = death == rac3::ry3no::kDust ? rac3::ry3no::kDustTint : rac3::ry3no::kBurnTint;
+        f.place = m_enemies.place(enemy);
+        f.shapes = m_enemies.shapes(enemy);
+        // The framework notes whose kill it will be from the hit. Held still, the enemy never reads it.
+        hit.slot = enemy.slot;
+        return post(weapon, p, hit) && m_fades.start(std::move(f));
+    }
+
     // Through the framework, so that the kill is the weapon's even after a switch.
-    void post(std::uint32_t weapon, rac3::Vec p, const rac3::Hit& hit) {
-        if (m_framework == nullptr) return;
+    bool post(std::uint32_t weapon, rac3::Vec p, const rac3::Hit& hit) {
+        if (m_framework == nullptr) return false;
         orw_hit h{};
         h.size = sizeof h;
         h.victim = hit.slot;
@@ -302,10 +340,11 @@ private:
         const rac3::Vec v = hit.direction;
         h.position[0] = p.x, h.position[1] = p.y, h.position[2] = p.z;
         h.velocity[0] = v.x, h.velocity[1] = v.y, h.velocity[2] = v.z;
-        if (m_framework->post_hit_ex(weapon, &h) != ORW_E_UNAVAILABLE) return;
+        const std::int32_t result = m_framework->post_hit_ex(weapon, &h);
+        if (result != ORW_E_UNAVAILABLE) return result == ORW_OK;
         // His hands are empty (or the victim is gone): the hit still lands, as his own.
         h.attacker = m_mod.moby_slot_of(m_hero.body());
-        if (h.attacker >= 0) m_framework->post_hit_ex(weapon, &h);
+        return h.attacker >= 0 && m_framework->post_hit_ex(weapon, &h) == ORW_OK;
     }
 
     openrac::Mod& m_mod;
@@ -315,6 +354,9 @@ private:
     rac3::View m_view;  // this tick's
     rac3::GameParticles m_particles;
     rac3::ry3no::Effects m_effects;
+    rac3::ry3no::Deaths m_deaths;
+    rac3::GameEnemies m_enemies;
+    rac3::EnemyFades m_fades;
     rac3::Sounds m_sounds;
     std::vector<rac3::ry3no::Gun> m_guns;
     rac3::GameLight m_light;
@@ -414,4 +456,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.11.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.12.0", load)

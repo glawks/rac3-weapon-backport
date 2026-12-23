@@ -40,7 +40,7 @@ there is not on the line, the mod logs one error and ends the missile at the end
   bounding sphere is in reach, so splash reaches slightly further around large ones.
 - Splash passes through walls, as in RAC3.
 - RAC3 throws victims 4 out and 6 up. OpenRAC passes on only the direction, so the shove has the game's own strength.
-- From V2 on, RAC3 fades out the enemies it kills. Here they die as RAC2 has them die.
+- From V2 on, RAC3 fades out the enemies it kills. Here they die as RAC2 has them die, until 0.12.0: [enemy deaths](RY3NO_DEATHS_RESULTS.md).
 - The hero never takes his own splash.
 
 ## Checks

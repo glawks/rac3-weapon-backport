@@ -6,7 +6,7 @@ Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on
 
 **In development.** The first weapon is the RY3NO, whose fifth level is the RYNOCIRATOR. So far it can be bought, held,
 levelled up, saved and switched off, and it fires volleys of missiles that hit walls and
-enemies. They home in on what is ahead, and at V5 they gather for one strike at every enemy around. It has RAC3's effects, sounds, guns and icon.
+enemies. They home in on what is ahead, and at V5 they gather for one strike at every enemy around. V2 to V4 burn away what they kill, and V5 turns it to dust. It has RAC3's effects, sounds, guns and icon.
 
 - Needs Custom Weapon Framework 0.61.0, which is not released yet: build it from that repository's branch
   `claude/project-thread-hcpq3o`.

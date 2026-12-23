@@ -17,6 +17,7 @@ namespace rac3 {
 struct Picture {
     int kind = -1;  // -1: the one its routine picks
     int entry = 0;
+    bool known = true;  // RAC2's own code uses it. Else it is looked for first, with plain smoke instead
 };
 
 // A spark or puff that fades out: RAC3's func_L01_0046A610 (type 0x2C).
@@ -34,13 +35,17 @@ struct Ember {
     bool smoke = false;        // covers what is behind it instead of adding light
 };
 
-// A picture that grows and fades where it is: func_L01_0046FB40 (type 0x55).
+// A picture that grows and fades where it is, or as it falls: func_L01_0046FB40 (type 0x55).
 struct Fade {
     Vec at;
     int ticks = 0;
     std::uint32_t colour = 0;
     int opacity = 0x80, opacity_end = 0;
     float size = 0.0f, size_end = 0.0f;
+    float gravity = 0.0f;      // units a tick a tick
+    int angle = -1;            // 0 to 255, -1 for any
+    int nearer = -1;           // drawn this much nearer to the eye, -1 for its routine's own
+    bool smoke = false;
     Picture picture;
 };
 
@@ -50,10 +55,12 @@ struct Flame {
     int ticks = 0;
     std::uint32_t colour = 0;
     int spin = 0;
-    int opacity = 0x80;        // to its end
+    int opacity = 0x80;
+    int opacity_end = -1;      // -1: the same to its end
     float size = 0.0f, size_end = 0.0f;
     float gravity = 0.0f;      // units a tick a tick
     int kind = 0;
+    bool smoke = false;
     Picture picture;
 };
 

@@ -48,7 +48,7 @@ rules OpenRAC's own player has. Where RAC3 picks at random, there are two or thr
 
 ## Differences from RAC3
 
-- **Not there:** the ripple of the screen, controller rumble, the coloured fade V5's victims vanish in, and RAC3's click when empty (RAC2's is used).
+- **Not there:** the ripple of the screen, controller rumble, and RAC3's click when empty (RAC2's is used). How V2 to V5 kill was added in 0.12.0: [enemy deaths](RY3NO_DEATHS_RESULTS.md).
 - The rays' texture does not move along them: a mod cannot do that to a mesh.
 - The three layers of a glow flicker together, not each by itself.
 - The particles use RAC2's versions of the pictures. For five of the nine, RAC2 uses the same list entry in its own blasts. **Assumed:** entries 1, 3 and 4 of list 0x5C and entry 0 of list 0x5B are the same picture in RAC2.

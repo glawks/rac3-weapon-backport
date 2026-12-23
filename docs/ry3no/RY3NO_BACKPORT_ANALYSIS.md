@@ -109,7 +109,8 @@ The missile does **not** steer continuously:
 2. All 16 missiles are fired with **no target**, on wide spirals (50 to 70 degrees), and gather at the point.
 3. The first missile creates the "sun": 25 ticks hidden, then 53 ticks of 24 rays and a white screen flash.
 4. Then up to **32** enemies within 60 units, all around, are struck at once. Each takes `row.damage`, or
-   fades out (kind 4) if that would kill it.
+   fades out (kind 4) if that would kill it. More than a fade: it also crumbles to ash, see
+   [enemy deaths](RY3NO_DEATHS_RESULTS.md).
 5. Enemies flagged `state[0xE] == 3` are only ever damaged, never faded.
 
 This is a different attack from V1 to V4, carried by the same weapon and the same missile class.

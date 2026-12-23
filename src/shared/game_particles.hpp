@@ -9,6 +9,7 @@
 #include "openrac/mod.hpp"
 
 #include "shared/camera.hpp"
+#include "shared/game_function.hpp"
 #include "shared/particles.hpp"
 
 namespace rac3 {
@@ -39,9 +40,12 @@ public:
     void add(const Fade& f) override {
         if (m_fade == nullptr) return;
         const Room room(*this, f.at, {});
-        const int p = m_fade(room.at(0), room.at(1), f.size * kSize, f.size_end * kSize, 0.0f, ticks(f.ticks),
+        const float gravity = pal() ? f.gravity * 1.44f : f.gravity;
+        const int p = m_fade(room.at(0), room.at(1), f.size * kSize, f.size_end * kSize, gravity, ticks(f.ticks),
                              f.colour, 0, f.opacity, f.opacity_end, 0);
-        finish(p, f.picture, kAdd);
+        if (!finish(p, f.picture, f.smoke ? kCover : kAdd)) return;
+        if (f.angle >= 0) write(p + 0x08, static_cast<std::uint8_t>(f.angle));
+        if (f.nearer >= 0) write(p + 0x09, static_cast<std::uint8_t>(0x40 + f.nearer));
     }
 
     void add(const Flame& f) override {
@@ -49,8 +53,9 @@ public:
         const Room room(*this, f.at, per_tick(f.velocity));
         const float gravity = pal() ? f.gravity * 1.44f : f.gravity;  // RAC3 has 0.00584 for 0.0040556
         const int p = m_flame(room.at(0), room.at(1), ticks(f.ticks), static_cast<int>(f.colour), f.spin, f.opacity,
-                              f.opacity, f.kind, f.size * kSize, f.size_end * kSize, gravity);
-        finish(p, f.picture, kAdd);
+                              f.opacity_end >= 0 ? f.opacity_end : f.opacity, f.kind, f.size * kSize,
+                              f.size_end * kSize, gravity);
+        finish(p, f.picture, f.smoke ? kCover : kAdd);
     }
 
     // RAC2's nearest kind (0x35) swells and fades by the same rule as RAC3's 0x5C. It starts at other
@@ -90,6 +95,7 @@ public:
 
 private:
     static constexpr float kSize = 210000.0f;          // a particle's size for one unit
+    static constexpr int kSmoke = 0x17, kKinds = 0x67;  // up to g_spinning_effect_byte's
     static constexpr std::uint8_t kAdd = 0x48, kCover = 0x44;
     static constexpr std::uint32_t kMemory = 0x02000000;  // the console's 32 MB
 
@@ -112,13 +118,7 @@ private:
 
     template <class Function>
     void find(Function& found, const char* ntsc, const char* ntsc2, const char* pal_address) {
-        if (!pal()) {
-            found = m_mod.function<Function>(m_mod.version() == "ntsc2" ? ntsc2 : ntsc);
-        } else {
-            // The port spells some PAL functions FUN_ and some func_, the address being the same.
-            found = m_mod.function<Function>((std::string("func_") + pal_address).c_str());
-            if (found == nullptr) found = m_mod.function<Function>((std::string("FUN_") + pal_address).c_str());
-        }
+        found = find_function<Function>(m_mod, ntsc, ntsc2, pal_address);
         if (found == nullptr) m_mod.error("some effects will be missing: this OpenRAC has no " + std::string(ntsc));
     }
 
@@ -142,10 +142,24 @@ private:
         if (!ours(particle)) return false;
         write(particle + 0x03, blend);
         if (picture.kind < 0) return true;
-        const openrac::Memory memory = m_mod.memory();
-        const auto list = memory.read<std::uint32_t>(m_mod.relocate_level(0, m_pictures) + 4u * static_cast<unsigned>(picture.kind));
-        if (list != 0 && list < kMemory - 0x40) {
-            write(particle + 0x02, memory.read<std::uint8_t>(list + static_cast<unsigned>(picture.entry)));
+        const auto list = pictures_of(picture.kind);
+        if (list != 0 && (picture.known || has_entry(list, picture.entry))) {
+            write(particle + 0x02, m_mod.memory().read<std::uint8_t>(list + static_cast<unsigned>(picture.entry)));
+        } else if (const auto smoke = pictures_of(kSmoke); smoke != 0 && !picture.known) {
+            write(particle + 0x02, m_mod.memory().read<std::uint8_t>(smoke));
+        }
+        return true;
+    }
+
+    std::uint32_t pictures_of(int kind) const {
+        const auto list = m_mod.memory().read<std::uint32_t>(m_mod.relocate_level(0, m_pictures) + 4u * static_cast<unsigned>(kind));
+        return list < kMemory - 0x40 ? list : 0;
+    }
+    // The lists follow each other, so an entry is this list's own when no other list has begun by it.
+    bool has_entry(std::uint32_t list, int entry) const {
+        for (int kind = 0; kind < kKinds; ++kind) {
+            const std::uint32_t other = pictures_of(kind);
+            if (other > list && other <= list + static_cast<unsigned>(entry)) return false;
         }
         return true;
     }

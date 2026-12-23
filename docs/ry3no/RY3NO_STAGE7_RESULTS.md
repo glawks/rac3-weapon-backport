@@ -47,7 +47,8 @@ them. V1 does use 4 for everything, as in RAC3.
 ## Differences from RAC3
 
 - **Not drawn yet (Stage 8):** the white flash that builds up before the strike, the ray's texture and fading tip, trails,
-  explosions, sounds, controller rumble, and the coloured fade in which RAC3's victims vanish. They die RAC2's normal death instead.
+  explosions, sounds, controller rumble, and the coloured fade in which RAC3's victims vanish. They die RAC2's normal death instead,
+  until 0.12.0: [enemy deaths](RY3NO_DEATHS_RESULTS.md).
 - The gun and its name are still the RY3NO's stand-ins. The name needs framework change F3, which is not approved.
 - The hits use the mask of RAC2's own rockets, as before, and splash finds things by their bounding spheres.
 - RAC2 mode's 167 is RAC2-adjusted (Stage 6).

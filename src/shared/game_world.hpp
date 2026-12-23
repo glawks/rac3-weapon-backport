@@ -90,16 +90,6 @@ public:
     // through the target itself.
     bool sees(Vec from, const Candidate& c) const { return !line(from, c.aim, 0x12, address(c.target.slot)); }
 
-private:
-    using Line = int (*)(int from, int to, int flags, int ignored_moby, int damage);
-    static constexpr std::uint32_t kMobySize = 0x100;
-
-    template <class T>
-    T read(std::uint32_t at) const {
-        return m_mod.memory().read<T>(at);
-    }
-    Vec vec(std::uint32_t at) const { return {read<float>(at), read<float>(at + 4), read<float>(at + 8)}; }
-
     // Where the moby of a slot is, counted from the hero's own. 0 for none.
     std::uint32_t address(int slot) const {
         const std::uint32_t body = m_hero.body();
@@ -108,6 +98,32 @@ private:
         return body + static_cast<std::uint32_t>(slot - own) * kMobySize;
     }
 
+    // Its class and the number the game gave it when it was made.
+    std::uint32_t identity(std::uint32_t moby) const {
+        return static_cast<std::uint32_t>(read<std::uint16_t>(moby + 0xAA)) << 16 | read<std::uint16_t>(moby + 0xB2);
+    }
+    bool is_enemy(std::uint32_t moby) const {
+        const auto kind = read<std::uint32_t>(moby + 0x24);
+        return in_memory(kind) && read<std::int16_t>(kind + 0x46) == 5;
+    }
+    // moby_get_private_value_0: its health, and at +0x10 how high up to aim. 0 for a moby without.
+    std::uint32_t target_record(std::uint32_t moby) const {
+        const auto own = read<std::uint32_t>(moby + 0x68);
+        if ((read<std::uint16_t>(moby + 0x34) & 0x20) == 0 || !in_memory(own)) return 0;
+        const auto record = read<std::uint32_t>(own);
+        return in_memory(record) ? record : 0;
+    }
+    Vec vec(std::uint32_t at) const { return {read<float>(at), read<float>(at + 4), read<float>(at + 8)}; }
+    static bool in_memory(std::uint32_t at) { return at != 0 && at % 4 == 0 && at < 0x02000000 - 0x100; }
+
+private:
+    using Line = int (*)(int from, int to, int flags, int ignored_moby, int damage);
+    static constexpr std::uint32_t kMobySize = 0x100;
+
+    template <class T>
+    T read(std::uint32_t at) const {
+        return m_mod.memory().read<T>(at);
+    }
     // Every live moby that is not hidden, a scene's, the hero or his gun.
     template <class Use>
     void each_moby(Use use) const {
@@ -121,25 +137,9 @@ private:
         }
     }
 
-    static bool in_memory(std::uint32_t at) { return at != 0 && at % 4 == 0 && at < 0x02000000 - 0x100; }
     bool drawn(std::uint32_t moby) const { return read<std::uint8_t>(moby + 0x31) != 0; }
-    // Its class and the number the game gave it when it was made.
-    std::uint32_t identity(std::uint32_t moby) const {
-        return static_cast<std::uint32_t>(read<std::uint16_t>(moby + 0xAA)) << 16 | read<std::uint16_t>(moby + 0xB2);
-    }
-    bool is_enemy(std::uint32_t moby) const {
-        const auto kind = read<std::uint32_t>(moby + 0x24);
-        return in_memory(kind) && read<std::int16_t>(kind + 0x46) == 5;
-    }
     // moby_is_in_special_class_range
     bool is_breakable(std::uint32_t moby) const { return read<std::uint16_t>(moby + 0xAA) - 500u < 41u; }
-    // moby_get_private_value_0: its health, and at +0x10 how high up to aim. 0 for a moby without.
-    std::uint32_t target_record(std::uint32_t moby) const {
-        const auto own = read<std::uint32_t>(moby + 0x68);
-        if ((read<std::uint16_t>(moby + 0x34) & 0x20) == 0 || !in_memory(own)) return 0;
-        const auto record = read<std::uint32_t>(own);
-        return in_memory(record) ? record : 0;
-    }
     Vec aim_point(std::uint32_t moby, std::uint32_t record) const {
         return vec(moby + 0x10) + vec(moby + 0xE0) * read<float>(record + 0x10);
     }

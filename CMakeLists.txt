@@ -42,7 +42,7 @@ function(rac3_target name)
 endfunction()
 
 # What every weapon may use. It never uses a weapon.
-add_library(rac3_shared STATIC src/shared/missiles.cpp src/shared/damage.cpp src/shared/targeting.cpp
+add_library(rac3_shared STATIC src/shared/missiles.cpp src/shared/damage.cpp src/shared/targeting.cpp src/shared/enemy_fades.cpp
   src/shared/rac3_data.cpp src/shared/gltf.cpp src/shared/picture.cpp)
 target_include_directories(rac3_shared PUBLIC
   ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/third_party)
@@ -50,7 +50,7 @@ rac3_target(rac3_shared)
 
 # One library for each weapon, which never uses another weapon (tests/check_boundaries.cmake).
 add_library(rac3_ry3no STATIC src/weapons/ry3no/ry3no.cpp src/weapons/ry3no/rynocirator.cpp
-  src/weapons/ry3no/effects.cpp src/weapons/ry3no/assets.cpp)
+  src/weapons/ry3no/effects.cpp src/weapons/ry3no/deaths.cpp src/weapons/ry3no/assets.cpp)
 target_link_libraries(rac3_ry3no PUBLIC rac3_shared)
 rac3_target(rac3_ry3no)
 
@@ -91,6 +91,10 @@ if(BUILD_TESTING)
   target_link_libraries(effects_test PRIVATE rac3_ry3no)
   rac3_target(effects_test)
   add_test(NAME effects COMMAND effects_test)
+  add_executable(deaths_test tests/deaths_test.cpp)
+  target_link_libraries(deaths_test PRIVATE rac3_ry3no)
+  rac3_target(deaths_test)
+  add_test(NAME deaths COMMAND deaths_test)
   add_executable(rac3_data_test tests/rac3_data_test.cpp)
   target_link_libraries(rac3_data_test PRIVATE rac3_ry3no)
   rac3_target(rac3_data_test)
