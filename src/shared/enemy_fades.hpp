@@ -14,10 +14,15 @@
 
 namespace rac3 {
 
-// One of the balls and capsules an enemy's body is made of: places spread through it.
-struct Shape {
-    float radius = 0.0f;
-    std::vector<Vec> points;
+// One of the balls and capsules that follow an enemy's joints: those its shadow is cast from.
+struct Limb {
+    Vec from, to;
+    float radius = 0.0f;  // at `from`
+    bool ball = true;     // then `to` counts for nothing
+};
+struct EnemyBody {
+    std::vector<Limb> limbs;
+    std::vector<Vec> points;  // for one without limbs: places in it, or none
 };
 
 class FadingEnemies {
@@ -53,7 +58,7 @@ struct Fading {
     int kind = 0;       // the weapon's own
     float left = 1.0f;  // down to 0 in a second
     Vec place;
-    std::vector<Shape> shapes;
+    EnemyBody body;
 };
 
 class EnemyFades {

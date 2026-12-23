@@ -15,15 +15,31 @@ constexpr int kPasses = 5;
 constexpr int kFallTicks = 300, kFadeTicks = 150;
 constexpr float kFar = 96.0f;  // no flames past this
 
-// Those without shapes: a ball at about their middle. RAC3 has points on their mesh.
-std::vector<Shape> shapes_of(const Fading& f) {
-    if (!f.shapes.empty()) return f.shapes;
-    return {Shape{0.4f, {f.place + Vec{0.0f, 0.0f, 0.5f}}}};
-}
+// An enemy without limbs. RAC3 burns 16 places on its mesh in each tick, and makes no dust of it at all.
+constexpr int kPlaces = 16;
+constexpr std::size_t kBurns = 12, kSmoulders = 40;  // ticks a flame lasts, about
+
+std::size_t flames_of(const Fading& f) { return (f.body.limbs.empty() ? kPlaces : f.body.limbs.size()) * 2; }
+std::size_t flakes_of(const Fading& f) { return f.body.limbs.empty() ? kPlaces : f.body.limbs.size() * kPasses; }
 }  // namespace
 
-Vec Deaths::any(const Shape& shape) {
-    return shape.points[static_cast<std::size_t>(m_random.whole(0, static_cast<int>(shape.points.size()) - 1))];
+// Anywhere in a ball, nearer to its middle than not. Along a capsule, and up to 0.4 of its radius off
+// its axis each way.
+Vec Deaths::any(const Limb& limb) {
+    if (limb.ball) {
+        const float around = m_random.between(0.0f, 6.2831855f), up = m_random.between(0.0f, 6.2831855f);
+        const Vec way = {std::cos(up) * std::cos(around), std::cos(up) * std::sin(around), std::sin(up)};
+        return limb.from + way * m_random.between(0.0f, limb.radius);
+    }
+    const float off = limb.radius * 0.4f;
+    return limb.from + (limb.to - limb.from) * m_random.between(0.0f, 1.0f) +
+           Vec{m_random.between(-off, off), m_random.between(-off, off), m_random.between(-off, off)};
+}
+
+Vec Deaths::any(const Fading& f) {
+    const std::vector<Vec>& points = f.body.points;
+    if (points.empty()) return any(Limb{f.place + Vec{0.0f, 0.0f, 0.5f}, {}, 0.4f});
+    return points[static_cast<std::size_t>(m_random.whole(0, static_cast<int>(points.size()) - 1))];
 }
 
 void Deaths::tick(float seconds, const std::vector<Fading>& fading, Vec eye, const Ground& ground) {
@@ -47,39 +63,50 @@ void Deaths::tick(float seconds, const std::vector<Fading>& fading, Vec eye, con
     std::size_t burning = 0;
     float dust = 0.0f;
     for (const Fading& f : fading) {
-        const std::size_t count = std::max<std::size_t>(f.shapes.size(), 1);
-        if (f.kind == kBurn && length(f.place - eye) < kFar) burning += count * 2;
+        if (f.kind == kBurn && length(f.place - eye) < kFar) burning += flames_of(f) * (f.body.limbs.empty() ? kSmoulders / kBurns : 1);
         if (f.kind == kDust && f.left >= kDustFrom) {
             // With the ticks it has yet to go, so that a later one gets as much.
-            dust += static_cast<float>(count * kPasses) * std::max(1.0f, std::floor((f.left - kDustFrom) / seconds) + 1.0f);
+            dust += static_cast<float>(flakes_of(f)) * std::max(1.0f, std::floor((f.left - kDustFrom) / seconds) + 1.0f);
         }
     }
-    const float room = static_cast<float>(kMostAsh - std::min(kMostAsh, m_ash.size()));
+    const float room = 0.5f * static_cast<float>(kMostAsh - std::min(kMostAsh, m_ash.size()));
     const float dust_share = dust > room ? room / dust : 1.0f;
     // Each lasts 12 ticks or so.
-    const float steady = static_cast<float>(kMostFlames) / 12.0f;
+    const float steady = static_cast<float>(kMostFlames) / static_cast<float>(kBurns);
     const float flame_share = static_cast<float>(burning) > steady ? steady / static_cast<float>(burning) : 1.0f;
 
-    std::size_t made = 0;
+    std::size_t made = 0, slow = 0;
     for (const Fading& f : fading) {
         if (f.kind == kBurn) {
             if (length(f.place - eye) >= kFar) continue;
-            for (const Shape& s : shapes_of(f)) {
-                if (flames + made + 2 > kMostFlames || m_random.between(0.0f, 1.0f) > flame_share) continue;
-                burn(s);
-                made += 2;
+            const std::size_t count = flames_of(f) / 2;
+            for (std::size_t i = 0; i < count; ++i) {
+                if (flames + made + slow + 2 > kMostFlames || m_random.between(0.0f, 1.0f) > flame_share) continue;
+                if (f.body.limbs.empty()) {
+                    smoulder(any(f));
+                    slow += 2;
+                } else {
+                    const Limb& limb = f.body.limbs[i];
+                    burn(any(limb), m_random.between(0.7f, 1.0f) * limb.radius);
+                    made += 2;
+                }
             }
         } else if (f.left >= kDustFrom) {
             const float floor = ground(f.place);
-            const std::vector<Shape> shapes = shapes_of(f);
-            for (int pass = 0; pass < kPasses; ++pass) {
-                for (const Shape& s : shapes) {
-                    if (m_ash.size() < kMostAsh && m_random.between(0.0f, 1.0f) <= dust_share) crumble(s, floor);
+            const std::size_t count = flakes_of(f);
+            for (std::size_t i = 0; i < count; ++i) {
+                if (m_ash.size() >= kMostAsh || m_random.between(0.0f, 1.0f) > dust_share) continue;
+                if (f.body.limbs.empty()) {
+                    crumble(any(f), m_random.between(0.6f, 1.0f) * 0.1f, floor);  // as large as its flames
+                } else {
+                    const Limb& limb = f.body.limbs[i % f.body.limbs.size()];
+                    crumble(any(limb), m_random.between(0.7f, 1.0f) * limb.radius, floor);
                 }
             }
         }
     }
     if (made > 0) m_flames.push_back({made, 15.0f / 60.0f});
+    if (slow > 0) m_flames.push_back({slow, 50.0f / 60.0f});
 }
 
 void Deaths::clear() {
@@ -88,19 +115,23 @@ void Deaths::clear() {
 }
 
 // Flames that shrink as they rise, each with its glow.
-void Deaths::burn(const Shape& shape) {
+void Deaths::burn(Vec at, float size) { flame(at, size, 10, 15, -1.0f); }
+// Those of an enemy without limbs are small, last longer, and sink.
+void Deaths::smoulder(Vec at) { flame(at, m_random.between(0.6f, 1.0f) * 0.1f, 30, 50, 1.0f); }
+
+void Deaths::flame(Vec at, float size, int shortest, int longest, float falls) {
     Flame f;
-    f.at = any(shape);
-    f.ticks = m_random.whole(10, 15);
+    f.at = at;
+    f.ticks = m_random.whole(shortest, longest);
     f.colour = 0xA0A0FF;
     f.spin = static_cast<int>(m_random.either_way(2.0f, 5.0f));
     f.opacity = 0x7F;
-    f.size = m_random.between(0.7f, 1.0f) * shape.radius;
+    f.size = size;
     f.size_end = 0.01f;
-    f.gravity = -0.0012f * 25.0f / 36.0f;
+    f.gravity = falls * 0.0012f * 25.0f / 36.0f;
     f.kind = 1;
     m_particles.add(f);
-    f.ticks = m_random.whole(10, 15);
+    f.ticks = m_random.whole(shortest, longest);
     f.colour = kBurnTint;
     f.spin *= -2;
     f.opacity = 0x30;
@@ -111,16 +142,17 @@ void Deaths::burn(const Shape& shape) {
     m_particles.add(f);
 }
 
-void Deaths::crumble(const Shape& shape, float floor) {
+void Deaths::crumble(Vec at, float size, float floor) {
     Ash a;
-    a.at = any(shape);
-    a.size = m_random.between(0.7f, 1.0f) * shape.radius;
+    a.at = at;
+    a.size = size;
     a.gravity = m_random.between(1.6f, 6.0f) * kPerTick;
     a.floor = floor;
     a.angle = m_random.whole(0, 254);
     a.hang = m_random.whole(100, 120);
     a.puff = m_random.coin();
-    // Which pictures RAC2 has for the first and last of these is not known from its code.
+    // A ball of spikes, smoke, and a splinter of rock. RAC2 shows the first two. Whether it has the last
+    // is not known: without one it is smoke too.
     const Picture pictures[3] = {{kFlake, 0, false}, {kSmoke, 0}, {kChips, 10, false}};
     a.picture = pictures[m_random.whole(0, 2)];
     if (next(a)) m_ash.push_back(a);

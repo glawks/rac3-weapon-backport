@@ -48,7 +48,7 @@ Fading enemy(int slot, int kind, std::size_t shapes) {
     f.enemy = {slot, 7};
     f.kind = kind;
     f.place = {100, 100, 50};
-    f.shapes.assign(shapes, Shape{0.5f, {{100, 100, 51}, {100, 100, 52}}});
+    f.body.limbs.assign(shapes, Limb{{100, 100, 51}, {100, 100, 52}, 0.5f, false});
     return f;
 }
 bool near(float a, float b) { return std::fabs(a - b) < 1e-3f; }
@@ -104,9 +104,21 @@ int main() {
         CHECK(flame.ticks >= 10 && flame.ticks <= 15 && length(flame.velocity) == 0.0f);
         deaths.tick(1.0f / 60.0f, all, {300, 100, 52}, kGround);  // too far to see
         CHECK(seen.flames.size() == 6);
-        all[0].shapes.clear();
+        CHECK(flame.at.z >= 50.8f && flame.at.z <= 52.2f && std::fabs(flame.at.x - 100.0f) <= 0.2f);
+        // One without limbs: up to 16 small ones where its body is, that sink.
+        all[0].body.limbs.clear();
+        all[0].body.points = {{101, 102, 53}};
+        seen.flames.clear();
         deaths.tick(1.0f / 60.0f, all, {90, 100, 52}, kGround);
-        CHECK(seen.flames.size() == 8);
+        CHECK(seen.flames.size() >= 4 && seen.flames.size() <= 32 && seen.flames[0].at.x == 101.0f && seen.flames[0].gravity > 0.0f);
+        CHECK(seen.flames[0].size <= 0.1f && seen.flames[0].size >= 0.06f && seen.flames[0].ticks >= 30);
+        all[0].body.points.clear();  // nothing known of it: about its middle
+        deaths.tick(1.0f / 60.0f, all, {90, 100, 52}, kGround);
+        CHECK(length(seen.flames.back().at - Vec{100, 100, 50.5f}) <= 0.401f);
+        // They last longer, and still keep to the room.
+        for (int i = 0; i < 200; ++i) deaths.tick(1.0f / 60.0f, all, {90, 100, 52}, kGround);
+        CHECK(seen.flames.size() > 200 * 10 && seen.flames.size() < 200 * 20);
+        deaths.clear();
         // A crowd shares what there is room for.
         seen.flames.clear();
         all.clear();
@@ -163,17 +175,39 @@ int main() {
         std::vector<Fading> all;
         for (int i = 0; i < 20; ++i) {
             all.push_back(enemy(i, ry3no::kDust, 10));
-            for (Shape& s : all.back().shapes) s.radius = 1.0f + static_cast<float>(i);
+            for (Limb& s : all.back().body.limbs) s.radius = 1.0f + static_cast<float>(i);
         }
         for (int i = 1; i <= 6; ++i) {
             for (Fading& f : all) f.left = 1.0f - static_cast<float>(i) / 60.0f + 1e-4f;
             deaths.tick(1.0f / 60.0f, all, {}, kGround);
         }
-        CHECK(deaths.ash() > 700 && deaths.ash() <= ry3no::Deaths::kMostAsh);
+        CHECK(deaths.ash() > 450 && deaths.ash() <= ry3no::Deaths::kMostAsh);
         const auto last = std::count_if(seen.fades.begin(), seen.fades.end(), [](const Fade& f) { return f.size > 20.0f * 0.7f; });
         CHECK(last > 10);
+        // One more, a little later, gets some of what is left.
+        const std::size_t before = deaths.ash();
+        all = {enemy(50, ry3no::kDust, 15)};
+        for (int i = 1; i <= 6; ++i) {
+            all[0].left = 1.0f - static_cast<float>(i) / 60.0f + 1e-4f;
+            deaths.tick(1.0f / 60.0f, all, {}, kGround);
+        }
+        CHECK(deaths.ash() > before + 100);
+        // A ball: anywhere in it. One without limbs: small flakes.
         deaths.clear();
         CHECK(deaths.ash() == 0);
+        seen.fades.clear();
+        all[0].left = 0.95f;
+        all[0].body.limbs.assign(20, Limb{{100, 100, 55}, {}, 0.5f, true});
+        deaths.tick(1.0f / 60.0f, all, {}, kGround);
+        CHECK(!seen.fades.empty());
+        for (const Fade& f : seen.fades) CHECK(length(f.at - Vec{100, 100, 55}) <= 0.501f);
+        deaths.clear();
+        seen.fades.clear();
+        all[0].body.limbs.clear();
+        deaths.tick(1.0f / 60.0f, all, {}, kGround);
+        CHECK(deaths.ash() == 16);
+        for (const Fade& f : seen.fades) CHECK(f.size <= 0.1f);
+        deaths.clear();
         // No ground: they stop falling after five seconds.
         all.resize(1);
         seen.fades.clear();

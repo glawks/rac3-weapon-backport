@@ -287,7 +287,7 @@ private:
         f.kind = death;
         f.tint = death == kDust ? kDustTint : kBurnTint;
         f.place = m_session.enemies.place(enemy);
-        f.shapes = m_session.enemies.shapes(enemy);
+        f.body = m_session.enemies.body(enemy);
         // The framework notes whose kill it will be from the hit. Held still, the enemy never reads it.
         hit.slot = enemy.slot;
         return m_session.post(weapon, p, hit) && m_fades.start(std::move(f));

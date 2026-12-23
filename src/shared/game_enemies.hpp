@@ -26,6 +26,7 @@ public:
         m_record_death = find_function<RecordDeath>(mod, "func_002A6C58", "func_002A7AA8", "002A7650");   // SetDeathBits
         m_item_of = find_function<ItemOf>(mod, "func_002AD980", "func_002AE7E8", "002AE4E0");             // moby_get_kind_slot
         m_scatter = find_function<Scatter>(mod, "func_002A99A0", "func_002AA808", "002AA408");            // coll_scatter_points_in_shapes
+        m_joint = find_function<Joint>(mod, "func_0029FC20", "func_002A0A58", "002A05E0");                // moby_transform_joint_point
         if (!able()) mod.error("enemies will die their own deaths: this OpenRAC has no SetDeathBits or moby_get_kind_slot");
     }
 
@@ -53,12 +54,16 @@ public:
 
     Vec place(Target enemy) const { return m_world.vec(m_world.address(enemy.slot) + 0x10); }
 
-    // Its collision shapes, where they are now. Empty when it has none that count.
-    std::vector<Shape> shapes(Target enemy) const {
-        std::vector<Shape> all;
-        if (m_scatter == nullptr) return all;
-        for (const std::uint32_t at : members(m_world.address(enemy.slot))) shapes_of(at, all);
-        return all;
+    // Its limbs, where they are now, as RAC3 takes them (func_003C2B88): the shapes its shadow is cast
+    // from. For an enemy that casts none, places in its collision shapes.
+    EnemyBody body(Target enemy) const {
+        EnemyBody body;
+        const std::vector<std::uint32_t> all = members(m_world.address(enemy.slot));
+        for (const std::uint32_t at : all) limbs_of(at, body.limbs);
+        if (body.limbs.empty()) {
+            for (const std::uint32_t at : all) points_of(at, body.points);
+        }
+        return body;
     }
 
     bool hold(Target enemy) override {
@@ -152,6 +157,7 @@ private:
     // Pointers are addresses in the game's memory.
     using RecordDeath = void (*)(std::uint32_t moby, std::int32_t flags, std::int32_t arg);
     using ItemOf = std::int32_t (*)(int moby);
+    using Joint = void (*)(int moby, int joint, int output);
     using Scatter = int (*)(float density, int moby, int limit, int output, int mask);
 
     static constexpr std::uint32_t kOpacity = 0x23, kFlags = 0x34, kColour = 0x3C, kRewards = 0xB1;  // in a moby
@@ -208,31 +214,55 @@ private:
         return all;
     }
 
-    // The places are the game's own choice, shape by shape, evenly through each.
-    void shapes_of(std::uint32_t at, std::vector<Shape>& all) const {
-        constexpr int kMost = 20, kPoints = 16;  // its room for shapes
-        constexpr std::uint32_t kCounts = 0x20000, kLast = 0x80000000, kSize = 32;
+    // A class's shadow block lies just before its skeleton, as long in 16 bytes as its byte +0xF says: a
+    // record a shape, the last one marked. RAC1 and RAC3 have the same.
+    void limbs_of(std::uint32_t at, std::vector<Limb>& all) const {
         const auto type = read<std::uint32_t>(at + 0x24);
-        if (!GameWorld::in_memory(type)) return;
+        if (m_joint == nullptr || !GameWorld::in_memory(type)) return;
+        const std::uint32_t size = read<std::uint8_t>(type + 0xF) * 16u, end = read<std::uint32_t>(type + 0x14);
+        if (size == 0 || !GameWorld::in_memory(end) || !GameWorld::in_memory(end - size)) return;
+        const int joints = read<std::uint8_t>(type + 8);
+        const float scale = read<float>(at + 0x2C) / 1024.0f;
+        std::vector<Limb> found;
+        for (std::uint32_t record = end - size; record + 0x20 <= end;) {
+            const auto kind = read<std::uint8_t>(record);
+            const std::uint32_t length = kind == 0 ? 0x20 : 0x30;
+            if (kind > 1 || read<std::uint16_t>(record + 2) != length || record + length > end) return;
+            const int first = kind == 0 ? read<std::int32_t>(record + 4) : read<std::uint16_t>(record + 4);
+            const int second = kind == 0 ? first : read<std::uint16_t>(record + 6);
+            if (first < 0 || first >= joints || second >= joints) return;
+            Limb limb;
+            limb.radius = read<float>(record + 0x1C) * scale;
+            limb.from = on_joint(at, first, m_world.vec(record + 0x10) * scale);
+            // One whose far end has no radius counts as a ball in RAC3.
+            limb.ball = kind == 0 || read<float>(record + 0x2C) == 0.0f;
+            if (!limb.ball) limb.to = on_joint(at, second, m_world.vec(record + 0x20) * scale);
+            if (!(limb.radius >= 0.0f && limb.radius < 20.0f)) return;
+            if (limb.radius > 0.0f) found.push_back(limb);
+            if (read<std::uint8_t>(record + 1) != 0) break;
+            record += length;
+        }
+        all.insert(all.end(), found.begin(), found.end());
+    }
+    Vec on_joint(std::uint32_t at, int joint, Vec offset) const {
+        const openrac::StackFrame room(m_mod, 64);  // three axes and the joint's place
+        const auto out = static_cast<std::uint32_t>(room.address());
+        m_joint(static_cast<int>(at), joint, static_cast<int>(out));
+        return m_world.vec(out) * offset.x + m_world.vec(out + 16) * offset.y + m_world.vec(out + 32) * offset.z +
+               m_world.vec(out + 48);
+    }
+
+    // The game's own choice of places, spread evenly.
+    void points_of(std::uint32_t at, std::vector<Vec>& all) const {
+        constexpr int kPoints = 64;
+        const auto type = read<std::uint32_t>(at + 0x24);
+        if (m_scatter == nullptr || !GameWorld::in_memory(type)) return;
         const auto list = read<std::uint32_t>(type + 0x10);
         if (!GameWorld::in_memory(list) || read<std::int32_t>(list + 4) <= 0) return;
         const openrac::StackFrame room(m_mod, kPoints * 16);
-        const float scale = read<float>(at + 0x2C) / 1024.0f;
-        for (int i = 0; i < kMost; ++i) {
-            const std::uint32_t shape = list + 16 + static_cast<std::uint32_t>(i) * kSize;
-            const auto flags = read<std::uint32_t>(shape);
-            const std::uint32_t kind = flags & 0xFF;
-            if ((flags & kCounts) != 0 && kind <= 4) {
-                Shape s;
-                // Its radius: with the centre, or by itself for those that follow a joint.
-                s.radius = read<float>(shape + (kind == 2 || kind == 4 ? 12 : 28)) * scale;
-                const int count = m_scatter(1.0e6f, static_cast<int>(at), kPoints, static_cast<int>(room.address()), 1 << i);
-                for (int n = 0; n < std::min(count, kPoints); ++n) {
-                    s.points.push_back(m_world.vec(room.address() + static_cast<std::uint32_t>(n) * 16));
-                }
-                if (!s.points.empty() && s.radius > 0.0f && s.radius < 20.0f) all.push_back(std::move(s));
-            }
-            if ((flags & kLast) != 0) return;
+        const int count = m_scatter(1.0e6f, static_cast<int>(at), kPoints, static_cast<int>(room.address()), 0xFFFF);
+        for (int n = 0; n < std::min(count, kPoints); ++n) {
+            all.push_back(m_world.vec(room.address() + static_cast<std::uint32_t>(n) * 16));
         }
     }
 
@@ -262,6 +292,7 @@ private:
     RecordDeath m_record_death = nullptr;
     ItemOf m_item_of = nullptr;
     Scatter m_scatter = nullptr;
+    Joint m_joint = nullptr;
     std::vector<Held> m_held;
 };
 

@@ -33,8 +33,9 @@ public:
     void clear();
 
     // The game has room for 2048 particles, and its own go missing once they are used up. RAC3 has no
-    // such limits: past these, each enemy gets fewer.
-    static constexpr std::size_t kMostAsh = 900, kMostFlames = 600;
+    // such limits: past these, each enemy gets fewer. Dust takes half of what room is left at most, as
+    // it lies for seconds, and the next enemy needs some.
+    static constexpr std::size_t kMostAsh = 1200, kMostFlames = 600;
     std::size_t ash() const { return m_ash.size(); }
 
 private:
@@ -51,11 +52,14 @@ private:
         float wait;
     };
 
-    void burn(const Shape& shape);
-    void crumble(const Shape& shape, float floor);
+    void burn(Vec at, float size);
+    void smoulder(Vec at);
+    void flame(Vec at, float size, int shortest, int longest, float falls);
+    void crumble(Vec at, float size, float floor);
     bool next(Ash& ash);  // false once it is gone
     void puff(Vec at);
-    Vec any(const Shape& shape);
+    Vec any(const Limb& limb);
+    Vec any(const Fading& fading);
 
     Particles& m_particles;
     Random m_random{5};
