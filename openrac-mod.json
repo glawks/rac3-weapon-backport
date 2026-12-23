@@ -2,7 +2,7 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "author": "glawks",
   "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the RY3NO, and it fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates, shown as plain balls so far. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
   "license": "GPL-3.0-or-later",
@@ -39,7 +39,7 @@
       "name": "Rift Inducer",
       "type": "bool",
       "default": true,
-      "description": "Adds the Rift Inducer, which becomes the Rift Ripper at V5. Its black holes swallow enemies whose health is within its power, and look like plain balls so far. Off keeps its saved ammo and XP. Applies at the next start.",
+      "description": "Adds the Rift Inducer, which becomes the Rift Ripper at V5. Its black holes swallow enemies whose health is within its power, at V5 strike those nearby with bolts, and look like plain balls so far. Off keeps its saved ammo and XP. Applies at the next start.",
       "section": "Rift Inducer"
     },
     {

@@ -12,15 +12,19 @@
 #include "shared/props.hpp"
 #include "shared/session.hpp"
 #include "shared/weapon.hpp"
+#include "weapons/rift_inducer/bolt_art.hpp"
+#include "weapons/rift_inducer/bolts.hpp"
 #include "weapons/rift_inducer/crates.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
 #include "weapons/rift_inducer/rifts.hpp"
 
 namespace rac3::rift_inducer {
 
-class Play final : public Game, public Victims, public Weapon {
+class Play final : public Game, public Victims, public Struck, public Weapon {
 public:
-    explicit Play(Session& session) : m_session(session), m_rifts(session.pal() ? kPal : kNtsc), m_crates(session.mod, session.world) {}
+    explicit Play(Session& session)
+        : m_session(session), m_rifts(session.pal() ? kPal : kNtsc), m_crates(session.mod, session.world),
+          m_bolts(session.pal() ? kPal : kNtsc), m_bolt_art(session.mod) {}
 
     // Registers it with the framework. Returns ORW_OK or ORW_E_*.
     std::int32_t add(BalanceMode mode) {
@@ -95,18 +99,49 @@ public:
         m_swallowed.push_back({v.target, kSettleTicks});
     }
 
+    std::vector<Target> strikeable(Vec centre, float reach) override {
+        std::vector<Target> all;
+        for (const Body& b : m_session.world.bodies()) {
+            if ((!b.enemy && !b.breakable) || length(b.centre - centre) > reach + b.radius) continue;
+            const std::uint32_t at = m_session.world.address(b.slot), record = m_session.world.target_record(at);
+            const Target target = {b.slot, m_session.world.identity(at)};
+            if (record == 0 || m_session.world.still(at) || m_crates.inferno(target)) continue;
+            if (m_session.mod.memory().read<float>(record) > 0.0f) all.push_back(target);
+        }
+        return all;
+    }
+
+    bool aim(Target target, Vec& at) override { return m_session.world.aim(target, at); }
+
+    void strike(Target target, Vec from, Vec way, float damage) override {
+        // One that a hole has by now cannot be hurt any more.
+        if (m_session.world.still(m_session.world.address(target.slot))) return;
+        // As RAC2's own lightning hits. RAC3's 0x410000 has a mark RAC2's weapons do not use.
+        m_session.post(m_weapon, from, {target.slot, kSplashHit, damage, way});
+    }
+
+    void spark(const Glint& glint) override { m_session.particles.add(glint); }
+
     void leave_level() override {
         m_rifts.clear();
+        m_bolts.clear();
         m_crates.clear();
         m_swallowed.clear();
     }
-    void enter_level() override { m_balls.restart(m_session.mod); }
+    void enter_level() override {
+        m_balls.restart(m_session.mod);
+        m_bolt_art.look();
+    }
 
     void tick() override {
         settle();
-        m_rifts.tick(m_session.hero.position(), m_session.world, damage(), *this,
+        const std::size_t now = level();
+        const float damage = m_balance->damage[now - 1];
+        m_rifts.tick(m_session.hero.position(), m_session.world, damage, *this,
                      [this](const Rift& r) { m_balls.give_back(m_session.mod, r.look); });
+        m_bolts.tick(m_rifts.all(), now == kLevels, damage, m_bolt_art.shape(), *this);
         for (Rift& r : m_rifts.all()) draw(r);
+        m_bolt_art.draw(m_bolts.all());
     }
 
 private:
@@ -117,12 +152,12 @@ private:
     static constexpr int kSettleTicks = 3;
     static constexpr std::uint32_t kCrateHit = 0x10000;  // RAC3's
 
-    // What its upgrade level gives now, also for holes that are open already.
-    float damage() const {
+    // Its upgrade level now, 1 to 5, which counts for holes that are open already too.
+    std::size_t level() const {
         orw_weapon_info info{};
         info.size = sizeof info;
         const bool known = m_session.framework->info(m_weapon, &info) == ORW_OK;
-        return m_balance->damage[std::clamp<std::size_t>(known ? info.level : 1, 1, kLevels) - 1];
+        return std::clamp<std::size_t>(known ? info.level : 1, 1, kLevels);
     }
 
     // RAC3's hit of 1 on what is within 1 of the crate it takes. Only crates are hit here.
@@ -172,6 +207,8 @@ private:
     Rifts m_rifts;
     Crates m_crates;
     std::vector<Swallowed> m_swallowed;
+    Bolts m_bolts;
+    BoltArt m_bolt_art;
     Props m_balls{"assets/ball.glb"};
 };
 

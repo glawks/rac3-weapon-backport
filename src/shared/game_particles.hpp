@@ -74,6 +74,14 @@ public:
         write(p + 0x10, at);
     }
 
+    // Only here so far, as no test needs it.
+    void add(const Glint& g) {
+        if (m_flare == nullptr) return;
+        const Room room(*this, g.at, per_tick(g.velocity));
+        m_flare(g.size, g.size_end, 0.0f, room.at(0), ticks(g.ticks), g.opacity << 24 | static_cast<int>(g.colour), 0, g.spin,
+                room.at(1), 0);
+    }
+
     void add(const Streak& s) override {
         if (m_streak == nullptr) return;
         const Room room(*this, s.head, per_tick(s.velocity));

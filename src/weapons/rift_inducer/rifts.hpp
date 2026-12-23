@@ -31,10 +31,11 @@ struct Pace {
     int open;        // the tick a hole with nothing in it starts to close on
     int closing;     // the tick it is gone on
     float gain;      // of the pull, for a pull of 1
+    int strike;      // the ticks from a bolt's start to its hit
     float part_left; // the scale left after a tick, of a victim's further parts
 };
-constexpr Pace kPal = {50.0f, 0.6981317f, 0.904f, 30, 501, 18, 0.0004f, 0.952f};
-constexpr Pace kNtsc = {60.0f, 0.58177644f, 0.92f, 36, 601, 21, 0.000277777785f, 0.96f};
+constexpr Pace kPal = {50.0f, 0.6981317f, 0.904f, 30, 501, 18, 0.0004f, 5, 0.952f};
+constexpr Pace kNtsc = {60.0f, 0.58177644f, 0.92f, 36, 601, 21, 0.000277777785f, 6, 0.96f};
 
 // Something a hole may take.
 struct Victim {

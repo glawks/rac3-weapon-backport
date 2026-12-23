@@ -77,6 +77,16 @@ struct Flare {
     Picture picture;
 };
 
+// A flash that flies off as it swells and fades, in its routine's own picture: func_L01_0046B458.
+struct Glint {
+    Vec at, velocity;
+    int ticks = 0;
+    std::uint32_t colour = 0;
+    int opacity = 0x80;
+    int spin = 0;
+    float size = 0.0f, size_end = 0.0f;
+};
+
 // A line of light from `tail` to `head` that flies on: func_L01_004660F8 (type 0x13).
 struct Streak {
     Vec tail, head, velocity;

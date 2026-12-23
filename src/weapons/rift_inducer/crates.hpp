@@ -22,10 +22,11 @@ class Crates {
 public:
     Crates(const openrac::Mod& mod, const GameWorld& world) : m_mod(mod), m_world(world) {}
 
-    // Not the Inferno crate, as in RAC3, nor what a hole could neither break nor move before.
+    // Not the Inferno crate, which RAC3's rift neither takes nor strikes.
+    bool inferno(Target crate) const { return type(m_world.address(crate.slot)) == 0x1F8; }
+    // Nor what a hole could neither break nor move before.
     bool may_take(Target crate) const {
-        constexpr std::uint16_t kInferno = 0x1F8;
-        return type(m_world.address(crate.slot)) != kInferno && std::none_of(m_stubborn.begin(), m_stubborn.end(), [&](Target t) {
+        return !inferno(crate) && std::none_of(m_stubborn.begin(), m_stubborn.end(), [&](Target t) {
                    return t.slot == crate.slot && t.identity == crate.identity;
                });
     }

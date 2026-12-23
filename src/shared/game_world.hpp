@@ -105,6 +105,15 @@ public:
         return true;
     }
 
+    // Where a gun would aim at it, in the picture or not and whatever its health.
+    bool aim(Target target, Vec& at) const {
+        const std::uint32_t moby = address(target.slot);
+        if (moby == 0 || identity(moby) != target.identity || read<std::uint8_t>(moby + 0x20) >= 0x80) return false;
+        const std::uint32_t record = target_record(moby);
+        at = record != 0 ? aim_point(moby, record) : vec(moby + 0x10);
+        return true;
+    }
+
     // RAC3's test for the best target: a line that sees through what its flags (0x12) let it, and
     // through the target itself.
     bool sees(Vec from, const Candidate& c) const { return !line(from, c.aim, 0x12, address(c.target.slot)); }

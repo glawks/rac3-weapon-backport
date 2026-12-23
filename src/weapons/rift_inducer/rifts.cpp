@@ -116,9 +116,9 @@ bool Rifts::fly(Rift& r, World& world) {
     const float speed = length(r.velocity);
     r.position = r.position + r.velocity;
     r.rotation = std::remainder(r.rotation + m_pace.turn, 2.0f * kPi);
-    // While the cosine is below 0 both turn round every tick, as RAC3's do.
-    r.sway_up = set_length(r.sway_up, std::cos(r.rotation) * kSway);
-    r.sway_side = set_length(r.sway_side, std::cos(r.rotation) * kSway);
+    // While the sine is below 0 both turn round every tick, as RAC3's do.
+    r.sway_up = set_length(r.sway_up, std::sin(r.rotation) * kSway);
+    r.sway_side = set_length(r.sway_side, std::sin(r.rotation) * kSway);
     r.velocity = set_length(r.velocity + r.sway_up + r.sway_side, speed * m_pace.drag);
     if (outside(r.position)) return false;
     ++r.timer;
