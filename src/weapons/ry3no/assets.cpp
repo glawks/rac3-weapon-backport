@@ -16,9 +16,9 @@ namespace fs = std::filesystem;
 
 namespace {
 // In the mod's folder. The number goes up when what is made there changes.
-const std::string kMade = "rac3/ry3no-3/";
-// Class 6257's scale, and class 7649's, which V5 has. Their glow is 0x787878 (+0x40 of each class).
-constexpr float kGunScale = 0.0494892f, kLastGunScale = 0.0570947f, kGunGlow = 120.0f / 128.0f;
+const std::string kMade = "rac3/ry3no-4/";
+// Class 6257's scale, and class 7649's, which V5 has.
+constexpr float kGunScale = 0.0494892f, kLastGunScale = 0.0570947f, kSteadyGlow = GunGlow::kRest / 128.0f;
 constexpr int kIcon = 60012, kName = 192, kDescription = 2772;  // the weapon table's row 151
 constexpr float kRibbonHalf = 0.2125f;  // func_L01_003DE510: a quarter of 0.85
 
@@ -57,7 +57,7 @@ Assets own_assets() {
         a.missiles.push_back({"assets/missile.glb", 1.0f, first ? "assets/glow_blue.glb" : "assets/glow_orange.glb",
                               first ? 0.4f : 0.1f, first ? "" : "assets/ribbon.glb", first ? 0.0f : kRibbonHalf});
         const bool last = level + 1 == kLevels;
-        a.guns.push_back({"", last ? kLastGunScale : kGunScale, last ? 11.0f / 30.0f : 8.0f / 30.0f, last ? 0.3f : 8.0f / 30.0f});
+        a.guns.push_back({"", last ? kLastGunScale : kGunScale, last ? 11.0f / 30.0f : 8.0f / 30.0f, last ? 0.3f : 8.0f / 30.0f, "", ""});
     }
     a.ray = "assets/ray.glb";
     a.icon = "assets/ry3no_icon.png";
@@ -117,7 +117,9 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
     const auto gun = [&](const char* name, std::size_t from, std::size_t to, const std::vector<int>& classes) {
         part(name, [&] {
             const std::string mobys = "level_01/mobys/";
-            const auto file = [&](std::size_t level) { return kMade + "models/" + mobys + "ry3no_v" + std::to_string(level + 1) + ".glb"; };
+            const auto file = [&](std::size_t level, const char* what) {
+                return kMade + "models/" + mobys + "ry3no_v" + std::to_string(level + 1) + what + ".glb";
+            };
             once(folder, name, [&] {
                 std::vector<Model> pieces;
                 for (int c : classes) {
@@ -126,12 +128,20 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
                 Model whole = pieces.front();
                 for (std::size_t level = from; level < to; ++level) {
                     if (level > from) whole.add(pieces[level - from]);
-                    Model lit = whole;
-                    lit.light(kGunGlow);
-                    write_file(folder / fs::u8path(file(level)), lit.glb());
+                    Model steady = whole, body = whole, glow = whole;
+                    steady.light(kSteadyGlow);
+                    write_file(folder / fs::u8path(file(level, "")), steady.glb());
+                    // In the hand the glow is a model of its own, whose tint is its colour.
+                    body.light(Model::kBrightest), glow.light(Model::kBrightest);
+                    if (!body.keep(false) || !glow.keep(true)) throw std::runtime_error("a gun of RAC3's does not glow");
+                    write_file(folder / fs::u8path(file(level, "_body")), body.glb());
+                    write_file(folder / fs::u8path(file(level, "_glow")), glow.glb());
                 }
             });
-            for (std::size_t level = from; level < to; ++level) a.guns[level].model = file(level);
+            for (std::size_t level = from; level < to; ++level) {
+                Gun& g = a.guns[level];
+                g.model = file(level, "_body"), g.glow = file(level, "_glow"), g.whole = file(level, "");
+            }
         });
     };
     gun("RY3NO gun", 0, kLevels - 1, {6257, 200114, 200113, 200112});
@@ -139,14 +149,14 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
 
     const auto picture = [&](const char* name, std::size_t from, std::size_t to) {
         part(name, [&] {
-            if (a.guns[from].model.empty()) throw std::runtime_error("there is no gun of RAC3's to draw");
+            if (a.guns[from].whole.empty()) throw std::runtime_error("there is no gun of RAC3's to draw");
             const auto file = [](std::size_t level) { return kMade + "picture_v" + std::to_string(level + 1) + ".png"; };
             once(folder, name, [&] {
                 // From its left and a little above and ahead. The barrel is at -y and its top at +x.
                 const Vec right = unit({0.12f, 0.86f, 0.5f}), ahead = unit(cross(right, {1.0f, 0.0f, 0.0f}) + Vec{0.3f, 0.0f, 0.0f});
                 const Vec up = unit(cross(ahead, right));
                 for (std::size_t level = from; level < to; ++level) {
-                    const Picture p = draw_model(folder / fs::u8path(a.guns[level].model), {right, up}, 768, 512);
+                    const Picture p = draw_model(folder / fs::u8path(a.guns[level].whole), {right, up}, 768, 512);
                     write_file(folder / fs::u8path(file(level)), png(p.rgba, static_cast<int>(p.width), static_cast<int>(p.height)));
                 }
             });

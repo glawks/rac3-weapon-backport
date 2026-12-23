@@ -59,6 +59,10 @@ public:
     // the light. The mark is taken off: OpenRAC paints a prop's marked vertices in a glow colour a mod
     // cannot set, which is black.
     void light(float level);
+    static constexpr float kBrightest = 255.0f / 128.0f;  // the most `level` can be
+
+    // After light(): leaves only what glows, or only the rest. Returns whether there is any.
+    bool keep(bool glowing);
 
     std::vector<Face> faces() const;
 

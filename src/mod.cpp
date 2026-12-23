@@ -22,6 +22,7 @@
 #include "shared/game_light.hpp"
 #include "shared/game_particles.hpp"
 #include "shared/game_world.hpp"
+#include "shared/held_prop.hpp"
 #include "shared/hero.hpp"
 #include "shared/markers.hpp"
 #include "shared/missile_looks.hpp"
@@ -59,7 +60,8 @@ public:
     Play(openrac::Mod& mod, std::uint32_t hero)
         : m_mod(mod), m_hero(mod.api().memory, hero), m_world(mod, m_hero), m_camera(mod), m_particles(mod, m_camera), m_effects(m_particles),
           m_deaths(m_particles), m_enemies(mod, m_hero, m_world), m_fades(m_enemies),
-          m_light(mod), m_motion(mod.version() == "pal"), m_start_pose(find_start_pose(mod)), m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
+          m_light(mod), m_motion(mod.version() == "pal"), m_glow(mod.version() == "pal"),
+          m_start_pose(find_start_pose(mod)), m_seconds(mod.version() == "pal" ? 1.0f / 50.0f : 1.0f / 60.0f) {
         if (m_start_pose == nullptr) mod.error("no firing pose: this OpenRAC has no start_equipped_item_animation");
     }
 
@@ -163,8 +165,12 @@ public:
             m_enemies.clear();
             m_motion.put_away();
             m_light.forget();
+            m_glow_prop.restart();
         }
-        if (status.phase != OPENRAC_PLAY_PLAYING) return;
+        if (status.phase != OPENRAC_PLAY_PLAYING) {
+            if (!gun_shown()) m_glow_prop.hide(m_mod);
+            return;
+        }
         if (status.loads != m_loads) {
             m_loads = status.loads;
             m_looks.restart(m_mod, m_styles);
@@ -226,7 +232,13 @@ private:
         }
     }
 
-    // The gun's movements and the light at its muzzle.
+    // Whether the framework has the gun's model in his hand.
+    bool gun_shown() const {
+        float frame[16];
+        return m_framework != nullptr && m_framework->model_frame(m_weapon, frame) == ORW_OK;
+    }
+
+    // The gun's movements, its glow and the light at its muzzle.
     void tick_gun() {
         orw_weapon_info info{};
         info.size = sizeof info;
@@ -235,11 +247,18 @@ private:
             info.level > m_guns.size() || !m_hero.muzzle(m_muzzle, from, along)) {
             m_motion.put_away();
             m_light.out();
+            m_glow_prop.hide(m_mod);
             return;
         }
         const rac3::ry3no::Gun& gun = m_guns[info.level - 1];
         const auto pose = m_motion.tick(gun, m_seconds, static_cast<float>(m_hero.drawn()) * m_seconds);
-        if (!gun.model.empty()) m_framework->model_animate(m_weapon, pose.clip, pose.seconds, 0);
+        const float glow = m_glow.tick(m_hero.drawn());
+        if (!gun.model.empty() && m_framework->model_animate(m_weapon, pose.clip, pose.seconds, 0) == ORW_OK) {
+            // Its model is as bright as OpenRAC goes, 255.
+            m_glow_prop.show(m_mod, gun.glow, gun.scale, glow / 255.0f, pose.clip, pose.seconds);
+        } else {
+            m_glow_prop.hide(m_mod);
+        }
         if (m_motion.lit()) {
             const float red = m_motion.brightness();
             m_light.shine(from + along + m_hero.up() * 0.3f, 8.0f, red, red * 0.8f, red * 0.5f);
@@ -361,6 +380,8 @@ private:
     std::vector<rac3::ry3no::Gun> m_guns;
     rac3::GameLight m_light;
     rac3::ry3no::GunMotion m_motion;
+    rac3::ry3no::GunGlow m_glow;
+    rac3::HeldProp m_glow_prop;
     rac3::Vec m_muzzle;  // in the gun's own axes
     const orw_service_v1* m_framework = nullptr;
     std::uint32_t m_weapon = 0;  // the RY3NO
@@ -456,4 +477,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.12.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.13.0", load)

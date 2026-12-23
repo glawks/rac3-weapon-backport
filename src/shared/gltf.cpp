@@ -19,7 +19,7 @@ constexpr std::uint32_t kMagic = 0x46546C67, kJsonChunk = 0x4E4F534A, kDataChunk
 constexpr float kGlowSlot = -2.0f;
 // OpenRAC multiplies a vertex's colour by the light on it and stops at 255/128 (mesh.vert). This much
 // colour gets there in all but the darkest light, and the material brings it down to what is asked.
-constexpr float kFlood = 8.0f, kMost = 255.0f / 128.0f;
+constexpr float kFlood = 8.0f, kMost = Model::kBrightest;
 
 class Parser {
 public:
@@ -108,6 +108,9 @@ void put(Bytes& data, const T& value) {
 }
 
 void pad(Bytes& data) { data.resize((data.size() + 3) / 4 * 4, 0); }
+
+// Whether light() made it.
+bool lit(const Json& primitive) { return primitive.at("attributes").find("COLOR_0") != nullptr; }
 
 // Adds `by` to the index `name` of `object`, if it has one.
 void move(Json& object, const char* name, std::size_t by) {
@@ -346,6 +349,12 @@ void Model::light(float level) {
     }
 }
 
+bool Model::keep(bool glowing) {
+    auto& all = primitives().members;
+    all.erase(std::remove_if(all.begin(), all.end(), [&](const auto& p) { return lit(p.second) != glowing; }), all.end());
+    return !all.empty();
+}
+
 std::vector<Face> Model::faces() const {
     std::vector<Face> out;
     for (const auto& member : m_doc.at("meshes").at(std::size_t{0}).at("primitives").members) {
@@ -357,7 +366,7 @@ std::vector<Face> Model::faces() const {
         const std::string quoted = m_doc.at("images").at(texture.at("source").whole()).at("uri").plain;
         Face f;
         f.picture = quoted.substr(1, quoted.size() - 2);
-        f.glows = p.at("attributes").find("COLOR_0") != nullptr;  // as light() leaves them
+        f.glows = lit(p);
         if (const Json* shade = surface.find("baseColorFactor")) {
             f.brightness = std::strtof(shade->at(std::size_t{0}).plain.c_str(), nullptr) * (f.glows ? kMost : 1.0f);
         }

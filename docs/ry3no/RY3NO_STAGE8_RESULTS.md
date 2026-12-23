@@ -95,7 +95,7 @@ weapons with models of their own, and OpenRAC has 256 for all mods. Nothing in i
 - **Glow:** the glowing faces get a material of their own at 0x787878, both classes' own glow (+0x40), whatever the light. They lose OpenRAC's
   glow mark (`_LIGHT_SLOT` -2): `mesh.vert` paints marked vertices in the instance's glow colour, which a prop always has as black
   (`moby_ambient` w = 1). 0.9.0 kept the mark, so the owner saw black parts in RAC2; 0.9.1 takes it off. With OpenRAC's enhanced lighting the
-  glow's strength still follows the light around it.
+  glow's strength still follows the light around it. Until 0.13.0 it was steady: [the glow's pulse](RY3NO_GLOW_RESULTS.md).
 - **Movements:** RAC3's own three: it unfolds as he draws it (0.27 s, V5 0.37 s), rests, and recoils at each volley (0.27 s, V5 0.3 s).
 - **Light at the muzzle:** RAC2's moving light, with RAC3's reach of 8 and its colour. RAC3 shows it for a quarter of a second once the recoil is over, and so does this.
   0.8.0 lacked it.

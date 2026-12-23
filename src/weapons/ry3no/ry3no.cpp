@@ -135,8 +135,8 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     d.ammo_price = b.ammo_price;
     d.vendor_planet = b.vendor_planet;
     // The vendor's preview: upright with the turn that stands RAC1's Blaster up, whose axes are the same.
-    if (!guns.empty() && !guns[0].model.empty()) {
-        d.menu_model_source = guns[0].model.c_str();
+    if (!guns.empty() && !guns[0].whole.empty()) {
+        d.menu_model_source = guns[0].whole.c_str();
         d.menu_model_scale = guns[0].scale;
         d.menu_model_rotation[0] = -45.0f;
         d.menu_model_rotation[1] = -90.0f;

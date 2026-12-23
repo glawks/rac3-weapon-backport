@@ -139,18 +139,59 @@ void test_assets() {
     a = read();
     for (std::size_t level = 0; level < 5; ++level) {
         const Read gun(read_file(folder / "mod" / a.guns[level].model));
-        // Each piece is a dark and a glowing half.
-        CHECK(gun.primitives() == (level == 4 ? 2 : 2 * (level + 1)));
+        // Each piece is a dark and a glowing half, held as two models.
+        CHECK(gun.primitives() == (level == 4 ? 1 : level + 1));
+        const Read glow(read_file(folder / "mod" / a.guns[level].glow)), whole(read_file(folder / "mod" / a.guns[level].whole));
+        CHECK(glow.primitives() == gun.primitives() && whole.primitives() == 2 * gun.primitives());
+        for (std::size_t i = 0; i < gun.primitives(); ++i) {
+            CHECK(gun.primitive(i).at("attributes").find("COLOR_0") == nullptr);
+            CHECK(glow.primitive(i).at("attributes").find("COLOR_0") != nullptr);
+        }
     }
     const orw_weapon_desc d = ry3no::describe(BalanceMode::Rac2, a);
     CHECK(d.model_source == nullptr && d.level_model_source[4] == a.guns[4].model && d.level_model_scale[4] == a.guns[4].scale);
     CHECK(near(d.level_model_scale[0], 0.0494892f) && d.level_model_source[5] == nullptr);
-    CHECK(d.menu_model_source == a.guns[0].model && d.icon_picture == a.icon && d.level_menu_picture[4] == a.pictures[4]);
+    CHECK(d.menu_model_source == a.guns[0].whole && d.icon_picture == a.icon && d.level_menu_picture[4] == a.pictures[4]);
     const ry3no::Assets own = ry3no::own_assets();
     const orw_weapon_desc plain = ry3no::describe(BalanceMode::Rac2, own);
     CHECK(plain.level_model_source[0] == nullptr && plain.menu_model_source == nullptr);
     CHECK(std::string(plain.icon_picture) == "assets/ry3no_icon.png");
     fs::remove_all(folder);
+}
+
+void test_keep() {
+    Model gun(model("a.png", true)), dark(model("a.png", false));
+    gun.light(Model::kBrightest), dark.light(Model::kBrightest);
+    Model body = gun;
+    CHECK(body.keep(false) && gun.keep(true) && !dark.keep(true));
+    const Read rest(body.glb()), glow(gun.glb());
+    CHECK(rest.primitives() == 1 && rest.value<std::uint32_t>(rest.primitive(0).at("indices").whole(), 0) == 0);
+    CHECK(glow.primitives() == 1 && glow.value<std::uint32_t>(glow.primitive(0).at("indices").whole(), 0) == 3);
+    // As bright as OpenRAC goes: the prop's tint alone says how bright it is.
+    const Json& material = glow.doc.at("materials").at(glow.primitive(0).at("material").whole()).at("pbrMetallicRoughness");
+    CHECK(near(std::strtof(material.at("baseColorFactor").at(std::size_t{0}).plain.c_str(), nullptr), 1.0f));
+}
+
+void test_glow() {
+    for (const bool pal : {false, true}) {
+        ry3no::GunGlow glow(pal);
+        const int wait = pal ? 19 : 23, rate = pal ? 50 : 60;
+        CHECK(glow.tick(0) == 120.0f && glow.tick(wait - 1) == 120.0f);
+        float low = 1e9f, high = 0.0f, before = glow.tick(wait);
+        CHECK(before > 111.0f && before < 115.0f);  // the middle, and rising
+        std::vector<int> crossed;
+        for (int i = 0; i < 20 * rate; ++i) {
+            const float now = glow.tick(wait + i);
+            low = std::min(low, now), high = std::max(high, now);
+            if (before < 111.0f && now >= 111.0f) crossed.push_back(i);
+            CHECK(std::fabs(now - before) < 4.0f);
+            before = now;
+        }
+        CHECK(low >= 47.0f && low < 47.2f && high <= 175.0f && high > 174.8f);
+        // Every 2.57 seconds on either disc.
+        const float period = static_cast<float>(crossed.back() - crossed.front()) / static_cast<float>(crossed.size() - 1) / static_cast<float>(rate);
+        CHECK(std::fabs(period - 2.5714f) < 0.01f);
+    }
 }
 
 void test_motion() {
@@ -188,6 +229,8 @@ int main() {
     test_json();
     test_models();
     test_assets();
+    test_keep();
+    test_glow();
     test_motion();
     return report();
 }
