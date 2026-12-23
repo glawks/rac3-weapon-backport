@@ -26,7 +26,7 @@ public:
         m_record_death = find_function<RecordDeath>(mod, "func_002A6C58", "func_002A7AA8", "002A7650");   // SetDeathBits
         m_item_of = find_function<ItemOf>(mod, "func_002AD980", "func_002AE7E8", "002AE4E0");             // moby_get_kind_slot
         m_scatter = find_function<Scatter>(mod, "func_002A99A0", "func_002AA808", "002AA408");            // coll_scatter_points_in_shapes
-        m_joint = find_function<Joint>(mod, "func_0029FC20", "func_002A0A58", "002A05E0");                // moby_transform_joint_point
+        m_pose = find_function<Pose>(mod, "func_002A3110", "func_002A3F60", "002A3B08");                  // poses joints
         if (!able()) mod.error("enemies will die their own deaths: this OpenRAC has no SetDeathBits or moby_get_kind_slot");
     }
 
@@ -157,7 +157,7 @@ private:
     // Pointers are addresses in the game's memory.
     using RecordDeath = void (*)(std::uint32_t moby, std::int32_t flags, std::int32_t arg);
     using ItemOf = std::int32_t (*)(int moby);
-    using Joint = void (*)(int moby, int joint, int output);
+    using Pose = void (*)(int moby, int count, int output);
     using Scatter = int (*)(float density, int moby, int limit, int output, int mask);
 
     static constexpr std::uint32_t kOpacity = 0x23, kFlags = 0x34, kColour = 0x3C, kRewards = 0xB1;  // in a moby
@@ -179,6 +179,17 @@ private:
         Target enemy;
         std::uint8_t item = 0xFF;
         std::vector<Part> parts;  // the leader first
+    };
+
+    static constexpr std::uint32_t kScratch = 0x70000000, kScratchSize = 0x4000;
+    static constexpr int kMostJoints = 0x7F;
+    static constexpr float kLargest = 40.0f;
+    // One of a shadow block's shapes, in the class's units.
+    struct Record {
+        int first = 0, second = 0;  // joints
+        Vec from, to;
+        float radius = 0.0f;
+        bool ball = true;
     };
 
     template <class T>
@@ -218,38 +229,64 @@ private:
     // record a shape, the last one marked. RAC1 and RAC3 have the same.
     void limbs_of(std::uint32_t at, std::vector<Limb>& all) const {
         const auto type = read<std::uint32_t>(at + 0x24);
-        if (m_joint == nullptr || !GameWorld::in_memory(type)) return;
+        if (m_pose == nullptr || !GameWorld::in_memory(type)) return;
         const std::uint32_t size = read<std::uint8_t>(type + 0xF) * 16u, end = read<std::uint32_t>(type + 0x14);
         if (size == 0 || !GameWorld::in_memory(end) || !GameWorld::in_memory(end - size)) return;
-        const int joints = read<std::uint8_t>(type + 8);
-        const float scale = read<float>(at + 0x2C) / 1024.0f;
-        std::vector<Limb> found;
-        for (std::uint32_t record = end - size; record + 0x20 <= end;) {
+        const int joints = std::min<int>(read<std::uint8_t>(type + 8), kMostJoints);
+        std::vector<Record> records;
+        int posed = 0;
+        for (std::uint32_t record = end - size;;) {
+            if (record + 0x20 > end) return;
             const auto kind = read<std::uint8_t>(record);
             const std::uint32_t length = kind == 0 ? 0x20 : 0x30;
             if (kind > 1 || read<std::uint16_t>(record + 2) != length || record + length > end) return;
-            const int first = kind == 0 ? read<std::int32_t>(record + 4) : read<std::uint16_t>(record + 4);
-            const int second = kind == 0 ? first : read<std::uint16_t>(record + 6);
-            if (first < 0 || first >= joints || second >= joints) return;
-            Limb limb;
-            limb.radius = read<float>(record + 0x1C) * scale;
-            limb.from = on_joint(at, first, m_world.vec(record + 0x10) * scale);
-            // One whose far end has no radius counts as a ball in RAC3.
-            limb.ball = kind == 0 || read<float>(record + 0x2C) == 0.0f;
-            if (!limb.ball) limb.to = on_joint(at, second, m_world.vec(record + 0x20) * scale);
-            if (!(limb.radius >= 0.0f && limb.radius < 20.0f)) return;
-            if (limb.radius > 0.0f) found.push_back(limb);
+            Record r;
+            r.first = kind == 0 ? read<std::int32_t>(record + 4) : read<std::uint16_t>(record + 4);
+            r.second = kind == 0 ? r.first : read<std::uint16_t>(record + 6);
+            if (r.first < 0 || r.first >= joints || r.second >= joints) return;
+            r.from = m_world.vec(record + 0x10);
+            r.radius = read<float>(record + 0x1C);
+            if (kind == 1) {
+                r.to = m_world.vec(record + 0x20);
+                // One whose far end has no radius counts as a ball in RAC3.
+                r.ball = read<float>(record + 0x2C) == 0.0f;
+            }
+            records.push_back(r);
+            posed = std::max({posed, r.first + 1, r.second + 1});
             if (read<std::uint8_t>(record + 1) != 0) break;
             record += length;
         }
-        all.insert(all.end(), found.begin(), found.end());
+
+        // Asked for matrices alone, the game leaves joint n's in its scratchpad at n * 0x40: three axes,
+        // then its place, in the class's own units. What was there is put back.
+        const auto kept = read<std::array<std::uint8_t, kScratchSize>>(kScratch);
+        m_pose(static_cast<int>(at), posed, static_cast<int>(0x80000000u));
+        const float scale = read<float>(at + 0x2C) / 1024.0f;
+        const Vec place = m_world.vec(at + 0x10);
+        const auto on_joint = [&](int joint, Vec v) {
+            const Vec p = turned_by(kScratch + static_cast<std::uint32_t>(joint) * 0x40, v) +
+                          m_world.vec(kScratch + static_cast<std::uint32_t>(joint) * 0x40 + 0x30);
+            return place + turned_by(at + 0xC0, p * scale);
+        };
+        std::vector<Limb> found;
+        bool good = true;
+        for (const Record& r : records) {
+            Limb limb;
+            limb.from = on_joint(r.first, r.from);
+            limb.ball = r.ball;
+            if (!limb.ball) limb.to = on_joint(r.second, r.to);
+            limb.radius = r.radius * scale;
+            // No enemy is that large, so this is not what it was taken for. Also false for no number.
+            good = good && limb.radius >= 0.0f && limb.radius < kLargest && length(limb.from - place) < kLargest &&
+                   (limb.ball || length(limb.to - place) < kLargest);
+            if (limb.radius > 0.0f) found.push_back(limb);
+        }
+        write(kScratch, kept);
+        if (good) all.insert(all.end(), found.begin(), found.end());
     }
-    Vec on_joint(std::uint32_t at, int joint, Vec offset) const {
-        const openrac::StackFrame room(m_mod, 64);  // three axes and the joint's place
-        const auto out = static_cast<std::uint32_t>(room.address());
-        m_joint(static_cast<int>(at), joint, static_cast<int>(out));
-        return m_world.vec(out) * offset.x + m_world.vec(out + 16) * offset.y + m_world.vec(out + 32) * offset.z +
-               m_world.vec(out + 48);
+    // `v` by the three rows at `axes`.
+    Vec turned_by(std::uint32_t axes, Vec v) const {
+        return m_world.vec(axes) * v.x + m_world.vec(axes + 0x10) * v.y + m_world.vec(axes + 0x20) * v.z;
     }
 
     // The game's own choice of places, spread evenly.
@@ -292,7 +329,7 @@ private:
     RecordDeath m_record_death = nullptr;
     ItemOf m_item_of = nullptr;
     Scatter m_scatter = nullptr;
-    Joint m_joint = nullptr;
+    Pose m_pose = nullptr;
     std::vector<Held> m_held;
 };
 

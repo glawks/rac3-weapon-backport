@@ -29,6 +29,10 @@ Up to 0.15.0 this mod took the enemy's **collision** shapes for the limbs. That 
 whole enemy. The owner's picture of V5 showed what came of it, a few furry balls as large as Ratchet's head and chest. The size of a flake for its shape was right,
 and so were its colours.
 
+0.15.1 itself **crashed** in the game at the first kill from V2 on. It asked `moby_transform_joint_point` (`func_0029FC20`) for joints by number, but
+that takes the number of an entry in the class's joint list, which has fewer. Since 0.15.2 the joints are posed as RAC2's own `func_0029F6A0` does it, with
+`func_002A3110` asked for matrices alone, and the scratchpad it writes is put back.
+
 ## How it is done in RAC2
 
 - `src/shared/enemy_fades.*` runs the fade, `src/shared/game_enemies.hpp` is RAC2's side of it, and `src/weapons/ry3no/deaths.*` has the flames
@@ -63,5 +67,5 @@ and so were its colours.
 | The same 300 times on each disc, about an hour of play, with level loads in the middle | pass |
 | Memory errors (address sanitizer), three discs | none |
 | One hour of volleys on each disc | pass |
-| 0.15.1: 40 rounds with limbs and 4 without on each disc, an hour of volleys, memory errors | pass, stand-in host |
-| How it looks since 0.15.1, XP and bolts, and whether any enemy's own death still shows, in RAC2 | **not tested yet** |
+| 0.15.2: limbs on turned joints and a turned enemy end up where they should, 40 rounds with limbs and 4 without on each disc, an hour of volleys, memory errors | pass, stand-in host |
+| How it looks since 0.15.2, XP and bolts, and whether any enemy's own death still shows, in RAC2 | **not tested yet** |
