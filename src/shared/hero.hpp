@@ -43,6 +43,16 @@ public:
         return own != 0 ? vec(own + 0xE0) : Vec{0.0f, 0.0f, 1.0f};
     }
 
+    // The way his body faces, and its side: unit vectors.
+    Vec forward() const {
+        const std::uint32_t own = body();
+        return own != 0 ? unit(vec(own + 0xC0)) : aim();
+    }
+    Vec side() const {
+        const std::uint32_t own = body();
+        return own != 0 ? unit(vec(own + 0xD0)) : unit(cross(up(), aim()));
+    }
+
     // The way he aims: a unit vector.
     Vec aim() const { return unit(vec(m_hero + 0x760)); }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes our own meshes and pictures into assets/: the missile, the marks, the glows, the ribbon and the ray.
+"""Writes our own meshes and pictures into assets/: the missile, the marks, the ball, the glows, the ribbon and the ray.
 
 The glows, the ribbon and the ray name a picture beside them. When the player has RAC3, the mod copies
 those meshes into another folder beside RAC3's own pictures (src/shared/rac3_data.cpp).
@@ -118,6 +118,21 @@ def marker():
     write("marker.glb", [{"points": points, "faces": faces, "colour": [1.0, 1.0, 1.0, 1.0]}])
 
 
+def ball():
+    """A white ball of radius 1, plain enough to be a mark: where a rift is until it has its own look."""
+    around, down = 16, 8
+    points = [(math.sin(math.pi * i / down) * math.cos(2 * math.pi * j / around),
+               math.sin(math.pi * i / down) * math.sin(2 * math.pi * j / around),
+               math.cos(math.pi * i / down)) for i in range(down + 1) for j in range(around)]
+    faces = []
+    for i in range(down):
+        for j in range(around):
+            a, b = i * around + j, i * around + (j + 1) % around
+            faces += [(a, a + around, b + around)] if i < down - 1 else []
+            faces += [(a, b + around, b)] if i > 0 else []
+    write("ball.glb", [{"points": points, "faces": faces, "colour": [1.0, 1.0, 1.0, 1.0]}])
+
+
 def glow(name, colour):
     """RAC3's glow behind a missile (func_L01_00409B08): three squares across +X, each half as wide as the last."""
     red, green, blue = colour
@@ -164,6 +179,7 @@ def pictures():
 
 missile()
 marker()
+ball()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's
 glow("glow_orange.glb", (2.0, 0.5, 0.25))  # 0x2040FF, from V2 on
 ribbon()

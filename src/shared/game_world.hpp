@@ -3,6 +3,7 @@
 // (func_002761F8 in rac2-decomp), as its own rockets' do; the SDK's collision_line has no RAC2 form.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -39,6 +40,7 @@ public:
         }
         contact.point = hit_point(from, to);
         contact.moby = moby != 0 ? m_mod.moby_slot_of(moby) : -1;
+        contact.normal = hit_normal(from - to);
         return true;
     }
 
@@ -179,6 +181,13 @@ private:
             m_mod.error("the game's collision result is not where this mod expects it on this disc");
         }
         return to;
+    }
+
+    // g_coll_hit_normal, or `otherwise` where there is none.
+    Vec hit_normal(Vec otherwise) const {
+        const Vec normal = vec(m_mod.relocate(m_result) + 0x40);
+        const float n = length(normal);
+        return std::isfinite(n) && n > 1e-6f ? normal : otherwise;
     }
 
     const openrac::Mod& m_mod;

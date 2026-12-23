@@ -6,6 +6,7 @@
 #include "custom-weapon-framework/service.h"
 #include "shared/balance_mode.hpp"
 #include "weapons/rift_inducer/balance.hpp"
+#include "weapons/rift_inducer/rifts.hpp"
 
 namespace rac3::rift_inducer {
 
@@ -23,10 +24,18 @@ public:
     virtual ~Game() = default;
     // Keeps the stock gun it borrows the look of from marking targets, for this tick.
     virtual void hide_stock_targeting() = 0;
+    // Whether the hero is in a state where guns fire.
+    virtual bool may_fire() = 0;
+    // Where a shot leaves the gun, `muzzle` being in the gun's own axes, and which way. `up` is the
+    // level's and `side` the hero's own. False when there is no gun to be found.
+    virtual bool aim(Vec muzzle, Vec& from, Vec& along, Vec& up, Vec& side) = 0;
+    virtual void start_firing_pose() = 0;
+    virtual void hold_firing_pose() = 0;
 };
 
-// Registers it and answers its trigger from then on. It does not fire yet. `game` must outlive the
-// framework's use of it. Returns the framework's ORW_OK or ORW_E_* and writes its handle into `weapon`.
-std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, std::uint32_t& weapon);
+// Registers it and answers its trigger from then on: its shots go into `rifts`. `game` and `rifts` must
+// outlive the framework's use of them. Returns the framework's ORW_OK or ORW_E_* and writes its handle into `weapon`.
+std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Rifts& rifts,
+                             std::uint32_t& weapon);
 
 }  // namespace rac3::rift_inducer

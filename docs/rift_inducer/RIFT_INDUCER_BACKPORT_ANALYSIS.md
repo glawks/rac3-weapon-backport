@@ -41,14 +41,15 @@ What levels V1 to V4 change is the damage number, which decides **which enemies 
 ## 3. Behaviour
 
 ### 3.1 Firing
-- One round a shot, held or tapped, at most one every 25 ticks (NTSC-U 30): **0.5 s** at every level.
-- The shot leaves along the gun at 60 to 80 units a second, at random.
+- One round a shot, **one shot for each press** (the pad's word at +0x1A4 is "pressed this tick"), at most one every 25 ticks (NTSC-U 30):
+  **0.5 s** at every level. Only R1 held in first person repeats. Earlier versions of this text said a held button fires on.
+- The shot leaves the way the hero's body faces (in first person or lock-strafe, the way the camera looks) at 60 to 80 units a second, at random.
 - Gun sound 1 for the shot and 5 when empty. A rumble pattern, sparkles, two flames and a one-tick flash.
 - `gun_target` is called with a 2 to 3 degree cone and 35 range, but its result does not steer the shot.
 
 ### 3.2 Flight
 - The shot loses 9.6% of its speed a tick (NTSC-U 8%) and sways in a circle around its course.
-- It opens after 30 ticks (NTSC-U 36), **0.6 s**, wherever it is. Worked out, that is **12 to 16 units** from the gun.
+- It opens after 30 ticks (NTSC-U 36), **0.6 s**, wherever it is. Worked out, that is **11 to 15 units** from the gun.
 - If it meets something first, it opens there, half a unit off the surface. The hit it posts has 0 damage.
 
 ### 3.3 The black hole

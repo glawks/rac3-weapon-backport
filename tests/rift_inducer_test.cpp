@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What the Rift Inducer tells the framework in both balance modes.
+// What the Rift Inducer tells the framework in both balance modes, and its trigger.
 #include "check.hpp"
 
 #include <algorithm>
@@ -21,7 +21,18 @@ int g_shots = 0;
 
 struct FakeGame final : rift::Game {
     int hidden = 0;
+    bool may = true, gun = true;
+    int posed = 0, held = 0;
+    rac3::Vec muzzle;
     void hide_stock_targeting() override { ++hidden; }
+    bool may_fire() override { return may; }
+    bool aim(rac3::Vec at, rac3::Vec& from, rac3::Vec& along, rac3::Vec& up, rac3::Vec& side) override {
+        muzzle = at;
+        from = {500, 500, 100}, along = {1, 0, 0}, up = {0, 0, 1}, side = {0, 1, 0};
+        return gun;
+    }
+    void start_firing_pose() override { ++posed; }
+    void hold_firing_pose() override { ++held; }
 } g_game;
 
 std::int32_t fake_register(const orw_weapon_desc* desc, orw_trigger_fn trigger, void* user, std::uint32_t* out) {
@@ -29,14 +40,69 @@ std::int32_t fake_register(const orw_weapon_desc* desc, orw_trigger_fn trigger, 
     if (g_answer == ORW_OK) *out = 9;
     return g_answer;
 }
-std::int32_t fake_shoot(std::uint32_t) {
+int g_ammo = 0;
+std::int32_t fake_shoot(std::uint32_t weapon) {
+    CHECK(weapon == 9);
+    if (g_ammo <= 0) return ORW_E_NO_AMMO;
+    --g_ammo;
     ++g_shots;
     return ORW_OK;
+}
+
+// `ticks` ticks with the button as `pressed` says for each.
+template <class Pressed>
+int shots_in(int ticks, float rate, std::uint32_t level, Pressed pressed) {
+    const int before = g_shots;
+    bool was = false;
+    for (int i = 0; i < ticks; ++i) {
+        const bool now = pressed(i);
+        orw_trigger t{};
+        t.size = sizeof t;
+        t.weapon = 9, t.held = now, t.pressed = now && !was, t.ammo = g_ammo, t.level = level;
+        t.tick_seconds = 1.0f / rate;
+        was = now;
+        g_trigger(g_user, &t);
+    }
+    return g_shots - before;
+}
+
+void check_trigger(const orw_service_v1& framework, float rate) {
+    rift::Rifts rifts(rate == 50.0f ? rift::kPal : rift::kNtsc);
+    std::uint32_t weapon = 0;
+    CHECK(rift::register_weapon(framework, BalanceMode::Rac2, g_game, rifts, weapon) == ORW_OK);
+    const int second = static_cast<int>(rate), half = second / 2;
+    const auto never = [](int) { return false; };
+    const auto always = [](int) { return true; };
+    const auto mashed = [](int i) { return i % 2 == 0; };
+
+    g_game = FakeGame{};
+    g_ammo = 100;
+    CHECK(shots_in(second * 3, rate, 1, always) == 1);  // held: one
+    CHECK(g_game.hidden == second * 3 && g_game.posed == 1 && g_game.held == half);
+    CHECK(rifts.all().size() == 1 && rifts.all()[0].flying() && g_game.muzzle.y == -0.7f);
+    CHECK(shots_in(half * 6, rate, 1, [&](int i) { return i % half == 0; }) == 6);     // one every half second
+    CHECK(shots_in(half, rate, 1, never) == 0);
+    // A press a tick too early is lost.
+    CHECK(shots_in(half, rate, 1, [&](int i) { return i == 0 || i == half - 1; }) == 1);
+    CHECK(shots_in(second, rate, 1, never) == 0);
+    const int fast = shots_in(second * 2, rate, 4, mashed);
+    CHECK(fast == 4 && g_game.muzzle.y == -0.7f);
+    CHECK(shots_in(second, rate, 1, never) == 0);
+    CHECK(shots_in(1, rate, 5, always) == 1 && g_game.muzzle.y == -1.0f);  // V5's gun
+    CHECK(shots_in(second, rate, 5, never) == 0);
+
+    g_game.may = false;  // on a ledge
+    CHECK(shots_in(second, rate, 1, mashed) == 0);
+    g_game.may = true;
+    rifts.clear();
+    g_ammo = 2;
+    CHECK(shots_in(second * 4, rate, 1, mashed) == 2 && g_ammo == 0 && rifts.all().size() == 2);
 }
 
 }  // namespace
 
 int main() {
+    rift::Rifts rifts(rift::kNtsc);
     orw_service_v1 framework{};
     framework.size = sizeof framework;
     framework.register_weapon = fake_register;
@@ -44,7 +110,7 @@ int main() {
 
     for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
         std::uint32_t weapon = 0;
-        CHECK(rift::register_weapon(framework, mode, g_game, weapon) == ORW_OK && weapon == 9);
+        CHECK(rift::register_weapon(framework, mode, g_game, rifts, weapon) == ORW_OK && weapon == 9);
         const orw_weapon_desc& d = g_seen;
         CHECK(d.size == sizeof d);
         CHECK(std::string(d.owner) == "rac3-weapons" && std::string(d.id) == "rac3-weapons/rift-inducer");
@@ -60,15 +126,10 @@ int main() {
         CHECK(d.price == 0 && d.ammo_price == 0);  // not sold yet
     }
 
-    // It does not fire yet, and the Lancer underneath marks nothing.
-    orw_trigger t{};
-    t.size = sizeof t;
-    t.weapon = 9, t.held = t.pressed = t.ready = 1, t.ammo = 8, t.level = 1, t.tick_seconds = 1.0f / 60.0f;
-    g_trigger(g_user, &t);
-    CHECK(g_game.hidden == 1 && g_shots == 0);
+    for (const float rate : {50.0f, 60.0f}) check_trigger(framework, rate);
 
     g_answer = ORW_E_INVALID;
     std::uint32_t weapon = 0;
-    CHECK(rift::register_weapon(framework, BalanceMode::Rac2, g_game, weapon) == ORW_E_INVALID && weapon == 0);
+    CHECK(rift::register_weapon(framework, BalanceMode::Rac2, g_game, rifts, weapon) == ORW_E_INVALID && weapon == 0);
     return report();
 }

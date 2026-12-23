@@ -54,7 +54,8 @@ add_library(rac3_ry3no STATIC src/weapons/ry3no/ry3no.cpp src/weapons/ry3no/ryno
 target_link_libraries(rac3_ry3no PUBLIC rac3_shared)
 rac3_target(rac3_ry3no)
 
-add_library(rac3_rift_inducer STATIC src/weapons/rift_inducer/rift_inducer.cpp)
+add_library(rac3_rift_inducer STATIC src/weapons/rift_inducer/rift_inducer.cpp
+  src/weapons/rift_inducer/rifts.cpp)
 target_link_libraries(rac3_rift_inducer PUBLIC rac3_shared)
 rac3_target(rac3_rift_inducer)
 
@@ -83,6 +84,10 @@ if(BUILD_TESTING)
   target_link_libraries(rift_inducer_test PRIVATE rac3_rift_inducer)
   rac3_target(rift_inducer_test)
   add_test(NAME rift_inducer COMMAND rift_inducer_test)
+  add_executable(rifts_test tests/rifts_test.cpp)
+  target_link_libraries(rifts_test PRIVATE rac3_rift_inducer)
+  rac3_target(rifts_test)
+  add_test(NAME rifts COMMAND rifts_test)
   add_executable(missiles_test tests/missiles_test.cpp)
   target_link_libraries(missiles_test PRIVATE rac3_shared)
   rac3_target(missiles_test)

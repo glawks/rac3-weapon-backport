@@ -11,8 +11,36 @@ namespace rac3::rift_inducer {
 namespace {
 constexpr std::uint32_t kLancer = 30;  // the stock weapon whose hand pose it borrows
 
-// Each tick in hand.
-void on_trigger(void* user, const orw_trigger*) { static_cast<Game*>(user)->hide_stock_targeting(); }
+// func_L01_003739C0 (NTSC-U func_L01_00372990): the ticks between shots are half a second on both.
+constexpr float kSecondsBetweenShots = 0.5f;
+// In the gun's own axes: V5's gun is another model.
+constexpr Vec kMuzzle = {0.0f, -0.7f, 0.0f}, kRipperMuzzle = {0.0f, -1.0f, 0.0f};
+
+struct State {
+    const orw_service_v1* framework = nullptr;
+    Game* game = nullptr;
+    Rifts* rifts = nullptr;
+    float wait = 0.0f;  // seconds until the next shot
+};
+State g_state;
+
+// Each tick in hand. As in RAC3, one shot for each press: holding the button down fires no more, and
+// a press during the wait is lost.
+void on_trigger(void* user, const orw_trigger* t) {
+    State& s = *static_cast<State*>(user);
+    s.game->hide_stock_targeting();
+    // Half a tick of slack: added-up ticks are never exactly half a second.
+    const float slack = t->tick_seconds * 0.5f;
+    if (s.wait > slack) s.wait -= t->tick_seconds;
+    if (t->pressed && s.wait <= slack && s.game->may_fire() && s.framework->shoot(t->weapon) == ORW_OK) {
+        s.wait = kSecondsBetweenShots;
+        s.game->start_firing_pose();
+        Vec from, along, up, side;
+        const bool ripper = t->level >= kLevels;
+        if (s.game->aim(ripper ? kRipperMuzzle : kMuzzle, from, along, up, side)) s.rifts->launch(from, along, up, side);
+    }
+    if (s.wait > slack) s.game->hold_firing_pose();
+}
 }  // namespace
 
 const Balance& balance(BalanceMode mode) {
@@ -42,9 +70,11 @@ orw_weapon_desc describe(BalanceMode mode) {
     return d;
 }
 
-std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, std::uint32_t& weapon) {
+std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Rifts& rifts,
+                             std::uint32_t& weapon) {
     const orw_weapon_desc d = describe(mode);
-    return framework.register_weapon(&d, on_trigger, &game, &weapon);
+    g_state = State{&framework, &game, &rifts};
+    return framework.register_weapon(&d, on_trigger, &g_state, &weapon);
 }
 
 }  // namespace rac3::rift_inducer

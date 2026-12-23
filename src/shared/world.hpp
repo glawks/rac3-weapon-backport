@@ -11,6 +11,7 @@ namespace rac3 {
 struct Contact {
     Vec point;
     int moby = -1;  // the slot of the moby it met, -1 for the level
+    Vec normal = {};  // away from the surface, of any length
 };
 
 // A moby a missile is after. Slots are used again, so the identity goes with it.

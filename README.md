@@ -9,7 +9,7 @@ levelled up, saved and switched off, and it fires volleys of missiles that hit w
 enemies. They home in on what is ahead, and at V5 they gather for one strike at every enemy around. V2 to V4 burn away what they kill, and V5 turns it to dust. It has RAC3's effects, sounds, guns and icon.
 
 The second is the Rift Inducer, whose fifth level is the Rift Ripper. It can be held, levelled up, saved and switched
-off, but does not fire yet.
+off. It fires, and its shot opens where RAC3's does, but the black hole is only a plain mark so far and swallows nothing.
 
 - Needs Custom Weapon Framework 0.61.0, which is not released yet: build it from that repository's branch
   `claude/project-thread-hcpq3o`.
