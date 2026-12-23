@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The RY3NO in the framework's own registry: levels, caps, saves, both modes, switched off and on.
+// The weapons in the framework's own registry: levels, caps, saves, both modes, switched off and on,
+// each by itself and both together.
 // Built only with -DORW_FRAMEWORK_DIR. The copy below follows svc_register in its src/mod/main.cpp.
 #include "check.hpp"
 
 #include <vector>
 
 #include "core/registry.hpp"
+#include "weapons/rift_inducer/rift_inducer.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
 using rac3::BalanceMode;
@@ -15,8 +17,7 @@ namespace {
 
 const rac3::ry3no::Assets kAssets;  // the description points into it
 
-orw::Handle add(orw::Registry& registry, BalanceMode mode) {
-    const orw_weapon_desc d = rac3::ry3no::describe(mode, kAssets);
+orw::Handle add(orw::Registry& registry, const orw_weapon_desc& d) {
     orw::WeaponDef def;
     def.id = d.id;
     def.name = d.name;
@@ -37,6 +38,57 @@ orw::Handle add(orw::Registry& registry, BalanceMode mode) {
     orw::Handle h = orw::kNoWeapon;
     CHECK(registry.register_weapon(d.owner, def, &h) == orw::Result::Ok);
     return h;
+}
+orw::Handle add(orw::Registry& registry, BalanceMode mode) { return add(registry, rac3::ry3no::describe(mode, kAssets)); }
+orw::Handle add_rift(orw::Registry& registry, BalanceMode mode) { return add(registry, rac3::rift_inducer::describe(mode)); }
+
+// The Rift Inducer's levels, and beside the RY3NO: each has its own ammo, XP and level, in one save.
+void check_rift_inducer() {
+    for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
+        orw::Registry registry;
+        const orw::Handle h = add_rift(registry, mode);
+        CHECK(registry.grant(h) == orw::Result::Ok);
+        const std::int32_t caps[] = {8, 8, 10, 10, 12};
+        CHECK(registry.state(h)->ammo == 8 && registry.max_ammo(h) == 8 && registry.name(h) == "Rift Inducer");
+        const rac3::rift_inducer::Balance& b = rac3::rift_inducer::balance(mode);
+        std::uint32_t total = 0;
+        for (std::size_t i = 0; i < b.xp_points.size(); ++i) {
+            registry.add_xp(h, b.xp_points[i] * rac3::kXpUnitsPerPoint - total);
+            total = b.xp_points[i] * rac3::kXpUnitsPerPoint;
+            CHECK(registry.state(h)->level == i + 2 && registry.max_ammo(h) == caps[i + 1]);
+            CHECK(registry.name(h) == (i == 3 ? "Rift Ripper" : "Rift Inducer"));
+        }
+    }
+
+    orw::Registry both;
+    const orw::Handle ry3no = add(both, BalanceMode::Rac3), rift = add_rift(both, BalanceMode::Rac2);
+    CHECK(ry3no != rift);
+    CHECK(both.grant(ry3no) == orw::Result::Ok && both.grant(rift) == orw::Result::Ok);
+    CHECK(both.fire(rift) == orw::Result::Ok && both.fire(rift) == orw::Result::Ok && both.fire(ry3no) == orw::Result::Ok);
+    CHECK(both.state(rift)->ammo == 6 && both.state(ry3no)->ammo == 24);
+    both.add_xp(rift, 2000 * rac3::kXpUnitsPerPoint);
+    CHECK(both.state(rift)->level == 2 && both.state(ry3no)->level == 1 && both.state(ry3no)->xp == 0);
+    CHECK(both.fire(rift) == orw::Result::Ok);
+
+    // Either switched off for a session: the other plays on, and the first comes back as it was.
+    orw::Registry only_ry3no, only_rift;
+    const orw::Handle ry3no_alone = add(only_ry3no, BalanceMode::Rac3), rift_alone = add_rift(only_rift, BalanceMode::Rac2);
+    CHECK(only_ry3no.load(both.save()) == orw::Result::Ok);
+    CHECK(only_ry3no.fire(ry3no_alone) == orw::Result::Ok);
+    CHECK(only_rift.load(only_ry3no.save()) == orw::Result::Ok);
+    CHECK(only_rift.state(rift_alone)->owned && only_rift.state(rift_alone)->level == 2 && only_rift.state(rift_alone)->ammo == 7);
+    CHECK(only_rift.fire(rift_alone) == orw::Result::Ok);
+    CHECK(both.load(only_rift.save()) == orw::Result::Ok);
+    CHECK(both.state(ry3no)->ammo == 23 && both.state(rift)->ammo == 6 && both.state(rift)->level == 2);
+
+    // A save from before this mod had the Rift Inducer: the RY3NO is as it was and the new one not owned.
+    orw::Registry before;
+    const orw::Handle old = add(before, BalanceMode::Rac3);
+    CHECK(before.grant(old) == orw::Result::Ok && before.fire(old) == orw::Result::Ok);
+    orw::Registry now;
+    const orw::Handle kept = add(now, BalanceMode::Rac3), added = add_rift(now, BalanceMode::Rac2);
+    CHECK(now.load(before.save()) == orw::Result::Ok);
+    CHECK(now.state(kept)->owned && now.state(kept)->ammo == 24 && !now.state(added)->owned);
 }
 
 }  // namespace
@@ -125,5 +177,6 @@ int main() {
         CHECK(both.load(alone.save()) == orw::Result::Ok);
         CHECK(both.state(mine)->ammo == 28 && both.state(mine)->level == 2 && both.state(theirs)->ammo == 99);
     }
+    check_rift_inducer();
     return report();
 }
