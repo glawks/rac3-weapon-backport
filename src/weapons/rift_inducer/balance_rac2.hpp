@@ -7,10 +7,10 @@
 namespace rac3::rift_inducer {
 
 constexpr Balance kRac2Balance = {
-    /* max_ammo */ {8, 8, 10, 10, 12},           // RAC3's own
-    /* starting_ammo */ 8,                       // placeholder: full
-    /* xp_points */ {2000, 5000, 9000, 14000},   // placeholder
-    /* crate_ammo */ 1,                          // placeholder: the framework's least
+    /* max_ammo */ {8, 8, 10, 10, 12},          // RAC3's own
+    /* starting_ammo */ 8,                      // RAC3's own
+    /* xp_points */ {800, 2400, 6400, 12400},   // RAC3's own, not tuned for RAC2 yet
+    /* crate_ammo */ 1,                         // RAC3's own
 };
 
 }  // namespace rac3::rift_inducer

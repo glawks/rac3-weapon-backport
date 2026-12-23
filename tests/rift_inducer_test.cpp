@@ -53,9 +53,10 @@ int main() {
         CHECK(d.look == 30 && d.flags == (ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE));
         const std::int32_t caps[] = {8, 8, 10, 10, 12};
         CHECK(d.level_count == 5 && std::equal(caps, caps + 5, d.level_max_ammo));
-        CHECK(d.max_ammo == 8 && d.starting_ammo > 0 && d.starting_ammo <= 8);
-        CHECK(d.level_xp[0] > 0 && d.level_xp[0] < d.level_xp[1] && d.level_xp[1] < d.level_xp[2] && d.level_xp[2] < d.level_xp[3]);
-        CHECK(d.pickup_ammo > 0);
+        CHECK(d.max_ammo == 8 && d.starting_ammo == 8);
+        const std::uint32_t points[] = {800, 2400, 6400, 12400};
+        for (int i = 0; i < 4; ++i) CHECK(d.level_xp[i] == points[i] * 32);
+        CHECK(d.pickup_ammo == 1);
         CHECK(d.price == 0 && d.ammo_price == 0);  // not sold yet
     }
 

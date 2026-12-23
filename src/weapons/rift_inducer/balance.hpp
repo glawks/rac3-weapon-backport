@@ -2,9 +2,8 @@
 // The values that differ between the Rift Inducer's balance modes. V5 is the Rift Ripper.
 //
 // In balance_rac2.hpp and balance_rac3.hpp every value is labelled:
-//   authentic      from RAC3 (docs/rift_inducer/RIFT_INDUCER_BACKPORT_ANALYSIS.md)
+//   authentic      read from RAC3's own data (docs/rift_inducer/RIFT_INDUCER_RAC3_VALUES.md)
 //   RAC2-adjusted  chosen for RAC2, with the reason
-//   placeholder    nobody's value yet: it only keeps the weapon usable until RAC3's data has been read
 #pragma once
 
 #include <array>

@@ -16,7 +16,7 @@ branches on `level >= 4`. OpenRAC's `save_edit_rac3.rs` gives the names and ammo
 | | V1 | V2 | V3 | V4 | V5 Rift Ripper |
 |---|---|---|---|---|---|
 | Max ammo | 8 | 8 | 10 | 10 | 12 |
-| Held model class | 0x186A | 0x186A | 0x186A | 0x186A | 0x1C67 |
+| Held model class | 0x1C67 | 0x1C67 | 0x1C67 | 0x1C67 | 0x186A |
 | Extra gun parts (`m+0x7C`) | none | 1 | 3 | 7 | own model |
 | Lightning on enemies nearby | no | no | no | no | **yes** |
 | Shot, black hole, reach, time open | same | same | same | same | same |
@@ -81,9 +81,11 @@ So V5 wears strong enemies down until they are weak enough to be swallowed. This
 
 ## 4. Open questions
 
-- **The damage at each level**, price, XP steps, starting ammo, crate rounds, hold type and icon are disc data. They are in rows 95 to 99 of the
-  weapon table and need the owner's prepared RAC3 data, as for the RY3NO.
-- The tuning floats of the flight's looks (`D_L01_001DDA70` to `D_L01_001DDAF8`) and the rumble pattern `D_L01_002B3A40` are on the disc too.
+- Answered since by RAC3's data: damage, price, XP, ammo, icon, tuning values and rumble pattern are in
+  [RIFT_INDUCER_RAC3_VALUES.md](RIFT_INDUCER_RAC3_VALUES.md), which also corrected the held models in section 1.
+- **RAC3's vendor says more than its code does.** Its texts have holes combine from V2 on and reach further at V4. In the code the hole's
+  size is 0.5 at every level (`func_L01_003739C0`, NTSC-U `func_L01_00372990`), `rift_update` never changes it, and nothing there joins
+  two holes. The backport follows the code.
 - What crate state 6 gives the player (bolts or nothing) was not followed through.
 - The names of classes 0x165C, 0x1612 and 0x16CB, and why 0x1BF5 is swallowed at once.
 - Where RAC3 reads the "swallowed" mark was not found. RAC2 does not need it.

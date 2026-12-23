@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// RAC3 mode: the original game's values, as far as they are known.
+// RAC3 mode: the original game's values.
 #pragma once
 
 #include "weapons/rift_inducer/balance.hpp"
@@ -7,10 +7,10 @@
 namespace rac3::rift_inducer {
 
 constexpr Balance kRac3Balance = {
-    /* max_ammo */ {8, 8, 10, 10, 12},           // authentic
-    /* starting_ammo */ 8,                       // placeholder: full
-    /* xp_points */ {2000, 5000, 9000, 14000},   // placeholder
-    /* crate_ammo */ 1,                          // placeholder: the framework's least
+    /* max_ammo */ {8, 8, 10, 10, 12},          // authentic, +0x8A
+    /* starting_ammo */ 8,                      // authentic, +0x8E
+    /* xp_points */ {800, 2400, 6400, 12400},   // authentic, +0x68
+    /* crate_ammo */ 1,                         // authentic, +0x88
 };
 
 }  // namespace rac3::rift_inducer

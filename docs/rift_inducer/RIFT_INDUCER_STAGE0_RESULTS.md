@@ -1,13 +1,9 @@
 # Rift Inducer Stage 0 results
 
-**Partly done.** The owner ran the lens test in RAC2 on 2026-12-23, and way B is chosen. RAC3's data has not been read: it is on the owner's
-computer, which could not be reached that day.
+**Done on 2026-12-23.** The owner ran the lens test in RAC2, and way B is chosen. RAC3's values were read from the owner's
+NTSC-U data: [RIFT_INDUCER_RAC3_VALUES.md](RIFT_INDUCER_RAC3_VALUES.md).
 
-## Still to read from RAC3's data
-
-- Weapon table rows 95 to 99: damage, prices, XP steps, starting and crate ammo.
-- The tuning values `D_L01_001DDA70` to `D_L01_001DDAF8` and the rumble pattern `D_L01_002B3A40` (PAL names).
-- Models 6250, 6251 and 7271 with their parts, the icon, the texts and the sounds.
+Not read: PAL's values, how the icon looks and how the sounds sound.
 
 ## The lens
 

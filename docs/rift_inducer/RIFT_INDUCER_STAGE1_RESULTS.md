@@ -21,11 +21,12 @@ set at the end of the tick rather than in its middle, and the log no longer give
 | | RAC2 mode (default) | RAC3 mode |
 |---|---|---|
 | Max ammo, V1 to V5 | 8, 8, 10, 10, 12: RAC3's own, not tuned | 8, 8, 10, 10, 12: authentic |
-| Starting ammo | 8: **placeholder** | 8: **placeholder** |
-| XP points to V2, V3, V4, V5 | 2,000, 5,000, 9,000, 14,000: **placeholder** | the same **placeholder** |
-| Rounds from a crate | 1: **placeholder** | 1: **placeholder** |
+| Starting ammo | 8: RAC3's own | 8: authentic |
+| XP points to V2, V3, V4, V5 | 800, 2,400, 6,400, 12,400: RAC3's own, not tuned | 800, 2,400, 6,400, 12,400: authentic |
+| Rounds from a crate | 1: RAC3's own | 1: authentic |
 
-Placeholders are nobody's values. They stand until RAC3's data has been read, so the two modes are the same for now.
+0.15.0 to 0.15.3 had placeholders for all but the max ammo, as RAC3's data had not been read. The two modes stay the same
+until damage and prices come in and RAC2 mode is tuned (Stages 3 and 6).
 
 It has the Lancer's model and icon, a description of ours and no price, so vendors do not sell it.
 
