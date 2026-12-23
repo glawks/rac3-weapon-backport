@@ -1,7 +1,7 @@
 # Rift Inducer Stage 0 results
 
-**Partly done.** The lens test is built but has not been run in RAC2. RAC3's data has not been read: it is on the owner's
-computer, which could not be reached on 2026-12-23.
+**Partly done.** The owner ran the lens test in RAC2 on 2026-12-23, and way B is chosen. RAC3's data has not been read: it is on the owner's
+computer, which could not be reached that day.
 
 ## Still to read from RAC3's data
 
@@ -20,7 +20,25 @@ RAC3 draws the hole over a copy of the frame, bent. RAC2 has the same kind of ro
 | B | 120 quads through `draw_world_quad` (`func_00280B90`), texture places from `gfx_world_to_screen_unit` (`func_0027C768`) | no mask needed: the rim fades by its own opacity, and the bend is ours to shape | 120 quads for each hole |
 | C | the SDK's `haze_set` | simple and supported | a wobble, not a lens |
 
-From OpenRAC's source (6058761), not yet seen in the game:
+### What the owner's pictures show
+
+All three draw, so a mod can put a bent copy of the frame into the world from its frame callback.
+
+- **A:** a square with hard edges, holding a shifted copy of the picture, the hero included. The mask does nothing.
+- **B:** a round, magnified patch. Towards the rim the bent and the plain picture show through each other.
+- **C:** strong swirls and waves, not a pull towards a middle.
+
+**B is the way to go.** `func_L01_00376490` draws RAC3's lens as 32 wedges around the hole's middle, each with a mask
+(picture 77) and then the frame copy, whose texture places at the middle move towards the wedge's rim by up to 0.6. B can
+use the same wedges and the same texture places. Only the mask must be replaced, by each corner's opacity, as A shows that
+RAC2's mask pass does not work here. That is one deviation. RAC3's four turning rings (`func_L01_00376178`, picture 54)
+use the same two passes and need the same answer.
+
+Not reported yet: whether the bent picture lags while the camera turns.
+
+### How it works
+
+From OpenRAC's source (6058761):
 
 - `draw_world_quad` keeps a quad until the next picture is made. A mod's frame callback runs after one picture and before
   the next, and nothing empties the list in between, so what it draws should appear one tick later.
