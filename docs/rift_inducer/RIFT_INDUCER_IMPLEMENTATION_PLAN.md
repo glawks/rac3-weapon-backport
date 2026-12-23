@@ -1,7 +1,9 @@
 # Rift Inducer implementation plan
 
-**Status: the owner approved Stages 0 to 2 on 2026-12-23.** Stage 0 is done ([results](RIFT_INDUCER_STAGE0_RESULTS.md)).
-Stages 1 and 2 are built ([1](RIFT_INDUCER_STAGE1_RESULTS.md), [2](RIFT_INDUCER_STAGE2_RESULTS.md)) and not yet seen in RAC2. Later stages each wait for approval. Based on [the analysis](RIFT_INDUCER_BACKPORT_ANALYSIS.md) and
+**Status: the owner approved Stages 0 to 3 on 2026-12-23.** Stages 0 to 2 are done
+([0](RIFT_INDUCER_STAGE0_RESULTS.md), [1](RIFT_INDUCER_STAGE1_RESULTS.md), [2](RIFT_INDUCER_STAGE2_RESULTS.md)), and the owner has seen
+Stage 2 work in RAC2. Stage 3 is built ([3](RIFT_INDUCER_STAGE3_RESULTS.md)) and not yet seen in RAC2. Later stages each wait for
+approval. Based on [the analysis](RIFT_INDUCER_BACKPORT_ANALYSIS.md) and
 [the assessment](RIFT_INDUCER_COMPATIBILITY_ASSESSMENT.md).
 
 ## Summary

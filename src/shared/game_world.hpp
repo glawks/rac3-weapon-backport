@@ -11,7 +11,9 @@
 #include "openrac/mod.hpp"
 
 #include "shared/damage.hpp"
+#include "shared/game_function.hpp"
 #include "shared/hero.hpp"
+#include "shared/pose.hpp"
 #include "shared/targeting.hpp"
 #include "shared/world.hpp"
 
@@ -26,6 +28,7 @@ public:
         m_line = mod.required_function<Line>(disc == "ntsc"  ? "func_002761F8"
                                              : disc == "pal" ? "func_00276098"
                                                              : "func_00276208");
+        m_settle = find_function<Settle>(mod, "func_002A0F48", "func_002A1D80", "002A1928");
         m_result = disc == "ntsc2" ? 0x001BAF00 : 0x001BAF80;
     }
 
@@ -57,7 +60,7 @@ public:
         each_moby([&](int slot, std::uint32_t at) {
             if (read<std::uint32_t>(at + 0x98) == 0) return;
             const bool enemy = is_enemy(at) && target_record(at) != 0;
-            all.push_back({slot, vec(at) * (1.0f / 1024.0f), read<float>(at + 0x0C) / 1024.0f, enemy});
+            all.push_back({slot, vec(at) * (1.0f / 1024.0f), read<float>(at + 0x0C) / 1024.0f, enemy, is_breakable(at)});
         });
         return all;
     }
@@ -129,11 +132,25 @@ public:
         const auto record = read<std::uint32_t>(own);
         return in_memory(record) ? record : 0;
     }
+    // Its own update does not run: something holds it.
+    bool still(std::uint32_t moby) const { return (read<std::uint16_t>(moby + 0x34) & 2) != 0; }
+    Pose pose(std::uint32_t moby) const { return {vec(moby + 0x10), vec(moby + 0xF0), read<float>(moby + 0x2C)}; }
+    // Puts it there. What the game's own loop then does for a moby (moby_update_live_mobys: its
+    // matrix, bounding sphere and place in the collision grid) it does not do for one held still.
+    void put(std::uint32_t moby, const Pose& p) const {
+        const openrac::Memory memory = m_mod.memory();
+        const float place[3] = {p.place.x, p.place.y, p.place.z}, angles[3] = {p.angles.x, p.angles.y, p.angles.z};
+        memory.write(moby + 0x10, place);
+        memory.write(moby + 0xF0, angles);
+        memory.write(moby + 0x2C, p.scale);
+        if (m_settle != nullptr) m_settle(static_cast<int>(moby));
+    }
     Vec vec(std::uint32_t at) const { return {read<float>(at), read<float>(at + 4), read<float>(at + 8)}; }
     static bool in_memory(std::uint32_t at) { return at != 0 && at % 4 == 0 && at < 0x02000000 - 0x100; }
 
 private:
     using Line = int (*)(int from, int to, int flags, int ignored_moby, int damage);
+    using Settle = void (*)(int moby);
     static constexpr std::uint32_t kMobySize = 0x100;
 
     template <class T>
@@ -193,6 +210,7 @@ private:
     const openrac::Mod& m_mod;
     const Hero& m_hero;
     Line m_line = nullptr;
+    Settle m_settle = nullptr;
     std::uint32_t m_result = 0;
     bool m_warned = false;
 };

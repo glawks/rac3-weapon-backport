@@ -17,6 +17,7 @@
 #include "shared/game_function.hpp"
 #include "shared/game_world.hpp"
 #include "shared/hero.hpp"
+#include "shared/pose.hpp"
 
 namespace rac3 {
 
@@ -26,7 +27,8 @@ public:
         m_record_death = find_function<RecordDeath>(mod, "func_002A6C58", "func_002A7AA8", "002A7650");   // SetDeathBits
         m_item_of = find_function<ItemOf>(mod, "func_002AD980", "func_002AE7E8", "002AE4E0");             // moby_get_kind_slot
         m_scatter = find_function<Scatter>(mod, "func_002A99A0", "func_002AA808", "002AA408");            // coll_scatter_points_in_shapes
-        m_pose = find_function<Pose>(mod, "func_002A3110", "func_002A3F60", "002A3B08");                  // poses joints
+        m_pose = find_function<PoseJoints>(mod, "func_002A3110", "func_002A3F60", "002A3B08");            // poses joints
+        m_animate = find_function<Animate>(mod, "func_002A05A8", "func_002A13E0", "002A0F68");         // a moby's animation, a tick on
         if (!able()) mod.error("enemies will die their own deaths: this OpenRAC has no SetDeathBits or moby_get_kind_slot");
     }
 
@@ -66,30 +68,29 @@ public:
         return body;
     }
 
-    bool hold(Target enemy) override {
-        const std::uint32_t at = m_world.address(enemy.slot), gun = m_hero.held_gun() != 0 ? m_hero.held_gun() : m_hero.body();
-        if (!able() || !alive(at) || m_world.identity(at) != enemy.identity || gun == 0) return false;
-        Held held;
-        held.enemy = enemy;
-        held.item = static_cast<std::uint8_t>(m_item_of(static_cast<int>(gun)));
-        for (const std::uint32_t part : members(at)) {
-            Part p;
-            p.at = part;
-            p.identity = m_world.identity(part);
-            p.colour = read<std::uint32_t>(part + kColour) & 0xFFFFFF;
-            p.opacity = read<std::uint8_t>(part + kOpacity);
-            p.still = read<std::uint16_t>(part + kFlags) & kStill;
-            p.rewards = read<std::uint8_t>(part + kRewards);
-            for (std::size_t i = 0; i < kStopped.size(); ++i) p.stopped[i] = read<std::uint32_t>(part + kStopped[i]);
-            held.parts.push_back(p);
-            // As func_L01_00315900 does.
-            write<std::uint16_t>(part + kFlags, read<std::uint16_t>(part + kFlags) | kStill);
-            for (const std::uint32_t field : kStopped) write<std::uint32_t>(part + field, 0);
-            // Dead to whatever looks for a target.
-            if (const std::uint32_t record = m_world.target_record(part)) write(record, 0.0f);
+    bool hold(Target enemy) override { return take(enemy, true); }
+    // As hold(), for one that is to be moved: it goes on with its animation (see put()).
+    bool seize(Target enemy) { return take(enemy, false); }
+
+    // Where the parts of a held enemy are, the leader first. None when it is not held.
+    std::vector<Pose> poses(Target enemy) const {
+        std::vector<Pose> all;
+        if (const Held* const h = find(enemy)) {
+            for (const Part& p : h->parts) all.push_back(m_world.pose(p.at));
         }
-        forget(enemy);
-        m_held.push_back(std::move(held));
+        return all;
+    }
+    // Moves them, a tick at a time. False once the game has taken it back.
+    bool put(Target enemy, const std::vector<Pose>& poses) {
+        if (!held(enemy)) return false;
+        const Held& h = *find(enemy);
+        for (std::size_t i = 0; i < h.parts.size() && i < poses.size(); ++i) {
+            const Part& p = h.parts[i];
+            if (!same(p)) continue;
+            // As the game's own loop does for every moby that is not held.
+            if (m_animate != nullptr && (read<std::uint16_t>(p.at + kFlags) & kNoAnimation) == 0) m_animate(static_cast<int>(p.at));
+            m_world.put(p.at, poses[i]);
+        }
         return true;
     }
 
@@ -130,6 +131,7 @@ public:
             write<std::uint8_t>(at + kRewards, read<std::uint8_t>(at + kRewards) | kNoRewards);
             for (const Part& p : h->parts) {
                 if (!same(p)) continue;
+                if (h->moves) m_world.put(p.at, p.before);
                 for (std::size_t i = 0; i < kStopped.size(); ++i) write(p.at + kStopped[i], p.stopped[i]);
                 write<std::uint16_t>(p.at + kFlags, (read<std::uint16_t>(p.at + kFlags) & ~kStill) | p.still);
             }
@@ -157,13 +159,15 @@ private:
     // Pointers are addresses in the game's memory.
     using RecordDeath = void (*)(std::uint32_t moby, std::int32_t flags, std::int32_t arg);
     using ItemOf = std::int32_t (*)(int moby);
-    using Pose = void (*)(int moby, int count, int output);
+    using PoseJoints = void (*)(int moby, int count, int output);
+    using Animate = void (*)(int moby);
     using Scatter = int (*)(float density, int moby, int limit, int output, int mask);
 
     static constexpr std::uint32_t kOpacity = 0x23, kFlags = 0x34, kColour = 0x3C, kRewards = 0xB1;  // in a moby
     static constexpr std::uint32_t kMode = 0x0E, kItem = 0x17;                                       // in a target record
     static constexpr std::array<std::uint32_t, 3> kStopped = {0x44, 0x48, 0x98};  // its animation and its collision
-    static constexpr std::uint16_t kStill = 2;
+    static constexpr std::uint16_t kStill = 2, kNoAnimation = 0x40;
+    static constexpr std::uint32_t kCollision = 0x98;
     static constexpr std::uint8_t kNoRewards = 0x80;
     // A Megacorp Trooper is its legs, which lead, a torso and two arms: trooper_legs_init
     // (L09_003F7CE0-g8.c) in rac2-decomp.
@@ -174,10 +178,12 @@ private:
         std::uint16_t still = 0;  // some parts of an enemy always are
         std::uint8_t opacity = 0, rewards = 0;
         std::array<std::uint32_t, 3> stopped{};
+        Pose before;
     };
     struct Held {
         Target enemy;
         std::uint8_t item = 0xFF;
+        bool moves = false;
         std::vector<Part> parts;  // the leader first
     };
 
@@ -311,6 +317,37 @@ private:
         if (same(p)) m_mod.moby_kill(m_mod.moby_slot_of(p.at));
     }
 
+    bool take(Target enemy, bool stop) {
+        const std::uint32_t at = m_world.address(enemy.slot), gun = m_hero.held_gun() != 0 ? m_hero.held_gun() : m_hero.body();
+        if (!able() || !alive(at) || m_world.identity(at) != enemy.identity || gun == 0) return false;
+        Held held;
+        held.enemy = enemy;
+        held.moves = !stop;
+        held.item = static_cast<std::uint8_t>(m_item_of(static_cast<int>(gun)));
+        for (const std::uint32_t part : members(at)) {
+            Part p;
+            p.at = part;
+            p.identity = m_world.identity(part);
+            p.colour = read<std::uint32_t>(part + kColour) & 0xFFFFFF;
+            p.opacity = read<std::uint8_t>(part + kOpacity);
+            p.still = read<std::uint16_t>(part + kFlags) & kStill;
+            p.rewards = read<std::uint8_t>(part + kRewards);
+            p.before = m_world.pose(part);
+            for (std::size_t i = 0; i < kStopped.size(); ++i) p.stopped[i] = read<std::uint32_t>(part + kStopped[i]);
+            held.parts.push_back(p);
+            // As func_L01_00315900 does.
+            write<std::uint16_t>(part + kFlags, read<std::uint16_t>(part + kFlags) | kStill);
+            for (const std::uint32_t field : kStopped) {
+                if (stop || field == kCollision) write<std::uint32_t>(part + field, 0);
+            }
+            // Dead to whatever looks for a target.
+            if (const std::uint32_t record = m_world.target_record(part)) write(record, 0.0f);
+        }
+        forget(enemy);
+        m_held.push_back(std::move(held));
+        return true;
+    }
+
     const Held* find(Target enemy) const {
         for (const Held& h : m_held) {
             if (h.enemy.slot == enemy.slot && h.enemy.identity == enemy.identity) return &h;
@@ -329,7 +366,8 @@ private:
     RecordDeath m_record_death = nullptr;
     ItemOf m_item_of = nullptr;
     Scatter m_scatter = nullptr;
-    Pose m_pose = nullptr;
+    PoseJoints m_pose = nullptr;
+    Animate m_animate = nullptr;
     std::vector<Held> m_held;
 };
 

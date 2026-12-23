@@ -1,7 +1,7 @@
 # Rift Inducer Stage 2 results
 
 `rac3-weapons` 0.16.0: the Rift Inducer fires. Its shot flies as RAC3's does and opens where RAC3's opens, shown as plain
-balls. **It hurts nothing yet and makes no sound.** Not run in RAC2 yet. Framework 0.61.0, unchanged.
+balls. **It hurts nothing yet and makes no sound.** glawks has seen it work in RAC2 (2026-12-23). Framework 0.61.0, unchanged.
 
 ## Where
 
@@ -57,7 +57,7 @@ From RAC3's `func_L01_003739C0` (gun), `func_L01_00374790` and `func_L01_003749E
 | All 13 host tests; new: `rifts` (flight, wall, life, distance, six at most, level's edge, new level) and the trigger (one a press, wait, early press, V5's muzzle, ledge, no ammo), both at 50 and 60 ticks | pass |
 | 0.15.3 (f7ddde7) and 0.16.0 in the stand-in host, Rift Inducer off, 3 discs, 2 modes: the RY3NO makes exactly the same calls | pass |
 | Same host, Rift Inducer alone, NTSC-U and PAL: fires, opens, gives its props back | pass |
-| In RAC2 | **not run** |
+| In RAC2, by glawks: red shot, purple balls | works |
 
 ## To look at in RAC2
 

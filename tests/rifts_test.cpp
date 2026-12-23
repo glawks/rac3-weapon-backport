@@ -2,12 +2,14 @@
 // The Rift Inducer's shots and holes, at both games' tick rates.
 #include "check.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <vector>
 
 #include "weapons/rift_inducer/rifts.hpp"
 
+using rac3::Pose;
 using rac3::Vec;
 using namespace rac3::rift_inducer;
 
@@ -27,13 +29,41 @@ struct FakeWorld final : rac3::World {
     bool find(rac3::Target, Vec&, Vec&) override { return false; }
 };
 
+// One victim at most, `around` the hole if it is there.
+struct FakePrey final : Victims {
+    std::vector<Victim> all;
+    std::vector<Pose> start = {{{510, 500, 100}, {0, 0, 0}, 1.0f}};
+    std::vector<Pose> now;
+    bool able = true, there = true;
+    int taken = 0, swallowed = 0, puts = 0;
+    float reach = 0.0f, damage = 0.0f;
+    std::vector<Victim> near(Vec centre, float r, float d) override {
+        reach = r, damage = d;
+        return rac3::length(start[0].place - centre) <= r ? all : std::vector<Victim>{};
+    }
+    bool take(const Victim& v, float, std::vector<Pose>& parts) override {
+        if (!able) return false;
+        ++taken;
+        parts = start;
+        all.erase(std::remove_if(all.begin(), all.end(), [&](const Victim& a) { return a.target.slot == v.target.slot; }),
+                  all.end());
+        return true;
+    }
+    bool put(const Victim&, const std::vector<Pose>& parts) override {
+        now = parts;
+        ++puts;
+        return there;
+    }
+    void swallow(const Victim&) override { ++swallowed; }
+};
+
 constexpr Vec kHero = {500, 500, 100}, kUp = {0, 0, 1}, kSide = {0, 1, 0};
 
 struct Run {
     explicit Run(const Pace& pace, std::uint32_t seed = 1) : rifts(pace, seed) {}
     void launch(Vec from = kHero) { rifts.launch(from, {1, 0, 0}, kUp, kSide); }
     void tick(int count = 1) {
-        for (; count > 0; --count) rifts.tick(hero, world, [this](const Rift& r) { gone.push_back(r); });
+        for (; count > 0; --count) rifts.tick(hero, world, 50.0f, prey, [this](const Rift& r) { gone.push_back(r); });
     }
     int in(Rift::State state) {
         int n = 0;
@@ -42,6 +72,7 @@ struct Run {
     }
     Rifts rifts;
     FakeWorld world;
+    FakePrey prey;
     Vec hero = kHero;
     std::vector<Rift> gone;
 };
@@ -166,6 +197,93 @@ void check_edges(const Pace& pace) {
     CHECK(run.in(Rift::State::Open) == 6 && run.gone.empty());
 }
 
+// A hole at `at`, open.
+void open_at(Run& run, const Pace& pace) {
+    run.launch();
+    run.tick(pace.flight + 1);
+    CHECK(run.in(Rift::State::Open) == 1);
+}
+
+void check_swallow(const Pace& pace) {
+    float quickest = 1e9f, slowest = 0.0f;
+    for (std::uint32_t seed = 1; seed <= 200; ++seed) {
+        Run run(pace, seed * 7919);
+        open_at(run, pace);
+        const Vec hole = run.rifts.all()[0].position;
+        run.prey.start = {{hole + Vec{9, 0, 0}, {0, 0, 0}, 1.0f}, {hole + Vec{9, 0, 1}, {0, 0, 0}, 1.0f}};
+        run.prey.all = {{{4, 44}, false}, {{5, 55}, false}};
+        run.tick();
+        CHECK(run.prey.taken == 1 && run.prey.puts == 0 && run.prey.reach == 9.5f && run.prey.damage == 50.0f);
+        int ticks = 0;
+        float before = 9.0f, fastest = 0.0f;
+        while (run.prey.swallowed == 0 && ticks < 2000) {
+            run.tick(), ++ticks;
+            const float away = rac3::length(run.prey.now[0].place - hole);
+            CHECK(away <= before);  // never out again
+            fastest = std::fmax(fastest, (before - away) * pace.rate);
+            before = away;
+            if (ticks == 10) {
+                CHECK(near(run.prey.now[0].angles.x, 1.0f, 1e-3f) && near(run.prey.now[0].angles.y, -2.0f, 1e-3f));
+                CHECK(near(run.prey.now[0].angles.z, 3.0f, 1e-3f));
+                CHECK(near(run.prey.now[0].scale, std::pow(0.99f, 10.0f), 1e-3f));
+                CHECK(near(run.prey.now[1].scale, std::pow(pace.part_left, 10.0f), 1e-3f));
+            }
+        }
+        CHECK(run.prey.swallowed == 1 && run.prey.taken == 1);  // one at a time
+        CHECK(near(run.prey.now[0].scale, std::pow(0.99f, static_cast<float>(std::min(ticks, 30))), 1e-3f));
+        CHECK(fastest < 17.4f);
+        const float seconds = static_cast<float>(ticks) / pace.rate;
+        quickest = std::fmin(quickest, seconds), slowest = std::fmax(slowest, seconds);
+        run.tick();
+        CHECK(run.prey.taken == 2);  // then the next
+    }
+    std::printf("%.0f a second: swallows from 9 away in %.2f to %.2f seconds\n", static_cast<double>(pace.rate),
+                static_cast<double>(quickest), static_cast<double>(slowest));
+    CHECK(quickest > 0.5f && slowest < 5.0f);
+}
+
+void check_victims(const Pace& pace) {
+    {   // Nothing in reach, or one that cannot be taken.
+        Run run(pace);
+        open_at(run, pace);
+        run.prey.start = {{run.rifts.all()[0].position + Vec{9.6f, 0, 0}, {}, 1.0f}};
+        run.prey.all = {{{4, 44}, false}};
+        run.tick(5);
+        CHECK(run.prey.taken == 0);
+        run.prey.start[0].place = run.rifts.all()[0].position;
+        run.prey.able = false;
+        run.tick(5);
+        CHECK(run.prey.taken == 0 && !run.rifts.all()[0].victim.target);
+    }
+    for (const bool crate : {false, true}) {  // gone while it is drawn in: an enemy is let go of, a broken crate is not
+        Run run(pace);
+        open_at(run, pace);
+        run.prey.start = {{run.rifts.all()[0].position + Vec{5, 0, 0}, {}, 1.0f}};
+        run.prey.all = {{{4, 44}, crate}};
+        run.prey.there = false;
+        run.tick(2);
+        CHECK(static_cast<bool>(run.rifts.all()[0].victim.target) == crate);
+        run.tick(static_cast<int>(pace.rate) * 4);
+        CHECK(run.prey.swallowed == (crate ? 1 : 0));
+    }
+    {   // It does not close on what it has: not after ten seconds, nor when the hero goes away.
+        Run run(pace);
+        open_at(run, pace);
+        run.tick(pace.open - 3);
+        CHECK(run.in(Rift::State::Open) == 1);
+        run.prey.start = {{run.rifts.all()[0].position + Vec{9, 0, 0}, {}, 1.0f}};
+        run.prey.all = {{{4, 44}, false}};
+        run.tick(10);
+        CHECK(run.in(Rift::State::Open) == 1 && run.rifts.all()[0].victim.target);
+        run.hero = kHero + Vec{0, 400, 0};
+        int ticks = 0;
+        while (run.prey.swallowed == 0 && ticks < 2000) run.tick(), ++ticks;
+        CHECK(run.prey.swallowed == 1 && !run.rifts.all().empty());
+        run.tick(pace.closing + 2);
+        CHECK(run.rifts.all().empty());
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -176,6 +294,8 @@ int main() {
         check_left_behind(pace);
         check_six(pace);
         check_edges(pace);
+        check_swallow(pace);
+        check_victims(pace);
     }
     return report();
 }

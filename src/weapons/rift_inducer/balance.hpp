@@ -15,6 +15,8 @@ namespace rac3::rift_inducer {
 constexpr std::size_t kLevels = 5;
 
 struct Balance {
+    // A hole takes enemies with no more health than this.
+    std::array<float, kLevels> damage;
     std::array<std::int32_t, kLevels> max_ammo;        // V1 to V5
     std::int32_t starting_ammo;
     std::array<std::uint32_t, kLevels - 1> xp_points;  // the total to reach V2 to V5

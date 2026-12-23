@@ -57,7 +57,9 @@ What levels V1 to V4 change is the damage number, which decides **which enemies 
 - **What it takes:** an enemy whose health is **at or below the level's damage** (`damage * size * 2`, and size is always 0.5). It takes one at
   a time, and an enemy goes to the nearest hole.
 - **What it leaves:** an enemy with more health is **not hurt or moved at all** at V1 to V4.
-- **Crates** (classes 500 to 540) are always taken, except the Inferno crate, 504. At the middle they get their size back and go to state 6.
+- **Crates** (classes 500 to 540) are always taken, except the Inferno crate, 504. Each gets a hit of 1 as it is taken, so
+  ordinary crates break at once and drop their loot. Only one that stays whole (steel, or an explosive one, then lit) is seen going in. At the
+  middle it gets its size back and goes to state 6: put away without loot, never to return.
 - **Never taken:** classes 0x1699 (Megabot), 0x16FA (Swamp Monster), 0x165C, 0x1612 and 0x16CB, and whatever is already held still.
 - **The pull:** the victim is held still (`+0x34` bit 2), drawn to the middle at up to 5 to 17 units a second (random for each hole),
   spun about all three axes and shrunk 1% a tick for 30 ticks. Up to four linked parts go along and shrink 4.8% a tick.
@@ -87,6 +89,6 @@ So V5 wears strong enemies down until they are weak enough to be swallowed. This
 - **RAC3's vendor says more than its code does.** Its texts have holes combine from V2 on and reach further at V4. In the code the hole's
   size is 0.5 at every level (`func_L01_003739C0`, NTSC-U `func_L01_00372990`), `rift_update` never changes it, and nothing there joins
   two holes. The backport follows the code.
-- What crate state 6 gives the player (bolts or nothing) was not followed through.
+- Answered in Stage 3: crate state 6 gives the player nothing. RAC2's `CrateUpdate` has the same states.
 - The names of classes 0x165C, 0x1612 and 0x16CB, and why 0x1BF5 is swallowed at once.
 - Where RAC3 reads the "swallowed" mark was not found. RAC2 does not need it.

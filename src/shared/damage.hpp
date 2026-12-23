@@ -22,6 +22,7 @@ struct Body {
     Vec centre;
     float radius;
     bool enemy = false;
+    bool breakable = false;
 };
 
 struct Hit {
