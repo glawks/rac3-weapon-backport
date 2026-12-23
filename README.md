@@ -8,6 +8,9 @@ Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on
 levelled up, saved and switched off, and it fires volleys of missiles that hit walls and
 enemies. They home in on what is ahead, and at V5 they gather for one strike at every enemy around. V2 to V4 burn away what they kill, and V5 turns it to dust. It has RAC3's effects, sounds, guns and icon.
 
+The second is the Rift Inducer, whose fifth level is the Rift Ripper. It can be held, levelled up, saved and switched
+off, but does not fire yet.
+
 - Needs Custom Weapon Framework 0.61.0, which is not released yet: build it from that repository's branch
   `claude/project-thread-hcpq3o`.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
@@ -22,4 +25,8 @@ enemies. They home in on what is ahead, and at V5 they gather for one strike at 
     python3 .sdk/openrac-mod-sdk-*/tools/package_mod.py build/package/rac3_weapons -o dist
 
 `-DORW_FRAMEWORK_DIR=<a checkout of custom-weapon-framework>` also tests against the framework's own registry. The
-plan and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.md).
+plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.md) and
+[`docs/rift_inducer/`](docs/rift_inducer/RIFT_INDUCER_IMPLEMENTATION_PLAN.md).
+
+`src/mod.cpp` finds the framework and runs the weapons. `src/shared/` is what they all use, and each weapon has its own
+folder in `src/weapons/`, whose `play.hpp` is its side of the running game.

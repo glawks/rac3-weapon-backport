@@ -35,8 +35,8 @@ using CollLineFn = int (*)(int, int, int, int, int);
 CollLineFn g_coll_line = nullptr;
 float g_ticks_per_second = 60.0f;
 
-enum Action : std::uint32_t { kCollision = 1, kTiming, kModels, kInfoCollision, kInfoTiming, kInfoModels };
-bool g_want_collision = false, g_want_timing = false, g_want_models = false;
+enum Action : std::uint32_t { kCollision = 1, kTiming, kModels, kLens, kInfoCollision, kInfoTiming, kInfoModels, kInfoLens };
+bool g_want_collision = false, g_want_timing = false, g_want_models = false, g_want_lens = false;
 std::uint32_t g_loads = 0;
 
 struct Vec {
@@ -345,6 +345,150 @@ void toggle_models(const Hero& h) {
     show(kInfoModels, std::to_string(shown) + " of " + std::to_string(std::size(kShownModels)) + " shown");
 }
 
+// ---- 4. A lens that bends the picture behind it ---------------------------------------------------
+
+// RAC3's black hole bends what is behind it. Each press shows the next way a mod may do that in RAC2, in
+// one place in front of the hero until the level or the way changes.
+enum class Lens { Off, Game, Mesh, Haze, Count };
+constexpr const char* kLensNames[] = {"off", "A: RAC2's own bent picture", "B: a mesh of our own", "C: OpenRAC's heat haze"};
+constexpr float kLensSize = 2.5f;
+
+// gfx_draw_billboard_quad_with_uv (func_002820D0), draw_world_quad (func_00280B90) and
+// gfx_world_to_screen_unit (func_0027C768) in rac2-decomp. Pointers are addresses in the game's memory.
+using BentPictureFn = void (*)(int position, int opacity, int uv, float size, float inset, float nearer);
+using WorldQuadFn = void (*)(int record, int matrix, int arg);
+using ToScreenFn = void (*)(int point, int x, int y);
+BentPictureFn g_bent_picture = nullptr;
+WorldQuadFn g_world_quad = nullptr;
+ToScreenFn g_to_screen = nullptr;
+
+Lens g_lens = Lens::Off;
+Vec g_lens_at;
+int g_lens_ticks = 0;
+
+Vec minus(Vec a, Vec b) { return add(a, b, -1.0f); }
+Vec crossed(Vec a, Vec b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+Vec unit(Vec a) {
+    const float n = std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    return n > 1e-6f ? Vec{a.x / n, a.y / n, a.z / n} : Vec{1, 0, 0};
+}
+
+// What draw_world_quad reads: two corners along one side, then the two across from them.
+struct QuadRecord {
+    float corner[4][4];
+    std::uint32_t colour[4];
+    float uv[4][2];
+    std::uint64_t clamp, tex0, tex1, alpha;
+};
+static_assert(sizeof(QuadRecord) == 0x90);
+
+struct ScreenPoint {
+    float x = 0, y = 0;
+};
+ScreenPoint on_screen(Vec p) {
+    const openrac::StackFrame room(*g_mod, 32);
+    const openrac::gaddr at = room.address();
+    const float v[4] = {p.x, p.y, p.z, 1.0f};
+    g_mod->memory().write(at, v);
+    g_to_screen(static_cast<int>(at), static_cast<int>(at + 16), static_cast<int>(at + 20));
+    return {g_mod->memory().read<float>(at + 16), g_mod->memory().read<float>(at + 20)};
+}
+
+// The eye, where shared/camera.hpp of the weapons mod reads it.
+Vec eye() {
+    const std::string disc = g_mod->api().version;
+    const openrac::gaddr at =
+        g_mod->relocate_level(0, disc == "pal" ? 0x001B8E00 : disc == "ntsc2" ? 0x001B8D40 : 0x001B8DC0);
+    return {g_mod->memory().read<float>(at), g_mod->memory().read<float>(at + 4), g_mod->memory().read<float>(at + 8)};
+}
+
+// A disc facing the eye. Each point shows the picture from nearer to its middle, less so towards the
+// rim, where it also fades out: no mask is needed.
+void draw_mesh() {
+    constexpr int kRings = 6, kSides = 20;
+    const Vec front = unit(minus(eye(), g_lens_at)), side = unit(crossed({0, 0, 1}, front)), up = crossed(front, side);
+    struct Point {
+        Vec at;
+        ScreenPoint uv;
+        std::uint32_t colour;
+    };
+    const ScreenPoint middle = on_screen(g_lens_at);
+    static std::array<std::array<Point, kSides + 1>, kRings + 1> points;
+    for (int r = 0; r <= kRings; ++r) {
+        const float out = static_cast<float>(r) / kRings;
+        const auto opacity = static_cast<std::uint32_t>(128.0f * std::min(1.0f, 2.0f * (1.0f - out)));
+        for (int s = 0; s <= kSides; ++s) {
+            const float a = 2.0f * kPi * static_cast<float>(s % kSides) / kSides;
+            Point& p = points[static_cast<std::size_t>(r)][static_cast<std::size_t>(s)];
+            p.at = add(add(g_lens_at, side, std::cos(a) * out * kLensSize), up, std::sin(a) * out * kLensSize);
+            const ScreenPoint own = on_screen(p.at);
+            const float kept = 0.3f + 0.7f * out;
+            p.uv = {std::clamp(middle.x + (own.x - middle.x) * kept, 0.0f, 1.0f),
+                    std::clamp(middle.y + (own.y - middle.y) * kept, 0.0f, 1.0f)};
+            p.colour = opacity << 24 | 0x808080;
+        }
+    }
+    const openrac::StackFrame room(*g_mod, sizeof(QuadRecord));
+    QuadRecord q{};
+    // GetEffectTextureDescriptor(-1)'s, but for the block, which OpenRAC does not look at.
+    q.tex0 = 0x620210000;
+    // gfx_init_quad_packet_state's, with the plain blend: by the quad's own opacity.
+    q.tex1 = 0xFF9000000260;
+    q.alpha = std::uint64_t{0x80} << 32 | 0x44;
+    for (std::size_t r = 0; r < kRings; ++r) {
+        for (std::size_t s = 0; s < kSides; ++s) {
+            const Point* const corners[] = {&points[r][s], &points[r][s + 1], &points[r + 1][s], &points[r + 1][s + 1]};
+            for (int i = 0; i < 4; ++i) {
+                const Point& p = *corners[i];
+                q.corner[i][0] = p.at.x, q.corner[i][1] = p.at.y, q.corner[i][2] = p.at.z, q.corner[i][3] = 1.0f;
+                q.colour[i] = p.colour;
+                q.uv[i][0] = p.uv.x, q.uv[i][1] = p.uv.y;
+            }
+            g_mod->memory().write(room.address(), q);
+            g_world_quad(static_cast<int>(room.address()), 0, 0);
+        }
+    }
+}
+
+void next_lens(const Hero& h) {
+    if (g_lens == Lens::Haze) g_mod->haze_set({});
+    g_lens = static_cast<Lens>((static_cast<int>(g_lens) + 1) % static_cast<int>(Lens::Count));
+    g_lens_ticks = 0;
+    g_lens_at = add(add(h.at, {std::cos(h.yaw), std::sin(h.yaw), 0}, 7.0f), {0, 0, 1}, 2.0f);
+    const char* const name = kLensNames[static_cast<int>(g_lens)];
+    const bool there = g_lens == Lens::Game ? g_bent_picture != nullptr
+                       : g_lens == Lens::Mesh ? g_world_quad != nullptr && g_to_screen != nullptr
+                                              : true;
+    report("lens: %s%s", name, there ? "" : ": this OpenRAC has no such function");
+    if (g_lens == Lens::Haze) {
+        const bool taken = g_mod->haze_set({{{g_lens_at.x, g_lens_at.y, g_lens_at.z}, kLensSize, 0.3f}});
+        report("lens: haze %s", taken ? "taken" : "refused");
+    }
+    if (there && g_to_screen != nullptr) {
+        const ScreenPoint p = on_screen(g_lens_at);
+        const Vec e = eye();
+        report("lens: at %.2f %.2f %.2f, on screen %.3f %.3f, eye %.2f %.2f %.2f", g_lens_at.x, g_lens_at.y, g_lens_at.z,
+               p.x, p.y, e.x, e.y, e.z);
+    }
+    show(kInfoLens, there ? name : "not available");
+    if (!there) g_lens = Lens::Off;
+}
+
+void draw_lens() {
+    if (g_lens != Lens::Game && g_lens != Lens::Mesh) return;
+    const Clock::time_point begin = Clock::now();
+    if (g_lens == Lens::Mesh) {
+        draw_mesh();
+    } else {
+        const openrac::StackFrame room(*g_mod, 16);
+        const float at[4] = {g_lens_at.x, g_lens_at.y, g_lens_at.z, 1.0f};
+        g_mod->memory().write(room.address(), at);
+        // Bent by 0.08 of the screen, as RAC2's own weapons have it.
+        g_bent_picture(static_cast<int>(room.address()), 0x80, 0, kLensSize, 0.08f, 0.0f);
+    }
+    if (++g_lens_ticks == 60) report("lens: drawn for 60 ticks, the last in %.0f us", micros(Clock::now() - begin));
+}
+
 // ---- The mod --------------------------------------------------------------------------------------
 
 void on_tick_boundary() {
@@ -352,6 +496,7 @@ void on_tick_boundary() {
         g_want_collision |= action == kCollision;
         g_want_timing |= action == kTiming;
         g_want_models |= action == kModels;
+        g_want_lens |= action == kLens;
     }
     write_rows();
 }
@@ -365,7 +510,10 @@ void on_frame() {
         g_loads = loads;
         g_timing = Timing{};
         g_model_props.clear();
+        g_lens = Lens::Off;
     }
+    if (g_want_lens) next_lens(h);
+    draw_lens();
     if (g_want_collision) check_collision(h);
     if (g_want_models) toggle_models(h);
     if (g_want_timing && !g_timing.running) {
@@ -376,7 +524,7 @@ void on_frame() {
     } else if (g_timing.running) {
         run_timing(h);
     }
-    g_want_collision = g_want_timing = g_want_models = false;
+    g_want_collision = g_want_timing = g_want_models = g_want_lens = false;
 }
 
 void load(openrac::Mod& mod) {
@@ -386,6 +534,13 @@ void load(openrac::Mod& mod) {
     g_ticks_per_second = disc == "pal" ? 50.0f : 60.0f;
     g_coll_line = mod.required_function<CollLineFn>(name);
 
+    const auto pick = [&](const char* ntsc, const char* pal, const char* ntsc2) {
+        return disc == "ntsc" ? ntsc : disc == "pal" ? pal : ntsc2;
+    };
+    g_bent_picture = mod.function<BentPictureFn>(pick("func_002820D0", "func_00282990", "func_00282A80"));
+    g_world_quad = mod.function<WorldQuadFn>(pick("func_00280B90", "func_00281450", "func_00281540"));
+    g_to_screen = mod.function<ToScreenFn>(pick("func_0027C768", "func_0027CC50", "func_0027CDC8"));
+
     const std::string data = mod.data_dir();
     if (!data.empty()) g_results = fs::u8path(data) / "results.txt";
 
@@ -393,21 +548,23 @@ void load(openrac::Mod& mod) {
         {"1. Check line collision", nullptr, kCollision, "Run (stand on flat, open ground)"},
         {"2. Time test missiles", nullptr, kTiming, "Run (stand on flat, open ground)"},
         {"3. Show or clear RY3NO models", nullptr, kModels, "Run (stand on flat, open ground)"},
+        {"4. Show the next lens (A, B, C, off)", nullptr, kLens, "Run (stand on flat, open ground)"},
         {"Line collision", nullptr, kInfoCollision, "Results"},
         {"Test missiles", nullptr, kInfoTiming, "Results"},
         {"RY3NO models", nullptr, kInfoModels, "Results"},
+        {"Lens", nullptr, kInfoLens, "Results"},
     };
     if (!mod.developer_menu("RAC3 probe", rows, static_cast<std::uint32_t>(std::size(rows))))
         throw openrac::Error("this OpenRAC has no mod tabs in its menu");
-    for (const Action row : {kInfoCollision, kInfoTiming, kInfoModels}) show(row, "not run");
+    for (const Action row : {kInfoCollision, kInfoTiming, kInfoModels, kInfoLens}) show(row, "not run");
     write_rows();
 
     mod.on_tick_boundary([](std::uint32_t) { on_tick_boundary(); });
     mod.on_frame([] { on_frame(); });
-    report("probe 0.1.0 loaded: disc %s, CollLine %s, OpenRAC interface 1.%u", disc.c_str(), name,
+    report("probe 0.2.0 loaded: disc %s, CollLine %s, OpenRAC interface 1.%u", disc.c_str(), name,
            static_cast<unsigned>(mod.api().api_minor));
 }
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons-probe", "0.1.0", load)
+OPENRAC_MOD_CPP("rac3-weapons-probe", "0.2.0", load)

@@ -1,6 +1,7 @@
 # Rift Inducer implementation plan
 
-**Status: waiting for the owner's review.** No code has been written. Based on [the analysis](RIFT_INDUCER_BACKPORT_ANALYSIS.md) and
+**Status: the owner approved Stages 0 and 1 on 2026-12-23.** Stage 1 is built ([results](RIFT_INDUCER_STAGE1_RESULTS.md)) and
+Stage 0 is partly done ([results](RIFT_INDUCER_STAGE0_RESULTS.md)). Later stages each wait for approval. Based on [the analysis](RIFT_INDUCER_BACKPORT_ANALYSIS.md) and
 [the assessment](RIFT_INDUCER_COMPATIBILITY_ASSESSMENT.md).
 
 ## Summary
