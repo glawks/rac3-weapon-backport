@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "shared/gltf.hpp"
+#include "shared/rumble.hpp"
 #include "weapons/ry3no/assets.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
@@ -194,6 +195,26 @@ void test_glow() {
     }
 }
 
+void test_rumble() {
+    Rumble rumble;
+    CHECK(rumble.tick().large == 0 && ry3no::rumble_ticks(false) == 10 && ry3no::rumble_ticks(true) == 8);
+    int on = 0;
+    for (int volley = 0; volley < 10; ++volley) {
+        rumble.start(ry3no::kRumble, 10);
+        for (int i = 0; i < 10; ++i) {
+            const Rumble::Motors m = rumble.tick();
+            CHECK(m.large == 210);
+            on += m.small;
+        }
+        const Rumble::Motors after = rumble.tick();
+        CHECK(after.large == 0 && !after.small);
+    }
+    CHECK(on == 82);  // 210 of 255
+    rumble.start(210, 10);
+    rumble.stop();
+    CHECK(rumble.tick().large == 0);
+}
+
 void test_motion() {
     const ry3no::Gun gun = ry3no::own_assets().guns[0];
     for (const bool pal : {false, true}) {
@@ -231,6 +252,7 @@ int main() {
     test_assets();
     test_keep();
     test_glow();
+    test_rumble();
     test_motion();
     return report();
 }

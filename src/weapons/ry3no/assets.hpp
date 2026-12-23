@@ -14,7 +14,7 @@
 
 namespace rac3::ry3no {
 
-enum class Noise { FirstLaunch, LaterLaunch, FirstBlast, Charge, Strike, Count };
+enum class Noise { FirstLaunch, LaterLaunch, FirstBlast, Charge, Strike, Empty, Count };
 
 struct Clip {
     std::vector<std::string> files;  // one is picked at random

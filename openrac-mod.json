@@ -2,7 +2,7 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "author": "glawks",
   "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the RY3NO, and it fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
   "license": "GPL-3.0-or-later",

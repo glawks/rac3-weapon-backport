@@ -61,3 +61,4 @@ burst("blast.wav", 21, 0.9, 6.0, 1.6)
 # A tone that climbs until the strike, 1.6 seconds in.
 write("charge.wav", 1.6, lambda t: 0.35 * math.sin(2 * math.pi * (120 * t + 170 * t * t)) * min(t, 1.0))
 burst("strike.wav", 31, 1.8, 2.5, 2.2)
+write("empty.wav", 0.08, lambda t: 0.5 * math.sin(2 * math.pi * 1900 * t) * math.exp(-t * 90.0))

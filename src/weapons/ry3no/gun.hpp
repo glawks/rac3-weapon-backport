@@ -19,6 +19,11 @@ struct Gun {
     std::string whole;     // both in one, with a steady glow
 };
 
+// What each volley does to the controller: both of the pattern's steps are 210 of 255 for 10 ticks on
+// NTSC-U (D_L01_002B3B90 there). PAL's is not known: 8 is as long, and how RAC3 turns its others.
+constexpr int kRumble = 210;
+constexpr int rumble_ticks(bool pal) { return pal ? 8 : 10; }
+
 class GunMotion {
 public:
     struct Pose {
@@ -57,6 +62,9 @@ public:
         }
         return drawn < gun.unfold ? Pose{0, drawn} : Pose{};
     }
+
+    // Still in its third movement.
+    bool recoiling() const { return m_since >= 0.0f; }
 
     // The light's red. Its green is 0.8 of that and its blue half.
     bool lit() const { return m_lit && m_since < 0.0f; }

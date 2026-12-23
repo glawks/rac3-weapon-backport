@@ -44,6 +44,10 @@ public:
     virtual void mark(const std::vector<Candidate>& targets) = 0;
     // A volley left at `level` (from 0), `muzzle` being in the gun's own axes: its sparks and its sound.
     virtual void fired(std::size_t level, Vec muzzle) = 0;
+    // True until the gun is back from its recoil.
+    virtual bool recoiling() = 0;
+    // The click of a gun with no ammo left.
+    virtual void click() = 0;
     // Where the RYNOCIRATOR's missiles gather: `ahead` of the hero's chest and `up` above it.
     virtual Vec rally(float ahead, float up) = 0;
     // The hero's firing pose: started at each shot, held each tick the button stays down.

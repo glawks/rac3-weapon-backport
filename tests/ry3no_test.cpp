@@ -52,6 +52,10 @@ struct FakeGame final : ry3no::Game {
     void start_firing_pose() override { ++poses; }
     void fired(std::size_t level, rac3::Vec) override { fired_at.push_back(level); }
     void hold_firing_pose() override { ++holds; }
+    bool recoils = false;
+    int clicks = 0;
+    bool recoiling() override { return recoils; }
+    void click() override { ++clicks; }
 } g_game;
 rac3::Missiles g_missiles;
 ry3no::Strikes g_strikes;
@@ -106,6 +110,39 @@ bool tick(int rate, std::uint32_t level, bool held, BalanceMode mode = BalanceMo
     CHECK(g_game.fired_at.empty() || g_game.fired_at[0] == level - 1);
     CHECK(g_game.holds - holds == (held && g_game.can_fire ? 1 : 0));
     return g_ammo != before;
+}
+
+// Empty, as ryno_update has it.
+void check_click(const orw_service_v1& framework) {
+    std::uint32_t weapon = 0;
+    CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, {}, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
+    const auto press = [](bool held, bool pressed) {
+        orw_trigger t{};
+        t.size = sizeof t, t.weapon = 7, t.level = 1, t.tick_seconds = 1.0f / 60.0f;
+        t.held = held, t.pressed = pressed, t.ammo = g_ammo;
+        const int before = g_game.clicks;
+        g_trigger(g_user, &t);
+        return g_game.clicks - before;
+    };
+    g_ammo = 1;
+    CHECK(press(true, true) == 0 && g_ammo == 0);
+    // The button still down: once, as soon as the recoil is over, though the wait is not.
+    g_game.recoils = true;
+    for (int i = 0; i < 16; ++i) CHECK(press(true, false) == 0);
+    g_game.recoils = false;
+    CHECK(press(true, false) == 1);
+    for (int i = 0; i < 100; ++i) CHECK(press(true, false) == 0);
+    CHECK(press(false, false) == 0 && press(true, true) == 1 && press(true, false) == 0);
+    // Not while he may not fire, nor in the first two thirds of a second of aiming.
+    g_game.can_fire = false;
+    CHECK(press(true, true) == 0);
+    g_game.can_fire = true, g_game.first_person = true;
+    CHECK(press(true, true) == 0);
+    g_game.first_person = false;
+    // Never with ammo, however fast he presses.
+    g_ammo = 5;
+    for (int i = 0; i < 50; ++i) CHECK(press(i % 2 == 0, i % 2 == 0) == 0);
+    g_ammo = 0;
 }
 
 void check_firing(const orw_service_v1& framework, BalanceMode mode) {
@@ -339,6 +376,7 @@ int main() {
     check_v5(framework);
     check_firing(framework, BalanceMode::Rac2);
     check_firing(framework, BalanceMode::Rac3);
+    check_click(framework);
     // No gun moby to fire from (it is being swapped): the round is spent, nothing flies.
     CHECK(ry3no::register_weapon(framework, BalanceMode::Rac3, {}, g_game, g_missiles, g_strikes, weapon) == ORW_OK);
     g_game.has_gun = false;

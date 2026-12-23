@@ -28,6 +28,7 @@
 #include "shared/missile_looks.hpp"
 #include "shared/missiles.hpp"
 #include "shared/ray_props.hpp"
+#include "shared/rumble.hpp"
 #include "shared/sounds.hpp"
 #include "shared/targeting.hpp"
 #include "weapons/ry3no/assets.hpp"
@@ -123,6 +124,14 @@ public:
         m_effects.muzzle(level, from, m_hero.aim(), m_hero.moves() * (1.0f / m_seconds));
         play(level == 0 ? Noise::FirstLaunch : Noise::LaterLaunch, from);
         if (level + 1 == rac3::ry3no::kLevels) play(Noise::Charge, m_hero.position());
+        m_rumble.start(rac3::ry3no::kRumble, rac3::ry3no::rumble_ticks(m_mod.version() == "pal"));
+    }
+
+    bool recoiling() override { return m_motion.recoiling(); }
+
+    void click() override {
+        rac3::Vec gun, along;
+        if (m_hero.muzzle({}, gun, along)) play(Noise::Empty, gun);
     }
 
     rac3::Vec rally(float ahead, float up) override { return m_hero.ahead(ahead, up); }
@@ -166,9 +175,12 @@ public:
             m_motion.put_away();
             m_light.forget();
             m_glow_prop.restart();
+            m_rumble.stop();
         }
         if (status.phase != OPENRAC_PLAY_PLAYING) {
             if (!gun_shown()) m_glow_prop.hide(m_mod);
+            m_rumble.stop();
+            tick_rumble();
             return;
         }
         if (status.loads != m_loads) {
@@ -185,6 +197,7 @@ public:
         if (!m_camera.view(m_view)) m_view = {m_hero.position(), {1.0f, 0.0f, 0.0f}, {}, {}};
         m_effects.tick(m_seconds);
         tick_gun();
+        tick_rumble();
         tick_strikes();
         tick_missiles();
         // After this tick's kills, so that theirs start at once.
@@ -265,6 +278,14 @@ private:
         } else {
             m_light.out();
         }
+    }
+
+    // The first controller's motors, by the player's own rumble setting.
+    void tick_rumble() {
+        const rac3::Rumble::Motors now = m_rumble.tick();
+        // OpenRAC keeps a command for a fifth of a second, so the last one is taken back.
+        if (now.large > 0 || m_rumbled) m_mod.set_motors(0, now.small ? 1 : 0, now.large);
+        m_rumbled = now.large > 0;
     }
 
     void play(Noise noise, rac3::Vec from) { m_sounds.play(m_mod, static_cast<std::size_t>(noise), from, m_view.eye); }
@@ -382,6 +403,8 @@ private:
     rac3::ry3no::GunMotion m_motion;
     rac3::ry3no::GunGlow m_glow;
     rac3::HeldProp m_glow_prop;
+    rac3::Rumble m_rumble;
+    bool m_rumbled = false;
     rac3::Vec m_muzzle;  // in the gun's own axes
     const orw_service_v1* m_framework = nullptr;
     std::uint32_t m_weapon = 0;  // the RY3NO
@@ -467,6 +490,8 @@ void load(openrac::Mod& mod) {
     if (hero == 0) throw openrac::Error("unknown Going Commando disc: " + std::string(mod.version()));
     g_play = std::make_unique<Play>(mod, hero);
     mod.on_frame([] { g_play->tick(); });
+    // Has OpenRAC's menu show the player's rumble settings for it.
+    if (!mod.set_motors(0, 0, 0)) mod.info("no rumble: this OpenRAC has no controller motors for mods here");
     if (!mod.on_overlay([](void*, const openrac_overlay* overlay) { g_play->draw_over(*overlay); })) {
         mod.error("the RYNOCIRATOR's white flash will be missing: this OpenRAC draws nothing over the level");
     }
@@ -477,4 +502,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.13.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.14.0", load)

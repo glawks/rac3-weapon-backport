@@ -16,7 +16,7 @@ namespace fs = std::filesystem;
 
 namespace {
 // In the mod's folder. The number goes up when what is made there changes.
-const std::string kMade = "rac3/ry3no-4/";
+const std::string kMade = "rac3/ry3no-5/";
 // Class 6257's scale, and class 7649's, which V5 has.
 constexpr float kGunScale = 0.0494892f, kLastGunScale = 0.0570947f, kSteadyGlow = GunGlow::kRest / 128.0f;
 constexpr int kIcon = 60012, kName = 192, kDescription = 2772;  // the weapon table's row 151
@@ -30,6 +30,7 @@ struct Recipe {
     int volume;               // of 1024
     int takes;                // how many versions: RAC3 picks volumes, delays and pitches at random
     float range;
+    int pitch = 0;            // in 128ths of a semitone
 };
 // func_L01_00381720 and ryno_missile_update play these. Volumes and ranges are from the classes' own
 // lists of sounds.
@@ -39,6 +40,7 @@ constexpr Recipe kRecipes[] = {
     {Noise::FirstBlast, "blast", 0, 6259, 0, 1433, 3, 75.0f},
     {Noise::Charge, "charge", 0, 500, 1, 1843, 1, 64.0f},
     {Noise::Strike, "strike", 0, 500, 2, 1024, 2, 75.0f},
+    {Noise::Empty, "empty", 6257, 6257, 2, 1228, 1, 35.0f, 381},
 };
 
 // Runs `make` unless it has been done before in this folder.
@@ -200,7 +202,7 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
                     r.gun != 0 ? static_cast<std::size_t>(r.number) : rac3.sound_of(r.moby_class, r.number);
                 for (int take = 0; take < r.takes; ++take) {
                     write_file(folder / fs::u8path(file(r, take)),
-                               bank.wav(sound, r.volume, 0, static_cast<std::uint32_t>(take) * 977 + 1));
+                               bank.wav(sound, r.volume, r.pitch, static_cast<std::uint32_t>(take) * 977 + 1));
                 }
             }
         });

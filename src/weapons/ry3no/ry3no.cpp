@@ -35,6 +35,7 @@ struct State {
     Strikes* strikes = nullptr;
     float wait = 0.0f;  // seconds until the next volley
     float aim_wait = kAimDelay;  // seconds in first person until he may fire
+    bool fired = false;  // since it last clicked
 };
 State g_state;
 
@@ -71,6 +72,7 @@ void on_trigger(void* user, const orw_trigger* t) {
     const bool ready = !s.game->aiming() || s.aim_wait <= t->tick_seconds * 0.5f;
     if (ready && s.wait <= t->tick_seconds * 0.5f && s.framework->shoot(t->weapon) == ORW_OK) {
         s.wait = s.balance->seconds_between_shots[level];
+        s.fired = true;
         s.game->start_firing_pose();
         s.game->fired(level, kMuzzle);
         Vec from, direction;
@@ -90,6 +92,11 @@ void on_trigger(void* user, const orw_trigger* t) {
                 s.missiles->launch(volley.kind, w, from, course, c.target).level = level;
             }
         }
+    } else if (ready && t->ammo <= 0 && !s.game->recoiling() && (t->pressed || s.fired)) {
+        // Empty, it clicks at each press, and once when the button is still down after the last volley.
+        // There is no wait: ryno_update's is only for a gun with ammo.
+        s.game->click();
+        s.fired = false;
     }
     s.game->hold_firing_pose();
 }
