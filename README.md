@@ -8,15 +8,15 @@ Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on
 levelled up, saved and switched off, and it fires volleys of missiles that hit walls and
 enemies. They home in on what is ahead, and at V5 they gather for one strike at every enemy around. V2 to V4 burn away what they kill, and V5 turns it to dust. It has RAC3's effects, sounds, guns and icon.
 
-The second is the Rift Inducer, whose fifth level is the Rift Ripper. It can be held, levelled up, saved and switched
+The second is the Rift Inducer, whose fifth level is the Rift Ripper. It can be bought, held, levelled up, saved and switched
 off. Its shot opens a black hole that swallows crates and enemies whose health is within its power, as in RAC3. At
-V5 it also strikes enemies nearby with purple bolts until they are weak enough. It has RAC3's effects, sounds and guns. No vendor sells it yet.
+V5 it also strikes enemies nearby with purple bolts until they are weak enough. It has RAC3's effects, sounds, guns and icon.
 
 - Needs Custom Weapon Framework 0.61.0, which is not released yet: build it from that repository's branch
   `claude/project-thread-hcpq3o`.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
 - No RAC3 file is included or needed. If Ratchet & Clank 3 is installed in OpenRAC too, the guns, the missiles, their
-  glow, the black holes' pictures, the sounds, the icon and the vendor's text are taken from it. Without it the Lancer is held and this mod's own
+  glow, the black holes' pictures, the sounds, the icons and the vendor's texts are taken from it. Without it the Lancer is held and this mod's own
   pictures and sounds are used.
 
 ## Building

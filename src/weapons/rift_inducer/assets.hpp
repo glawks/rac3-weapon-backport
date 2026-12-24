@@ -24,6 +24,9 @@ struct Clip {
 };
 
 struct Assets {
+    std::string description = "Opens black holes that swallow enemies weak enough for them.";
+    std::string icon;                      // on the wheel and the HUD
+    std::vector<std::string> menu_pictures;  // on the Weapons screen, for each level
     std::vector<EffectPicture> pictures;  // of each Art
     std::array<Clip, static_cast<std::size_t>(Noise::Count)> noises;
     std::vector<Gun> guns;  // for each level. The mod has none of its own: RAC2's Lancer is held then

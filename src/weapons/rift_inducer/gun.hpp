@@ -16,6 +16,7 @@ namespace rac3::rift_inducer {
 struct Gun {
     std::string model;     // a .glb in the mod's folder, "" for none
     std::string glow;      // what glows on it, a .glb with the same movements
+    std::string whole;     // both in one, with a steady glow: for the menus
     float scale = 1.0f;
     float unfold = 0.0f;   // seconds of its first movement, as he draws it
     float recoil = 0.0f;   // seconds of its third, at each shot. The second is its rest

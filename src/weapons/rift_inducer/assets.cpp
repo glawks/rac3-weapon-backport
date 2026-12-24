@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "shared/gltf.hpp"
+#include "shared/picture.hpp"
 #include "shared/rac3_data.hpp"
 #include "weapons/rift_inducer/pictures.hpp"
 
@@ -19,9 +20,11 @@ namespace fs = std::filesystem;
 
 namespace {
 // In the mod's folder. The number goes up when what is made there changes.
-const std::string kMade = "rac3/rift-inducer-1/";
+const std::string kMade = "rac3/rift-inducer-2/";
 constexpr float kGunScale = 0.0420954f, kLastGunScale = 0.0497331f;  // class 7271's, and 6250's, which V5 has
 constexpr int kGun = 7271, kLastGun = 6250, kShotClass = 6251;
+constexpr float kSteadyGlow = GunGlow::kRest / 128.0f;
+constexpr int kIcon = 60078, kName = 193, kDescription = 2770;  // the weapon table's row 95
 
 struct Recipe {
     Noise noise;
@@ -76,6 +79,8 @@ Assets own_assets() {
     Assets a;
     a.pictures = own_pictures();
     a.guns.resize(kLevels);
+    a.icon = "assets/rift_inducer_icon.png";
+    a.menu_pictures.assign(kLevels, "assets/rift_inducer_picture.png");
     for (const Recipe& r : kRecipes) a.noises[static_cast<std::size_t>(r.noise)] = {std::string("assets/") + r.own + ".wav", r.range};
     return a;
 }
@@ -120,6 +125,9 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
                 Model whole = pieces.front();
                 for (std::size_t at = from; at < to; ++at) {
                     if (at > from) whole.add(pieces[at - from]);
+                    Model steady = whole;
+                    steady.light(kSteadyGlow);
+                    write_file(folder / fs::u8path(file(at, "")), steady.glb());
                     // In the hand the glow is a model of its own, whose tint is its colour.
                     Model body = whole, glow = whole;
                     body.light(Model::kBrightest), glow.light(Model::kBrightest);
@@ -130,12 +138,54 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
             });
             for (std::size_t at = from; at < to; ++at) {
                 const Bytes model = read_file(folder / fs::u8path(file(at, "_body")));
-                a.guns[at] = {file(at, "_body"), file(at, "_glow"), scale, clip_seconds(model, 0), clip_seconds(model, 2)};
+                a.guns[at] = {file(at, "_body"), file(at, "_glow"), file(at, ""), scale, clip_seconds(model, 0), clip_seconds(model, 2)};
             }
         });
     };
     gun("Rift Inducer gun", 0, kLevels - 1, kGunScale, {kGun, 216336, 216337, 216338});
     gun("Rift Ripper gun", kLevels - 1, kLevels, kLastGunScale, {kLastGun});
+
+    const auto picture = [&](const char* name, std::size_t from, std::size_t to) {
+        part(name, [&] {
+            if (a.guns[from].whole.empty()) throw std::runtime_error("there is no gun of RAC3's to draw");
+            const auto file = [](std::size_t at) { return kMade + "picture_v" + std::to_string(at + 1) + ".png"; };
+            once(folder, name, [&] {
+                // From its left and a little above and ahead. The barrel is at -y and its top at +x.
+                const Vec right = unit({0.12f, 0.86f, 0.5f}), ahead = unit(cross(right, {1.0f, 0.0f, 0.0f}) + Vec{0.3f, 0.0f, 0.0f});
+                const Vec up = unit(cross(ahead, right));
+                for (std::size_t at = from; at < to; ++at) {
+                    const Picture p = draw_model(folder / fs::u8path(a.guns[at].whole), {right, up}, 768, 512);
+                    write_file(folder / fs::u8path(file(at)), png(p.rgba, static_cast<int>(p.width), static_cast<int>(p.height)));
+                }
+            });
+            for (std::size_t at = from; at < to; ++at) a.menu_pictures[at] = file(at);
+        });
+    };
+    picture("Rift Inducer pictures", 0, kLevels - 1);
+    picture("Rift Ripper picture", kLevels - 1, kLevels);
+
+    part("Rift Inducer icon", [&] {
+        const std::string file = kMade + "icon.png";
+        once(folder, "icon", [&] { write_file(folder / fs::u8path(file), Rac3Level(level).icon(kIcon)); });
+        a.icon = file;
+    });
+
+    part("Rift Inducer description", [&] {
+        const fs::path file = folder / fs::u8path(kMade + "description.txt");
+        once(folder, "description", [&] {
+            const Rac3Level rac3(level);
+            if (rac3.text(kName) != "Rift Inducer") throw std::runtime_error("this disc has its texts in another order");
+            std::string text = rac3.text(kDescription);
+            while (!text.empty() && text.back() == ' ') text.pop_back();
+            // What the framework takes.
+            if (text.empty() || text.size() > 240 || std::any_of(text.begin(), text.end(), [](char c) { return c < ' ' || c > '~'; })) {
+                throw std::runtime_error("this disc's text has letters RAC2's vendor cannot show");
+            }
+            write_file(file, Bytes(text.begin(), text.end()));
+        });
+        const Bytes text = read_file(file);
+        a.description.assign(text.begin(), text.end());
+    });
 
     part("Rift Inducer sounds", [&] {
         const auto file = [](const Recipe& r) { return kMade + r.name + ".wav"; };

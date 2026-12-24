@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws our own RY3NO icon and Weapons screen picture into assets/, for players without RAC3: three missiles."""
+"""Draws our own icons and Weapons screen pictures into assets/, for players without RAC3: three missiles for
+the RY3NO, a black hole for the Rift Inducer."""
 import math
 import struct
 import zlib
@@ -44,7 +45,23 @@ def colour(x, y, paint):
     return found
 
 
-def draw(name, width, height, paint):
+def hole(x, y, paint):
+    """A dark middle with a bright rim, and arms that wind into it."""
+    distance, angle = math.hypot(x, y), math.atan2(y, x)
+    if distance < 0.36:
+        return paint["middle"]
+    if distance < 0.46:
+        return paint["rim"]
+    if distance < 0.94:
+        # Three arms, thinner further out.
+        turn = (angle * 3 / (2 * math.pi) + 1.1 * math.log(distance / 0.46) * 3 / 2) % 1
+        width = 0.62 * (0.94 - distance) / 0.48 + 0.12
+        if turn < width:
+            return paint["arm"] if turn < width * 0.6 else paint["shade"]
+    return None
+
+
+def draw(name, width, height, paint, colour=colour):
     rows = b""
     for j in range(height):
         row = bytearray([0])
@@ -65,3 +82,6 @@ def draw(name, width, height, paint):
 
 draw("ry3no_icon.png", 32, 32, GREY)
 draw("ry3no_picture.png", 384, 256, PAINT)
+draw("rift_inducer_icon.png", 32, 32, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
+draw("rift_inducer_picture.png", 384, 256,
+     {"middle": (18, 8, 30), "rim": (236, 214, 255), "arm": (164, 84, 240), "shade": (92, 38, 160)}, hole)

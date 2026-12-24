@@ -61,7 +61,11 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     d.id = kId;
     d.name = "Rift Inducer";
     d.level_name[kLevels - 1] = "Rift Ripper";
-    d.description = "Opens a black hole that swallows enemies.";
+    d.description = assets.description.c_str();
+    if (!assets.icon.empty()) d.icon_picture = assets.icon.c_str();
+    for (std::size_t level = 0; level < assets.menu_pictures.size() && level < kLevels; ++level) {
+        d.level_menu_picture[level] = assets.menu_pictures[level].c_str();
+    }
     d.look = kLancer;
     d.flags = ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE;
     d.max_ammo = b.max_ammo.front();
@@ -70,6 +74,7 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     static_assert(kLevels <= ORW_MAX_LEVELS);
     std::transform(b.xp_points.begin(), b.xp_points.end(), d.level_xp,
                    [](std::uint32_t points) { return points * kXpUnitsPerPoint; });
+    d.xp_scale = b.xp_scale;
     std::copy(b.max_ammo.begin(), b.max_ammo.end(), d.level_max_ammo);
     d.pickup_ammo = b.crate_ammo;
     // Both games put a gun's own axes on the hand's, so it needs no turn and no offset.
@@ -78,7 +83,16 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
         d.level_model_source[level] = assets.guns[level].model.c_str();
         d.level_model_scale[level] = assets.guns[level].scale;
     }
-    // No price yet, so vendors do not sell it.
+    d.price = b.price;
+    d.ammo_price = b.ammo_price;
+    d.vendor_planet = b.vendor_planet;
+    // The vendor's preview, turned as the RY3NO's is: RAC3's guns share their axes.
+    if (!assets.guns.empty() && !assets.guns[0].whole.empty()) {
+        d.menu_model_source = assets.guns[0].whole.c_str();
+        d.menu_model_scale = assets.guns[0].scale;
+        d.menu_model_rotation[0] = -45.0f;
+        d.menu_model_rotation[1] = -90.0f;
+    }
     return d;
 }
 

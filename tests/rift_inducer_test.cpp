@@ -136,7 +136,14 @@ int main() {
         const std::uint32_t points[] = {800, 2400, 6400, 12400};
         for (int i = 0; i < 4; ++i) CHECK(d.level_xp[i] == points[i] * 32);
         CHECK(d.pickup_ammo == 1);
-        CHECK(d.price == 0 && d.ammo_price == 0);  // not sold yet
+        const bool rac3_mode = mode == BalanceMode::Rac3;
+        CHECK(d.price == (rac3_mode ? 180000 : 120000) && d.ammo_price == 100);
+        CHECK(d.vendor_planet == (rac3_mode ? 13 : 12) && d.xp_scale == 10.0f);
+        const float damage[2][5] = {{17, 22, 25, 28, 33}, {50, 65, 75, 85, 100}};
+        CHECK(std::equal(damage[rac3_mode], damage[rac3_mode] + 5, rift::balance(mode).damage.begin()));
+        CHECK(std::string(d.icon_picture) == "assets/rift_inducer_icon.png");
+        CHECK(std::string(d.level_menu_picture[4]) == "assets/rift_inducer_picture.png");
+        CHECK(d.menu_model_source == nullptr && std::string(d.description).size() < 240);
         CHECK(d.level_model_source[0] == nullptr);  // no gun of its own without RAC3
     }
 
@@ -144,12 +151,13 @@ int main() {
 
     // With RAC3's guns.
     rift::Assets assets = rift::own_assets();
-    for (std::size_t i = 0; i < assets.guns.size(); ++i) assets.guns[i].model = "v" + std::to_string(i + 1), assets.guns[i].scale = 0.5f;
+    for (std::size_t i = 0; i < assets.guns.size(); ++i) assets.guns[i].model = "v" + std::to_string(i + 1), assets.guns[i].whole = "w" + std::to_string(i + 1), assets.guns[i].scale = 0.5f;
     const orw_weapon_desc d = rift::describe(BalanceMode::Rac2, assets);
     CHECK(std::string(d.level_model_source[4]) == "v5" && d.level_model_scale[0] == 0.5f);
+    CHECK(std::string(d.menu_model_source) == "w1" && d.menu_model_scale == 0.5f);
 
     // Its movements: unfolding, rest, and the recoil from the tick of the shot on.
-    const rift::Gun gun = {"", "", 1.0f, 0.25f, 0.5f};
+    const rift::Gun gun = {"", "", "", 1.0f, 0.25f, 0.5f};
     rift::GunMotion motion;
     CHECK(motion.tick(gun, 0.1f, 0.1f).clip == 0 && motion.tick(gun, 0.1f, 0.3f).clip == 1);
     motion.fired();

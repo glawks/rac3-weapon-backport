@@ -225,7 +225,8 @@ int main() {
     int parts = 0;
     const rift_inducer::Assets plain = rift_inducer::own_assets();
     const rift_inducer::Assets bare = rift_inducer::rac3_assets(folder / "empty", folder / "mod", [&](const std::string&) { ++parts; });
-    CHECK(parts == 4 && bare.guns.size() == 5 && bare.guns[0].model.empty() && bare.guns[4].model.empty());
+    CHECK(parts == 8 && bare.icon == plain.icon && bare.menu_pictures == plain.menu_pictures && bare.description == plain.description);
+    CHECK(bare.guns.size() == 5 && bare.guns[0].model.empty() && bare.guns[4].model.empty());
     CHECK(bare.pictures.size() == rift_inducer::kArts && bare.pictures[0].pixels == plain.pictures[0].pixels);
     CHECK(bare.noises[4].file == "assets/rift_open.wav" && bare.noises[4].range == 40.0f);
     int lines = 0;
@@ -244,7 +245,7 @@ int main() {
         const rift_inducer::Assets a = rift_from();
         for (const rift_inducer::Gun& g : a.guns) {
             CHECK(fs::exists(folder / "guns" / g.model) && fs::exists(folder / "guns" / g.glow) && g.model != g.glow);
-            CHECK(g.unfold == 0.25f && g.recoil == 0.5f);
+            CHECK(g.unfold == 0.25f && g.recoil == 0.5f && fs::exists(folder / "guns" / g.whole));
         }
         CHECK(a.guns[3].model != a.guns[0].model && a.guns[0].scale == 0.0420954f && a.guns[4].scale == 0.0497331f);
         CHECK(fs::file_size(folder / "guns" / a.guns[3].model) > fs::file_size(folder / "guns" / a.guns[0].model));
@@ -267,6 +268,8 @@ int main() {
         CHECK(a.description != own.description && again.description == a.description);
         CHECK(read_png(read_file(folder / "mod" / a.icon)).width == 32);
         const rift_inducer::Assets rift = rift_inducer::rac3_assets(real, folder / "mod", say);
+        CHECK(rift.icon != a.icon && read_png(read_file(folder / "mod" / rift.icon)).width == 32 && rift.menu_pictures[3] != rift.menu_pictures[0]);
+        std::printf("%s\n", rift.description.c_str());
         for (const EffectPicture& p : rift.pictures) {
             std::printf("picture %d by %d\n", p.width, p.height);
             CHECK(p.valid());

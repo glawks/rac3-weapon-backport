@@ -158,4 +158,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.19.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.20.0", load)

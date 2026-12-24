@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <list>
+#include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -92,6 +94,7 @@ public:
                 const Target crate = {b.slot, m_session.world.identity(at)};
                 if (m_crates.may_take(crate)) all.push_back({crate, true});
             } else if (b.enemy) {
+                note(at, damage);
                 const Target enemy = m_session.enemies.doomed(b.slot, damage);
                 if (enemy) all.push_back({enemy, false});
             }
@@ -230,6 +233,21 @@ private:
         return std::clamp<std::size_t>(known ? info.level : 1, 1, kLevels);
     }
 
+    // Logs the health of each kind of enemy a hole comes near, to set RAC2 mode's damage by: once for
+    // each class and level of the game.
+    void note(std::uint32_t moby, float damage) {
+        const std::uint32_t record = m_session.world.target_record(moby);
+        if (record == 0) return;
+        const openrac::Memory memory = m_session.mod.memory();
+        const int kind = memory.read<std::int16_t>(moby + 0xAA), level = m_session.mod.play_status().level;
+        if (!m_noted.insert({level, kind}).second) return;
+        // Its record has its full health at +4 (moby_scale_by_difficulty, func_L00_002E3BA0).
+        m_session.mod.info("Rift Inducer balance: level " + std::to_string(level) + ", enemy class " + std::to_string(kind) + " has " +
+                           std::to_string(memory.read<std::int16_t>(record + 4)) + " health, " +
+                           std::to_string(static_cast<int>(memory.read<float>(record))) + " left; a hole takes up to " +
+                           std::to_string(static_cast<int>(damage)));
+    }
+
     // RAC3's hit of 1 on what is within 1 of the crate it takes. Only crates are hit here.
     void hit_crates(Vec place) {
         for (const Body& b : m_session.world.bodies()) {
@@ -336,6 +354,7 @@ private:
     }
 
     Session& m_session;
+    std::set<std::pair<int, int>> m_noted;  // level of the game, class
     std::uint32_t m_weapon = 0;  // the framework's handle
     const Balance* m_balance = nullptr;
     Rifts m_rifts;
