@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Finds the Custom Weapon Framework, registers each weapon that is switched on, and runs them.
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -28,9 +29,11 @@ constexpr const char* kModId = "rac3-weapons";
 class Mod {
 public:
     Mod(openrac::Mod& mod, std::uint32_t hero)
-        : m_session(mod, hero), m_draw_time(mod, [this] {
-              for (const auto& w : m_weapons) w->draw();
-          }) {}
+        : m_session(mod, hero), m_draw_time(
+              mod, [this] { return std::any_of(m_weapons.begin(), m_weapons.end(), [](const auto& w) { return w->drawing(); }); },
+              [this] {
+                  for (const auto& w : m_weapons) w->draw();
+              }) {}
 
     void add_weapons(const orw_service_v1& framework) {
         m_session.framework = &framework;
@@ -167,4 +170,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.20.3", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.21.0", load)

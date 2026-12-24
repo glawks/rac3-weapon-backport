@@ -202,6 +202,7 @@ public:
         m_bolt_art.tick(!m_bolts.all().empty());
     }
 
+    bool drawing() const override { return !m_looks.quads().empty() || !m_bolts.all().empty(); }
     void draw() override {
         m_quads.draw(m_looks.quads());
         m_bolt_art.draw(m_bolts.all());

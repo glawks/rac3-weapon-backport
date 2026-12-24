@@ -20,6 +20,8 @@ public:
     // In the middle of the game's own drawing, over the level and under the HUD: the one place to call the
     // game's draw functions from (draw_time.hpp). While a menu lies over the level it comes without tick().
     virtual void draw() {}
+    // Whether draw() has anything to do.
+    virtual bool drawing() const { return false; }
     // Over the level, each frame.
     virtual void draw_over(const openrac_overlay&) const {}
 };

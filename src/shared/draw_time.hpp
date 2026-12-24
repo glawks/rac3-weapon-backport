@@ -24,8 +24,11 @@ namespace rac3 {
 
 class DrawTime {
 public:
-    // Only while the mod loads, as it takes two hooks. `draw` is called once for each allow().
-    DrawTime(openrac::Mod& mod, std::function<void()> draw) : m_mod(mod), m_draw(std::move(draw)) {
+    // Only while the mod loads, as it takes two hooks. `draw` is called once for each allow(), while
+    // `wanted` says there is something to draw. Another mod's hook on Planet_Unlock may see the number too,
+    // so it is not sent for nothing.
+    DrawTime(openrac::Mod& mod, std::function<bool()> wanted, std::function<void()> draw)
+        : m_mod(mod), m_wanted(std::move(wanted)), m_draw(std::move(draw)) {
         m_register = find_function<Register>(mod, "func_0027CDC8", "func_0027D438", "0027D2B0");
         m_entry = mod.hook_entry<Carrier>();
         if (m_register == nullptr || m_entry == nullptr) {
@@ -44,7 +47,7 @@ public:
         // while a menu lies over the level.
         mod.hook<openrac::rac2::Hero_Update>([this](auto original) {
             original();
-            if (m_address != 0 && here(m_address)) m_register(m_address, kOurs);
+            if (m_address != 0 && m_wanted() && here(m_address)) m_register(m_address, kOurs);
         });
     }
 
@@ -72,6 +75,7 @@ private:
     bool here(openrac::gaddr at) const { return m_mod.function_at<Carrier::fn>(at) == m_entry; }
 
     const openrac::Mod& m_mod;
+    std::function<bool()> m_wanted;
     std::function<void()> m_draw;
     Register m_register = nullptr;
     Carrier::fn m_entry = nullptr;

@@ -30,7 +30,7 @@ The fault was in this mod, not in the framework.
 - `place_commands` with the new order drops nothing.
 - The RY3NO makes the same calls as before.
 
-**Not seen in RAC2 yet.** While Ratchet rides a vehicle or a ship, `Hero_Update` does not run, so holes still open are not seen then.
+While Ratchet rides a vehicle or a ship, `Hero_Update` does not run, so holes still open are not seen then.
 
 ## In RAC2
 
