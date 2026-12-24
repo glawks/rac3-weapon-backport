@@ -32,6 +32,22 @@ The fault was in this mod, not in the framework.
 
 **Not seen in RAC2 yet.** While Ratchet rides a vehicle or a ship, `Hero_Update` does not run, so holes still open are not seen then.
 
-## First enemy health
+## In RAC2
 
-The same log has one line for RAC2 mode: Todano (12), enemy class 4020, 8 health. V1's hole takes up to 17.
+glawks's log of 0.20.3 (2026-12-24, NTSC-U, seven levels, framework 0.62.0) has no run of dropped HUD commands in play any more. What is left
+are single pictures at level starts, scenes and respawns, where the world itself is among what is dropped.
+
+## Enemy health in RAC2, from the owner's logs
+
+| Level | Class: health |
+|---|---|
+| Maktar (2) | 2501: 4 |
+| Endako (3) | 4083: 1, 4093: 3 |
+| Dobbo (9) | 3472: 8, 3343: 12 |
+| Joba (11) | 3317: 10, 3318: 10 |
+| Todano (12) | 4020: 8 |
+| Boldan (13) | 4587: 8, 3747: 18, 3748: 30 |
+| Damosel (18) | 2921: 2, 3850: 32 |
+| Grelbin (19) | 4304: 32 |
+
+RAC2 mode's 17/22/25/28/33 takes 10 of these 14 at V1, 11 from V2 on and all of them at V5. The numbers stay.
