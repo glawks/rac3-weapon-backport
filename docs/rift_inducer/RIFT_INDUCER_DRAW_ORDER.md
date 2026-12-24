@@ -7,9 +7,9 @@ The fault was in this mod, not in the framework.
 
 - OpenRAC notes the place in the game's display list of each thing in a picture (`rac2_anchor`), and `place_commands`
   (`renderer/frame/frame_record.cpp`) puts them back in list order, looking forward only.
-- 0.17.0 to 0.20.2 drew from the mod's frame callback, which runs after the list is finished. The hole's pieces got the place at
+- 0.18.0 (V5's bolts) and 0.19.0 to 0.20.2 (the holes too) drew from the mod's frame callback, which runs after the list is finished. The hole's pieces got the place at
   the end of that list, and were kept together with the next picture's HUD. The HUD's places were then not found, and it was left out.
-- The log of that session says so 249 times counting details, for example `70 of 610 commands dropped`, with `EffectQuad` at the list's last tag.
+- The log of that session says so many times, for example `70 of 610 commands dropped`, with `EffectQuad` at the list's last tag.
   OpenRAC's own `place_commands`, given that order, drops the same 70 of 610.
 
 ## Now
