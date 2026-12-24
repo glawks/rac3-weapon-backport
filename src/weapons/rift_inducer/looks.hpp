@@ -37,12 +37,12 @@ public:
     Looks(const Pace& pace, Particles& particles, std::uint32_t seed = 3)
         : m_particles(particles), m_random(seed), m_second(pace.rate), m_slower(pace.rate > 55.0f ? 5.0f / 6.0f : 1.0f) {}
 
-    // All of Art. `half` is half the side of the game's sprite of size 1. Returns them as they are to
+    // All of Art. Returns them as they are to
     // be drawn with.
     const std::vector<EffectPicture>& use(std::vector<EffectPicture> pictures);
 
     // A new tick's picture. The rest goes between this and quads().
-    void begin(const Eye& eye, OnScreen on_screen, float half);
+    void begin(const Eye& eye, OnScreen on_screen);
     void draw(const std::vector<Rift>& rifts, World& world);
     void swallowed(Vec at);
     // At the muzzle, for the one tick a shot leaves in. `ahead` and `up` are the gun's own, and `aim` is his.
@@ -95,7 +95,6 @@ private:
     std::vector<float> m_ring_steps, m_disc_steps, m_lens_steps;  // where the masks change, 0 to 1
     Eye m_eye;
     OnScreen m_on_screen;
-    float m_half = 1.0f;
     Quads m_quads;
     std::vector<Hole> m_holes;
     // The flight's angles, which all shots share as in RAC3.

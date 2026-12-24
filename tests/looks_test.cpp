@@ -92,7 +92,7 @@ void check_shot(const Pace& pace) {
     r.velocity = {0, 1.15f, 0};
     r.position = {12, 0, 0}, r.before = r.position - r.velocity;
     r.timer = 10;
-    looks.begin(kEye, screen, 1.0f);
+    looks.begin(kEye, screen);
     looks.draw({r}, world);
     const Quads& q = looks.quads();
     CHECK(quads_of(q, Art::Spiral) == 3 && quads_of(q, Art::Swirl) == 1 && quads_of(q, Art::Glow) == 1);
@@ -105,7 +105,7 @@ void check_shot(const Pace& pace) {
     for (const Vec at : {Vec{-5, 0, 0}, Vec{100, 0, 0}}) {
         r.position = at;
         dust = Count{};
-        looks.begin(kEye, screen, 1.0f);
+        looks.begin(kEye, screen);
         looks.draw({r}, world);
         CHECK(looks.quads().empty() && dust.embers == 0);
     }
@@ -123,7 +123,7 @@ void check_hole(const Pace& pace) {
     r.position = {12, 0, 0};
     r.state = Rift::State::Open;
     const auto tick = [&] {
-        looks.begin(kEye, screen, 1.0f);
+        looks.begin(kEye, screen);
         looks.draw(rifts, world);
     };
     tick();

@@ -46,6 +46,15 @@ PAL names are 0x40 lower. "Bytes" are as stored.
 | 1D7C98 | 02000000 | 2 |
 | 1D7C9C | 02000000 | 2 |
 
+**The sprites' corner table is at 0x1D7C50**, not 0x1D7C90 (read later the same day, level 1). Sixteen floats:
+
+| Corner | At | x, y, z, filler | Bytes |
+|---|---|---|---|
+| 1 | 1D7C50 | 0, -1, 1, 1 | 00000000 000080bf 0000803f 0000803f |
+| 2 | 1D7C60 | 0, -1, -1, 1 | 00000000 000080bf 000080bf 0000803f |
+| 3 | 1D7C70 | 0, 1, 1, 1 | 00000000 0000803f 0000803f 0000803f |
+| 4 | 1D7C80 | 0, 1, -1, 1 | 00000000 0000803f 000080bf 0000803f |
+
 ## 3. Does the mod read the real files?
 
 The mod's own `rac3_assets` for the Rift Inducer, from 097cd52, was compiled and run on the laptop against the real
@@ -109,10 +118,10 @@ The RY3NO's guns (6257, 7649) have one mesh each, so this is new with this weapo
 - PAL's values.
 - `rac3_data_test`, and with it the RY3NO's files.
 - By eye: the icon's picture, the guns upright. By ear: the sounds.
-- The sprites' corner table. It is at NTSC-U 0x1D7C50, not at the 0x1D7C90 read above.
 
 ## 5. Done with it, in 0.20.1
 
 - V5's bolts have the numbers of section 1 ([Stage 4](RIFT_INDUCER_STAGE4_RESULTS.md)).
 - The chrome mesh is left out of the `_glow` file, so it is drawn once, with the gun. The menu pictures still show the gun without its shine.
 - The mod's own lens mask fades over its first eighth, as RAC3's does over its first rows.
+- Sprites and rings have the size of the table at 0x1D7C50 (0.20.2), where RAC2's own table was used before.

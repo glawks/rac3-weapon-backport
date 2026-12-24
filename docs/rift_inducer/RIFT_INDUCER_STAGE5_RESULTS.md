@@ -45,7 +45,7 @@ does not read there), and a list that names them. Then it puts every byte back.
    small pieces whose corners are as see-through as the mask is there.
 2. Strong parts of a ring are drawn twice at less than half: RAC2 would otherwise let them hide the rays behind them.
 3. RAC3's blend number 3, for one glow, is RAC2's own number 3 (plain light if that needs the frame's opacity).
-4. The sprites' base size is RAC2's own table. RAC3's (NTSC-U 0x1D7C50) is not read yet, and rings are **assumed** to have the same.
+4. None in the sprites' and rings' base size any more: it is RAC3's own (NTSC-U 0x1D7C50) since 0.20.2, RAC2's before.
 5. Smoke, sparks and streaks are RAC2's own particles of the same kinds, in RAC2's pictures.
 6. V5's glow at the gun uses effect picture 11. RAC3's picks entry 1 of a list that is not read.
 7. **Assumed:** the gun's three movements are unfolding, rest and recoil, as the RY3NO's are. The weapon's own code names none.

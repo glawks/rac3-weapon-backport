@@ -195,7 +195,7 @@ public:
         m_bolts.tick(m_rifts.all(), now == kLevels, damage, bolt_shape(m_session.pal()), *this);
         const View& view = m_session.view;
         m_looks.begin({view.eye, view.forward, view.up, m_session.hero.up()},
-                      [this](Vec at) { return m_quads.on_screen(at); }, m_quads.sprite_half());
+                      [this](Vec at) { return m_quads.on_screen(at); });
         // Without a camera nothing can face it.
         if (m_quads.ready() && length(view.up) > 0.5f) {
             m_looks.draw(m_rifts.all(), m_session.world);

@@ -32,10 +32,9 @@ public:
         m_draw = find_function<Draw>(mod, "func_00280B90", "func_00281540", "00281450");         // draw_world_quad
         m_set_up = find_function<SetUp>(mod, "func_00281DE8", "func_00282798", "002826A8");      // gfx_init_quad_packet_state
         m_to_screen = find_function<ToScreen>(mod, "func_0027C768", "func_0027CDC8", "0027CC50");  // gfx_world_to_screen_unit
-        const bool second = mod.version() == "ntsc2", pal = mod.version() == "pal";
+        const bool second = mod.version() == "ntsc2";
         m_uploads = second ? 0x001B157C : 0x001B15FC;
         m_records = second ? 0x001B92C0 : 0x001B9340;
-        m_corners = pal ? 0x001AA050 : 0x001A9FD0;  // g_billboard_quad_corners
         if (!ready()) mod.error("some effects will be missing: this OpenRAC has no draw_world_quad");
     }
 
@@ -68,15 +67,6 @@ public:
         const int from = static_cast<int>(room.address());
         m_to_screen(from, from + 16, from + 20);
         return {m_mod.memory().read<float>(room.address() + 16), m_mod.memory().read<float>(room.address() + 20)};
-    }
-
-    // Half the side of the games' own sprite of size 1.
-    float sprite_half() const {
-        float half = 0.0f;
-        for (std::uint32_t i = 0; i < 16; ++i) {
-            half = std::max(half, i % 4 == 3 ? 0.0f : std::fabs(m_mod.memory().read<float>(m_mod.relocate(m_corners) + i * 4)));
-        }
-        return half >= 0.1f && half <= 2.0f ? half : 1.0f;
     }
 
     // Queues them for the next picture, in their order.
@@ -206,7 +196,7 @@ private:
     Draw m_draw = nullptr;
     SetUp m_set_up = nullptr;
     ToScreen m_to_screen = nullptr;
-    openrac::gaddr m_uploads = 0, m_records = 0, m_corners = 0;
+    openrac::gaddr m_uploads = 0, m_records = 0;
     std::vector<Parked> m_parked;
     std::uint32_t m_end = kRoom;
     bool m_known = false;

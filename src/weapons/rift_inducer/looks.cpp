@@ -86,10 +86,9 @@ const std::vector<EffectPicture>& Looks::use(std::vector<EffectPicture> pictures
     return m_pictures;
 }
 
-void Looks::begin(const Eye& eye, OnScreen on_screen, float half) {
+void Looks::begin(const Eye& eye, OnScreen on_screen) {
     m_eye = eye;
     m_on_screen = std::move(on_screen);
-    m_half = half;
     m_quads.clear();
 }
 
@@ -118,9 +117,10 @@ void Looks::add(const Quad& q) {
 
 // ---- pieces ----
 
+// A sprite of size 1 reaches 1 to each side (NTSC-U 0x1D7C50).
 void Looks::sprite(Vec at, Art art, std::uint32_t colour, float size, float nearer, float angle, Quad::Blend blend) {
     const Facing f(at, m_eye.at, m_eye.up, angle);
-    const Vec middle = at + f.front * nearer, side = f.side * (size * m_half), up = f.up * (size * m_half);
+    const Vec middle = at + f.front * nearer, side = f.side * size, up = f.up * size;
     Quad q;
     q.picture = static_cast<int>(art), q.blend = blend;
     q.corners[0] = {middle - side + up, colour, {0.0f, 0.0f}};
@@ -180,7 +180,7 @@ void Looks::ring(Vec at, float size, float angle, float stretch) {
         std::array<Point, kSides + 1> all{};
         for (int i = 0; i <= kSides; ++i) {
             const float a = static_cast<float>(i % kSides) * 2.0f * kPi / kSides, y = r * std::cos(a), z = r * std::sin(a);
-            const Vec out = (f.side * y + f.up * z) * (size * m_half);
+            const Vec out = (f.side * y + f.up * z) * size;
             Point& p = all[static_cast<std::size_t>(i)];
             p = {middle + out, {}, picture(Art::Ring).opacity(0.5f + 0.5f * y, 0.5f + 0.5f * z)};
             const Vec shown = middle + out * stretch;
