@@ -30,7 +30,7 @@ From RAC3's `func_L01_003739C0` (gun), `func_L01_00374790` and `func_L01_003749E
 | Stays open | 501 ticks, 10 s | 601 ticks, 10 s |
 | Closes when the hero is | more than 30 units away | the same |
 | Closing takes | 18 ticks | 21 ticks |
-| Rings' radius | grows 0.03 a tick to 1.5, then shrinks 0.125 a tick | the same |
+| Rings' radius | grows 0.03 a tick to 1.5, then shrinks 0.125 a tick. **Corrected in Stage 5:** 0.03 for each of its 24 rays, 0.72 a tick | as first read |
 
 - A seventh hole pushes out one of the first four at random. RAC3 does not reset its clock then, so an old one is gone at
   once, without closing slowly. Kept as it is.

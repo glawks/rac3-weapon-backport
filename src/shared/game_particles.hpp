@@ -23,6 +23,7 @@ public:
         find(m_flame, "func_002C7970", "func_002C8890", "002C8718");        // part_spawn_fading_drift
         find(m_flare, "func_002C2210", "func_002C3130", "002C2F20");        // part_spawn_ground_effect
         find(m_streak, "func_L00_00333F90", "func_L00_003352C0", "L00_00336310");  // part_spawn_streak_effect
+        find(m_spark, "func_002BCB00", "func_002BDA20", "002BD790");        // part_spawn_spark
         find(m_dome, "func_00308408", "func_00309200", "003096D0");          // part_spawn_shockwave_ring
         // g_effect_definitions: for each kind of particle, where the list of its pictures is.
         m_pictures = pal() ? 0x001FE980 : mod.version() == "ntsc2" ? 0x001FE8C0 : 0x001FE940;
@@ -91,8 +92,16 @@ public:
         write<float>(p + 0x1C, 0.05f);
         write<float>(p + 0x2C, 0.5f);
         write<float>(p + 0x3C, 2.0f);
-        write<std::uint32_t>(p + 0x04, 0x307F7F7F);
-        write<std::uint32_t>(p + 0x0C, 0x307F7F7F);
+        write(p + 0x04, s.colour);
+        write(p + 0x0C, s.colour_end);
+    }
+
+    void add(const Spark& s) override {
+        if (m_spark == nullptr) return;
+        const Room room(*this, s.at, per_tick(s.velocity));
+        const int p = m_spark(s.size * kSize, room.at(0), room.at(1), static_cast<int>(s.colour), static_cast<int>(s.colour_end),
+                              ticks(s.ticks), 0, -1, -1, 0);
+        if (finish(p, s.picture, kAdd)) write<float>(p + 0x2C, pal() ? s.gravity * 1.44f : s.gravity);
     }
 
     void add(const Dome& d) override {
@@ -185,6 +194,8 @@ private:
     int (*m_flare)(float start_size, float end_size, float gravity, int at, int life, int color, int mode, int spin,
                    int velocity, int w) = nullptr;
     int (*m_streak)(int at, int velocity) = nullptr;
+    int (*m_spark)(float size, int at, int velocity, int color, int end_color, int life, int extra, int texture, int flags,
+                   int weight) = nullptr;
     int (*m_dome)(int parent, int at, int lift, int life, int r, int g, int b, int a, float scale) = nullptr;
 };
 

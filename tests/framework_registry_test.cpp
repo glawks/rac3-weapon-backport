@@ -16,6 +16,7 @@ using Save = std::vector<std::uint8_t>;
 namespace {
 
 const rac3::ry3no::Assets kAssets;  // the description points into it
+const rac3::rift_inducer::Assets kRiftAssets = rac3::rift_inducer::own_assets();
 
 orw::Handle add(orw::Registry& registry, const orw_weapon_desc& d) {
     orw::WeaponDef def;
@@ -40,7 +41,7 @@ orw::Handle add(orw::Registry& registry, const orw_weapon_desc& d) {
     return h;
 }
 orw::Handle add(orw::Registry& registry, BalanceMode mode) { return add(registry, rac3::ry3no::describe(mode, kAssets)); }
-orw::Handle add_rift(orw::Registry& registry, BalanceMode mode) { return add(registry, rac3::rift_inducer::describe(mode)); }
+orw::Handle add_rift(orw::Registry& registry, BalanceMode mode) { return add(registry, rac3::rift_inducer::describe(mode, kRiftAssets)); }
 
 // The Rift Inducer's levels, and beside the RY3NO: each has its own ammo, XP and level, in one save.
 void check_rift_inducer() {

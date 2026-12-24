@@ -54,7 +54,7 @@ struct FakePrey final : Victims {
         ++puts;
         return there;
     }
-    void swallow(const Victim&) override { ++swallowed; }
+    void swallow(const Victim&, Vec) override { ++swallowed; }
 };
 
 constexpr Vec kHero = {500, 500, 100}, kUp = {0, 0, 1}, kSide = {0, 1, 0};
@@ -124,16 +124,15 @@ void check_life(const Pace& pace) {
     Run run(pace);
     run.launch();
     run.tick(pace.flight + 1);
-    CHECK(run.in(Rift::State::Open) == 1 && run.rifts.all()[0].radius == 0.0f);
+    CHECK(run.in(Rift::State::Open) == 1);
     run.tick(60);
-    CHECK(near(run.rifts.all()[0].radius, 1.5f, 1e-3f));
     run.tick(static_cast<int>(10 * pace.rate) - 60);
     CHECK(run.in(Rift::State::Open) == 1);
     run.tick();
     CHECK(run.in(Rift::State::Closing) == 1);
     const int closing = static_cast<int>(std::ceil(0.35f * pace.rate));
     run.tick(closing - 1);
-    CHECK(run.in(Rift::State::Closing) == 1 && run.rifts.all()[0].radius == 0.0f && run.gone.empty());
+    CHECK(run.in(Rift::State::Closing) == 1 && run.gone.empty());
     run.tick();
     CHECK(run.rifts.all().empty() && run.gone.size() == 1);
 }
@@ -158,7 +157,7 @@ void check_six(const Pace& pace) {
         for (int i = 0; i < 6; ++i) run.launch(), run.tick(30);
         run.tick(40);
         CHECK(run.in(Rift::State::Open) == 6 && run.gone.empty());
-        for (int i = 0; i < 6; ++i) run.rifts.all()[static_cast<std::size_t>(i)].look = i;
+        const std::uint32_t first = run.rifts.all()[0].id;
         run.launch();
         run.tick(pace.flight);
         CHECK(run.in(Rift::State::Open) == 6 && run.gone.empty());
@@ -166,7 +165,7 @@ void check_six(const Pace& pace) {
         CHECK(run.in(Rift::State::Open) == 6);
         run.tick();
         CHECK(run.in(Rift::State::Open) == 6 && run.rifts.all().size() == 6 && run.gone.size() == 1);
-        if (run.gone.size() == 1) seen[run.gone[0].look] = true;
+        if (run.gone.size() == 1 && run.gone[0].id - first < kMostOpen) seen[run.gone[0].id - first] = run.gone[0].pushed_out;
         // Its place is free again only for the seventh: an eighth pushes out another.
         run.launch();
         run.tick(pace.flight + 2);

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <string>
 
+#include "shared/rumble.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
 
 using rac3::BalanceMode;
@@ -18,11 +19,13 @@ std::int32_t g_answer = ORW_OK;
 orw_trigger_fn g_trigger = nullptr;
 void* g_user = nullptr;
 int g_shots = 0;
+rift::Assets g_assets = rift::own_assets();
 
 struct FakeGame final : rift::Game {
     int hidden = 0;
     bool may = true, gun = true;
-    int posed = 0, held = 0;
+    int posed = 0, held = 0, fires = 0, clicks = 0;
+    bool last = false;
     rac3::Vec muzzle;
     void hide_stock_targeting() override { ++hidden; }
     bool may_fire() override { return may; }
@@ -31,6 +34,11 @@ struct FakeGame final : rift::Game {
         from = {500, 500, 100}, along = {1, 0, 0}, up = {0, 0, 1}, side = {0, 1, 0};
         return gun;
     }
+    void fired(rac3::Vec at, bool ripper) override {
+        CHECK(at.y == muzzle.y);
+        ++fires, last = ripper;
+    }
+    void click(bool ripper) override { ++clicks, last = ripper; }
     void start_firing_pose() override { ++posed; }
     void hold_firing_pose() override { ++held; }
 } g_game;
@@ -69,7 +77,7 @@ int shots_in(int ticks, float rate, std::uint32_t level, Pressed pressed) {
 void check_trigger(const orw_service_v1& framework, float rate) {
     rift::Rifts rifts(rate == 50.0f ? rift::kPal : rift::kNtsc);
     std::uint32_t weapon = 0;
-    CHECK(rift::register_weapon(framework, BalanceMode::Rac2, g_game, rifts, weapon) == ORW_OK);
+    CHECK(rift::register_weapon(framework, BalanceMode::Rac2, g_assets, g_game, rifts, weapon) == ORW_OK);
     const int second = static_cast<int>(rate), half = second / 2;
     const auto never = [](int) { return false; };
     const auto always = [](int) { return true; };
@@ -88,7 +96,8 @@ void check_trigger(const orw_service_v1& framework, float rate) {
     const int fast = shots_in(second * 2, rate, 4, mashed);
     CHECK(fast == 4 && g_game.muzzle.y == -0.7f);
     CHECK(shots_in(second, rate, 1, never) == 0);
-    CHECK(shots_in(1, rate, 5, always) == 1 && g_game.muzzle.y == -1.0f);  // V5's gun
+    CHECK(!g_game.last && g_game.clicks == 0);
+    CHECK(shots_in(1, rate, 5, always) == 1 && g_game.muzzle.y == -1.0f && g_game.last);  // V5's gun
     CHECK(shots_in(second, rate, 5, never) == 0);
 
     g_game.may = false;  // on a ledge
@@ -97,6 +106,10 @@ void check_trigger(const orw_service_v1& framework, float rate) {
     rifts.clear();
     g_ammo = 2;
     CHECK(shots_in(second * 4, rate, 1, mashed) == 2 && g_ammo == 0 && rifts.all().size() == 2);
+    // Empty, it clicks at each press and not while the button stays down.
+    g_game.clicks = 0;
+    CHECK(shots_in(second, rate, 1, always) == 0 && g_game.clicks == 1);
+    CHECK(shots_in(10, rate, 5, mashed) == 0 && g_game.clicks == 6 && g_game.last);
 }
 
 }  // namespace
@@ -110,7 +123,7 @@ int main() {
 
     for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
         std::uint32_t weapon = 0;
-        CHECK(rift::register_weapon(framework, mode, g_game, rifts, weapon) == ORW_OK && weapon == 9);
+        CHECK(rift::register_weapon(framework, mode, g_assets, g_game, rifts, weapon) == ORW_OK && weapon == 9);
         const orw_weapon_desc& d = g_seen;
         CHECK(d.size == sizeof d);
         CHECK(std::string(d.owner) == "rac3-weapons" && std::string(d.id) == "rac3-weapons/rift-inducer");
@@ -124,12 +137,58 @@ int main() {
         for (int i = 0; i < 4; ++i) CHECK(d.level_xp[i] == points[i] * 32);
         CHECK(d.pickup_ammo == 1);
         CHECK(d.price == 0 && d.ammo_price == 0);  // not sold yet
+        CHECK(d.level_model_source[0] == nullptr);  // no gun of its own without RAC3
     }
 
     for (const float rate : {50.0f, 60.0f}) check_trigger(framework, rate);
 
+    // With RAC3's guns.
+    rift::Assets assets = rift::own_assets();
+    for (std::size_t i = 0; i < assets.guns.size(); ++i) assets.guns[i].model = "v" + std::to_string(i + 1), assets.guns[i].scale = 0.5f;
+    const orw_weapon_desc d = rift::describe(BalanceMode::Rac2, assets);
+    CHECK(std::string(d.level_model_source[4]) == "v5" && d.level_model_scale[0] == 0.5f);
+
+    // Its movements: unfolding, rest, and the recoil from the tick of the shot on.
+    const rift::Gun gun = {"", "", 1.0f, 0.25f, 0.5f};
+    rift::GunMotion motion;
+    CHECK(motion.tick(gun, 0.1f, 0.1f).clip == 0 && motion.tick(gun, 0.1f, 0.3f).clip == 1);
+    motion.fired();
+    const auto kick = motion.tick(gun, 0.1f, 1.0f);
+    CHECK(kick.clip == 2 && kick.seconds == 0.0f && motion.tick(gun, 0.1f, 1.0f).seconds == 0.1f);
+    for (int i = 0; i < 4; ++i) motion.tick(gun, 0.1f, 1.0f);
+    CHECK(motion.tick(gun, 0.1f, 1.0f).clip == 1);
+    for (const bool pal : {false, true}) {
+        for (const std::size_t level : {0u, 4u}) {
+            rift::GunGlow glow(pal);
+            CHECK(glow.tick(5, level) == rift::GunGlow::kRest);
+            float low = 999.0f, high = 0.0f;
+            for (int i = 0; i < 400; ++i) {
+                const float now = glow.tick(100, level);
+                low = std::min(low, now), high = std::max(high, now);
+            }
+            CHECK(low > (level == 4 ? 78.9f : 46.9f) && low < (level == 4 ? 80.0f : 48.0f));
+            CHECK(high < (level == 4 ? 191.1f : 175.1f) && high > (level == 4 ? 190.0f : 174.0f));
+        }
+    }
+
+    // The small motor alone, which leaves room for no other of its kind.
+    rac3::Rumble shake;
+    shake.start_small(rift::rumble(false));
+    int on = 0, ticks = 0;
+    for (int i = 0; i < 20; ++i) {
+        const auto now = shake.tick();
+        CHECK(now.large == 0);
+        on += now.small;
+        if (now.small) ticks = i + 1;
+    }
+    CHECK(on == 5 && ticks <= 9);
+    shake.start(210, 3);
+    shake.start_small(rift::rumble(false));
+    for (int i = 0; i < 3; ++i) CHECK(shake.tick().large == 210);
+    CHECK(shake.tick().large == 0 && !shake.tick().small);
+
     g_answer = ORW_E_INVALID;
     std::uint32_t weapon = 0;
-    CHECK(rift::register_weapon(framework, BalanceMode::Rac2, g_game, rifts, weapon) == ORW_E_INVALID && weapon == 0);
+    CHECK(rift::register_weapon(framework, BalanceMode::Rac2, g_assets, g_game, rifts, weapon) == ORW_E_INVALID && weapon == 0);
     return report();
 }

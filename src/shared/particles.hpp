@@ -90,6 +90,17 @@ struct Glint {
 // A line of light from `tail` to `head` that flies on: func_L01_004660F8 (type 0x13).
 struct Streak {
     Vec tail, head, velocity;
+    std::uint32_t colour = 0x307F7F7F, colour_end = 0x307F7F7F;  // with the opacity on top
+};
+
+// A spark that flies off and falls while its colour changes: func_L01_00462190 (type 0x0F).
+struct Spark {
+    Vec at, velocity;
+    int ticks = 0;
+    std::uint32_t colour = 0, colour_end = 0;  // with the opacity on top
+    float size = 0.0f;
+    float gravity = 0.0f;      // units a tick a tick
+    Picture picture;
 };
 
 // A shell that grows around a blast: func_L01_002F9578 (moby class 0x70).
@@ -109,6 +120,7 @@ public:
     virtual void add(const Flame&) = 0;
     virtual void add(const Flare&) = 0;
     virtual void add(const Streak&) = 0;
+    virtual void add(const Spark&) {}
     virtual void add(const Dome&) = 0;
 };
 

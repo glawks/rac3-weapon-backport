@@ -1,20 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Rift Inducer in the running game. Its shots and black holes are plain balls so far.
+// The Rift Inducer in the running game: what its holes do there, the gun in hand, and how all of it looks
+// and sounds.
 #pragma once
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <list>
 #include <utility>
 #include <vector>
 
 #include "shared/damage.hpp"
-#include "shared/props.hpp"
+#include "shared/game_light.hpp"
+#include "shared/game_quads.hpp"
+#include "shared/held_prop.hpp"
 #include "shared/session.hpp"
+#include "shared/sounds.hpp"
 #include "shared/weapon.hpp"
+#include "weapons/rift_inducer/assets.hpp"
 #include "weapons/rift_inducer/bolt_art.hpp"
 #include "weapons/rift_inducer/bolts.hpp"
 #include "weapons/rift_inducer/crates.hpp"
+#include "weapons/rift_inducer/gun.hpp"
+#include "weapons/rift_inducer/looks.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
 #include "weapons/rift_inducer/rifts.hpp"
 
@@ -24,12 +32,19 @@ class Play final : public Game, public Victims, public Struck, public Weapon {
 public:
     explicit Play(Session& session)
         : m_session(session), m_rifts(session.pal() ? kPal : kNtsc), m_crates(session.mod, session.world),
-          m_bolts(session.pal() ? kPal : kNtsc), m_bolt_art(session.mod) {}
+          m_bolts(session.pal() ? kPal : kNtsc), m_bolt_art(session.mod), m_quads(session.mod),
+          m_looks(session.pal() ? kPal : kNtsc, session.particles), m_glow(session.pal()) {}
 
-    // Registers it with the framework. Returns ORW_OK or ORW_E_*.
-    std::int32_t add(BalanceMode mode) {
+    // Registers it with the framework, drawn and heard with `assets`. Returns ORW_OK or ORW_E_*.
+    std::int32_t add(BalanceMode mode, const Assets& assets) {
         m_balance = &balance(mode);
-        return register_weapon(*m_session.framework, mode, *this, m_rifts, m_weapon);
+        m_guns = assets.guns;
+        for (const Clip& c : assets.noises) m_sounds.add(m_session.mod, {c.file}, c.range);
+        if (!m_quads.use(m_looks.use(assets.pictures))) {
+            m_session.mod.info("Rift Inducer effects: RAC3's pictures are too large, so this mod's own are used");
+            m_quads.use(m_looks.use(own_pictures()));
+        }
+        return register_weapon(*m_session.framework, mode, assets, *this, m_rifts, m_weapon);
     }
 
     void hide_stock_targeting() override { m_session.hero.hold_lancer_targeting(); }
@@ -47,6 +62,21 @@ public:
         up = m_session.hero.up();
         side = m_session.hero.side();
         return true;
+    }
+
+    void fired(Vec muzzle, bool ripper) override {
+        Vec from, along;
+        if (!m_session.hero.muzzle(muzzle, from, along)) return;
+        m_muzzle = muzzle;
+        m_flash = true;
+        m_motion.fired();
+        play(ripper ? Noise::LastShot : Noise::Shot, from);
+        m_session.rumble.start_small(rumble(m_session.pal()));
+    }
+
+    void click(bool ripper) override {
+        Vec gun, along;
+        if (m_session.hero.muzzle({}, gun, along)) play(ripper ? Noise::LastEmpty : Noise::Empty, gun);
     }
 
     void start_firing_pose() override { m_session.start_firing_pose(); }
@@ -89,7 +119,9 @@ public:
         return v.crate ? m_crates.put(v.target, parts[0]) : m_session.enemies.put(v.target, parts);
     }
 
-    void swallow(const Victim& v) override {
+    void swallow(const Victim& v, Vec middle) override {
+        m_looks.swallowed(middle);
+        play(Noise::Swallow, middle);
         if (v.crate) {
             m_crates.swallow(v.target);
             return;
@@ -127,20 +159,48 @@ public:
         m_bolts.clear();
         m_crates.clear();
         m_swallowed.clear();
+        m_looks.clear();
+        hush();
+        for (Light& l : m_lights) l.light.forget();
+        m_lights.clear();
+        m_motion.put_away();
+        m_flash = false;
+        m_glow_prop.restart();
     }
     void enter_level() override {
-        m_balls.restart(m_session.mod);
         m_bolt_art.look();
+        m_quads.restart();
+    }
+
+    void idle() override {
+        if (!gun_shown()) m_glow_prop.hide(m_session.mod);
+        // The game's menu lies over a still picture of the level, and the quads last for one picture.
+        if (m_session.mod.play_status().phase == OPENRAC_PLAY_MENU) {
+            m_quads.draw(m_looks.quads());
+        } else {
+            hush();
+        }
     }
 
     void tick() override {
         settle();
         const std::size_t now = level();
         const float damage = m_balance->damage[now - 1];
-        m_rifts.tick(m_session.hero.position(), m_session.world, damage, *this,
-                     [this](const Rift& r) { m_balls.give_back(m_session.mod, r.look); });
+        m_rifts.tick(m_session.hero.position(), m_session.world, damage, *this, [this](const Rift& r) {
+            if (r.pushed_out) play(Noise::Close, r.position);
+        });
         m_bolts.tick(m_rifts.all(), now == kLevels, damage, m_bolt_art.shape(), *this);
-        for (Rift& r : m_rifts.all()) draw(r);
+        const View& view = m_session.view;
+        m_looks.begin({view.eye, view.forward, view.up, m_session.hero.up()},
+                      [this](Vec at) { return m_quads.on_screen(at); }, m_quads.sprite_half());
+        // Without a camera nothing can face it.
+        if (m_quads.ready() && length(view.up) > 0.5f) {
+            m_looks.draw(m_rifts.all(), m_session.world);
+            tick_gun();
+            m_quads.draw(m_looks.quads());
+        }
+        m_flash = false;
+        tick_places();
         m_bolt_art.draw(m_bolts.all());
     }
 
@@ -148,6 +208,16 @@ private:
     struct Swallowed {
         Target enemy;
         int ticks;
+    };
+    struct Light {
+        std::uint32_t id;
+        bool here;
+        GameLight light;
+    };
+    struct Hum {
+        std::uint32_t id;
+        bool here;
+        std::uint32_t voice;
     };
     static constexpr int kSettleTicks = 3;
     static constexpr std::uint32_t kCrateHit = 0x10000;  // RAC3's
@@ -181,24 +251,88 @@ private:
         m_swallowed = std::move(left);
     }
 
-    // The shot is small and solid, and the hole a see-through ball as wide as RAC3's rings.
-    void draw(Rift& r) {
+    void play(Noise noise, Vec from) { m_sounds.play(m_session.mod, static_cast<std::size_t>(noise), from, m_session.view.eye); }
+
+    // Whether the framework has the gun's model in his hand.
+    bool gun_shown() const {
+        float frame[16];
+        return m_session.framework->model_frame(m_weapon, frame) == ORW_OK;
+    }
+
+    // The gun's movements, its glow and the flash at its muzzle.
+    void tick_gun() {
         const openrac::Mod& mod = m_session.mod;
-        if (r.look < 0) r.look = m_balls.take(mod);
-        if (r.look < 0) return;
-        const float size = r.flying() ? 0.15f : r.radius;
-        if (size <= 0.0f) {
-            mod.prop_hide(r.look);
+        orw_weapon_info info{};
+        info.size = sizeof info;
+        Vec from, along;
+        const bool held = m_session.framework->info(m_weapon, &info) == ORW_OK && info.in_hand != 0 && info.level >= 1 &&
+                          info.level <= m_guns.size() && m_session.hero.muzzle(m_muzzle, from, along);
+        if (!held) {
+            m_motion.put_away();
+            m_glow_prop.hide(mod);
             return;
         }
-        const Vec at = r.position;
-        const float matrix[16] = {size, 0, 0, 0, 0, size, 0, 0, 0, 0, size, 0, at.x, at.y, at.z, 1};
-        const float shot[4] = {1.0f, 0.2f, 0.2f, 1.0f}, hole[4] = {0.5f, 0.2f, 1.0f, 0.5f};
-        if (mod.prop_pose(r.look, matrix, r.flying() ? shot : hole, r.flying() ? OPENRAC_PROP_OPAQUE : OPENRAC_PROP_ALPHA)) {
-            mod.prop_hide(r.look, false);
+        const std::size_t now = info.level - 1;
+        const Gun& gun = m_guns[now];
+        const std::int32_t drawn = m_session.hero.drawn();
+        const auto pose = m_motion.tick(gun, m_session.seconds, static_cast<float>(drawn) * m_session.seconds);
+        const float glow = m_glow.tick(drawn, now);
+        const bool shown = !gun.model.empty() && m_session.framework->model_animate(m_weapon, pose.clip, pose.seconds, 0) == ORW_OK;
+        if (shown) {
+            // Its model is as bright as OpenRAC goes, 255.
+            m_glow_prop.show(mod, gun.glow, gun.scale, glow / 255.0f, pose.clip, pose.seconds);
         } else {
-            r.look = -1;  // the port took it out
+            m_glow_prop.hide(mod);
         }
+        Vec middle, ahead, above;
+        m_session.hero.muzzle({}, middle, along);
+        m_session.hero.muzzle({0.0f, -1.0f, 0.0f}, ahead, along);
+        m_session.hero.muzzle({0.0f, 0.0f, 1.0f}, above, along);
+        ahead = ahead - middle, above = above - middle;
+        if (m_flash) m_looks.muzzle(from, unit(ahead), unit(above, {0.0f, 0.0f, 1.0f}), m_session.hero.aim());
+        if (shown && now + 1 == kLevels && m_glow.lit(drawn)) m_looks.gun_glow(middle + ahead * 0.5f, glow);
+    }
+
+    // A light for each shot that flies and a sound for each open hole. Theirs end with them.
+    void tick_places() {
+        const openrac::Mod& mod = m_session.mod;
+        for (Light& l : m_lights) l.here = false;
+        for (Hum& h : m_hums) h.here = false;
+        for (const Rift& r : m_rifts.all()) {
+            if (r.flying()) {
+                Light& l = kept(m_lights, r.id, [&] { return Light{r.id, true, GameLight(mod)}; });
+                l.light.shine(r.position, 5.0f, 0.45f, 0.2f, 1.0f);
+            } else if (r.state != Rift::State::Opening) {
+                Hum& h = kept(m_hums, r.id, [&] { return Hum{r.id, true, 0}; });
+                m_sounds.hold(mod, static_cast<std::size_t>(Noise::Open), r.position, m_session.view.eye, h.voice);
+            }
+        }
+        for (Light& l : m_lights) {
+            if (!l.here) l.light.out();
+        }
+        for (Hum& h : m_hums) {
+            if (!h.here) Sounds::stop(mod, h.voice);
+        }
+        const auto left = [](const auto& x) { return !x.here; };
+        m_lights.remove_if(left);
+        m_hums.remove_if(left);
+    }
+
+    void hush() {
+        for (Hum& h : m_hums) Sounds::stop(m_session.mod, h.voice);
+        m_hums.clear();
+    }
+
+    // The one of `all` for hole or shot `id`, made when it is not there yet.
+    template <class T, class Make>
+    static T& kept(std::list<T>& all, std::uint32_t id, Make make) {
+        for (T& t : all) {
+            if (t.id != id) continue;
+            t.here = true;
+            return t;
+        }
+        all.push_back(make());
+        return all.back();
     }
 
     Session& m_session;
@@ -209,7 +343,17 @@ private:
     std::vector<Swallowed> m_swallowed;
     Bolts m_bolts;
     BoltArt m_bolt_art;
-    Props m_balls{"assets/ball.glb"};
+    GameQuads m_quads;
+    Looks m_looks;
+    Sounds m_sounds;
+    std::list<Light> m_lights;  // one of a shot each
+    std::list<Hum> m_hums;      // one of a hole each
+    std::vector<Gun> m_guns;
+    GunMotion m_motion;
+    GunGlow m_glow;
+    HeldProp m_glow_prop;
+    Vec m_muzzle = {0.0f, -0.7f, 0.0f};  // in the gun's own axes
+    bool m_flash = false;                // a shot left in this tick
 };
 
 }  // namespace rac3::rift_inducer

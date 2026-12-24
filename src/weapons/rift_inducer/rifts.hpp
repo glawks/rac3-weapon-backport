@@ -54,7 +54,8 @@ public:
     virtual bool take(const Victim& victim, float damage, std::vector<Pose>& parts) = 0;
     // Its parts, moved. False once it is gone.
     virtual bool put(const Victim& victim, const std::vector<Pose>& parts) = 0;
-    virtual void swallow(const Victim& victim) = 0;
+    // It is gone, at a hole's `middle` or too far from it.
+    virtual void swallow(const Victim& victim, Vec middle) = 0;
 };
 
 struct Rift {
@@ -66,7 +67,8 @@ struct Rift {
     Vec sway_up, sway_side;
     float rotation = 0.0f;
     int timer = 0;       // ticks
-    float radius = 0.0f; // of the hole
+    Vec before;          // its position a tick ago, while it flies
+    bool pushed_out = false;  // closed to make room for another
     std::uint32_t id = 0;
 
     Victim victim;       // what it draws in, if anything
@@ -74,8 +76,6 @@ struct Rift {
     float pull = 0.0f;   // units a second, before the size counts
     float speed = 0.0f, part_speed = 0.0f;  // the victim's, units a tick
     int shrunk = 0;      // ticks, over all its victims
-
-    int look = -1;       // for whoever draws it
 
     bool flying() const { return state == State::Flying; }
 };

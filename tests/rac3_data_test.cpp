@@ -3,6 +3,7 @@
 // RAC3_DATA set to the player's own data folder it also reads the real ones.
 #include "check.hpp"
 
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -11,6 +12,8 @@
 
 #include "shared/picture.hpp"
 #include "shared/rac3_data.hpp"
+#include "weapons/rift_inducer/assets.hpp"
+#include "weapons/rift_inducer/pictures.hpp"
 #include "weapons/ry3no/assets.hpp"
 
 using namespace rac3;
@@ -105,6 +108,48 @@ Bytes small_bank() {
     }
     return b;
 }
+
+// A level with one effect picture, 8 by 16: section 1 lists it and section 9 holds it.
+Bytes small_level() {
+    constexpr std::size_t kIndex = 0x100, kCore = 0x200, kStart = 2048;
+    Bytes b;
+    put32(b, 0x10, 1);
+    put32(b, kStart + 1 * 8, kIndex), put32(b, kStart + 1 * 8 + 4, 0x90);
+    put32(b, kStart + 9 * 8, kCore), put32(b, kStart + 9 * 8 + 4, 16 + 1024 + 8 * 16);
+    const std::size_t index = kStart + kIndex, core = kStart + kCore;
+    put32(b, index + 0x58, 1), put32(b, index + 0x5C, 0x80), put32(b, index + 0x68, 16);
+    put32(b, index + 0x80, 0), put32(b, index + 0x84, 1024), put32(b, index + 0x88, 8), put32(b, index + 0x8C, 16);
+    b.resize(core + 16 + 1024 + 8 * 16);
+    for (std::size_t i = 0; i < 1024; ++i) b[core + 16 + i] = static_cast<std::uint8_t>(i / 8);
+    for (std::size_t i = 0; i < 128; ++i) b[core + 16 + 1024 + i] = static_cast<std::uint8_t>(i);
+    return b;
+}
+
+// A gun as OpenRAC exports one: two triangles, the second glowing, and three movements of 0.25, 0 and 0.5 seconds.
+Bytes small_gun() {
+    std::string json = R"({"bufferViews":[{"buffer":0,"byteLength":24},{"buffer":0,"byteOffset":24,"byteLength":24}],)"
+                       R"("accessors":[{"bufferView":0,"componentType":5126,"count":6,"type":"SCALAR"},{"bufferView":1,"componentType":5125,"count":6,"type":"SCALAR"},)"
+                       R"({"componentType":5126,"count":2,"type":"SCALAR","max":[0.25]},{"componentType":5126,"count":1,"type":"SCALAR","max":[0]},)"
+                       R"({"componentType":5126,"count":2,"type":"SCALAR","max":[0.5]}],)"
+                       R"("images":[{"uri":"../textures/a.png"}],"samplers":[{"wrapS":10497}],"textures":[{"source":0,"sampler":0}],)"
+                       R"("materials":[{"name":"skin","pbrMetallicRoughness":{"baseColorTexture":{"index":0}}}],"nodes":[{"name":"joint_000"}],"skins":[{"joints":[0]}],)"
+                       R"("animations":[{"samplers":[{"input":2,"output":0}]},{"samplers":[{"input":3,"output":0}]},{"samplers":[{"input":3,"output":0},{"input":4,"output":0}]}],)"
+                       R"("meshes":[{"primitives":[{"attributes":{"_LIGHT_SLOT":0},"indices":1,"material":0}]}],"buffers":[{"byteLength":48}]})";
+    json.resize((json.size() + 3) / 4 * 4, ' ');
+    Bytes b;
+    put32(b, 0, 0x46546C67), put32(b, 4, 2), put32(b, 8, static_cast<std::uint32_t>(28 + json.size() + 48));
+    put32(b, 12, static_cast<std::uint32_t>(json.size())), put32(b, 16, 0x4E4F534A);
+    b.insert(b.end(), json.begin(), json.end());
+    put32(b, b.size(), 48), put32(b, b.size(), 0x004E4942);
+    for (int i = 0; i < 6; ++i) {
+        const float slot = i >= 3 ? -2.0f : -1.0f;
+        std::uint32_t bits = 0;
+        std::memcpy(&bits, &slot, 4);
+        put32(b, b.size(), bits);
+    }
+    for (std::uint32_t i = 0; i < 6; ++i) put32(b, b.size(), i);
+    return b;
+}
 }  // namespace
 
 int main() {
@@ -161,12 +206,50 @@ int main() {
     // A picture above the folder is refused.
     CHECK(throws([&] { copy_model(folder / "data/port", "mobys/m.glb", folder / "out"); }));
 
+    // One that goes on: its end over its start, a quarter of it here.
+    const Bytes loop = bank.loop(0, 1024, 0, 1);
+    CHECK(loop.size() == 44 + 5000 * 4 - 1250 * 4);
+
+    const fs::path level = folder / "level.bin";
+    write_file(level, small_level());
+    const EffectPicture effect = Rac3Level(level).effect(0);
+    CHECK(effect.valid() && effect.width == 8 && effect.height == 16 && effect.pixels[9] == 9);
+    CHECK(effect.palette[8 * 4] == 4);
+    const Picture shown = read_png(Rac3Level(level).effect_picture(0));
+    // Point 8 has colour 8, which the console keeps in place 16.
+    CHECK(shown.height == 16 && shown.rgba[8 * 4] == 8 && shown.rgba[8 * 4 + 3] == 16);
+    CHECK(std::fabs(effect.opacity(0.5f / 8, 1.5f / 16) - 8.0f / 128) < 1e-4f);
+    CHECK(throws([&] { Rac3Level(level).effect(1); }));
+
     // Without any of RAC3's files everything is the mod's own.
+    int parts = 0;
+    const rift_inducer::Assets plain = rift_inducer::own_assets();
+    const rift_inducer::Assets bare = rift_inducer::rac3_assets(folder / "empty", folder / "mod", [&](const std::string&) { ++parts; });
+    CHECK(parts == 4 && bare.guns.size() == 5 && bare.guns[0].model.empty() && bare.guns[4].model.empty());
+    CHECK(bare.pictures.size() == rift_inducer::kArts && bare.pictures[0].pixels == plain.pictures[0].pixels);
+    CHECK(bare.noises[4].file == "assets/rift_open.wav" && bare.noises[4].range == 40.0f);
     int lines = 0;
     const ry3no::Assets own = ry3no::own_assets();
     const ry3no::Assets none = ry3no::rac3_assets(folder / "empty", folder / "mod", [&](const std::string&) { ++lines; });
     CHECK(lines == 10 && none.icon == own.icon && none.pictures == own.pictures && none.description == own.description && none.guns[4].model.empty() && none.ray == own.ray && none.missiles.size() == 5);
     CHECK(none.missiles[0].body == own.missiles[0].body && none.noises[0].files == own.noises[0].files);
+
+    // Its guns from made-up files, V5's first.
+    const auto give = [&](int c) { write_file(folder / "data/port/ntsc/level_01/mobys" / ("moby_" + std::to_string(c) + ".glb"), small_gun()); };
+    const auto rift_from = [&] { return rift_inducer::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {}); };
+    give(6250);
+    CHECK(rift_from().guns[0].model.empty() && !rift_from().guns[4].model.empty());
+    for (const int c : {7271, 216336, 216337, 216338}) give(c);
+    for (int again = 0; again < 2; ++again) {
+        const rift_inducer::Assets a = rift_from();
+        for (const rift_inducer::Gun& g : a.guns) {
+            CHECK(fs::exists(folder / "guns" / g.model) && fs::exists(folder / "guns" / g.glow) && g.model != g.glow);
+            CHECK(g.unfold == 0.25f && g.recoil == 0.5f);
+        }
+        CHECK(a.guns[3].model != a.guns[0].model && a.guns[0].scale == 0.0420954f && a.guns[4].scale == 0.0497331f);
+        CHECK(fs::file_size(folder / "guns" / a.guns[3].model) > fs::file_size(folder / "guns" / a.guns[0].model));
+        write_file(folder / "data/port/ntsc/level_01/mobys/moby_6250.glb", {});  // made once
+    }
 
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
@@ -183,6 +266,15 @@ int main() {
         for (const std::string& f : {a.icon, a.pictures[0], a.pictures[3], a.pictures[4], a.ray, a.missiles[1].glow, a.missiles[1].ribbon, a.missiles[1].body}) CHECK(fs::exists(folder / "mod" / f));
         CHECK(a.description != own.description && again.description == a.description);
         CHECK(read_png(read_file(folder / "mod" / a.icon)).width == 32);
+        const rift_inducer::Assets rift = rift_inducer::rac3_assets(real, folder / "mod", say);
+        for (const EffectPicture& p : rift.pictures) {
+            std::printf("picture %d by %d\n", p.width, p.height);
+            CHECK(p.valid());
+        }
+        for (const rift_inducer::Clip& c : rift.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        for (const rift_inducer::Gun& g : rift.guns) {
+            std::printf("%s: %.3f and %.3f seconds\n", g.model.c_str(), static_cast<double>(g.unfold), static_cast<double>(g.recoil));
+        }
     }
     fs::remove_all(folder);
     return report();

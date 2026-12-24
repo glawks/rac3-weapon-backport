@@ -4,6 +4,9 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
+#include <utility>
+#include <vector>
 
 namespace rac3 {
 
@@ -19,20 +22,35 @@ public:
         m_strength = strength;
         m_left = std::max(m_left, ticks);
     }
-    void stop() { m_left = 0; }
+    // The small motor alone, with the strength of each tick. Not while either is running, as RAC3 has no
+    // room for a pattern of eight steps then.
+    void start_small(std::vector<int> strengths) {
+        if (m_left == 0 && m_at >= m_small.size()) m_small = std::move(strengths), m_at = 0;
+    }
+    void stop() {
+        m_left = 0;
+        m_small.clear();
+        m_at = 0;
+    }
 
-    // One game tick. RAC3 turns the small motor on in as many ticks of 255 as its strength says.
+    // One game tick. RAC3 turns the small motor on in as many ticks of 255 as its strength says, and
+    // takes the middle of two patterns.
     Motors tick() {
-        if (m_left == 0) return {};
-        --m_left;
-        m_owed += m_strength;
+        const bool both = m_left > 0, small = m_at < m_small.size();
+        if (!both && !small) return {};
+        int strength = both ? m_strength : 0;
+        if (both) --m_left;
+        if (small) strength = (strength + m_small[m_at++]) / (both ? 2 : 1);
+        m_owed += strength;
         const bool on = m_owed >= 256;
         if (on) m_owed -= 255;
-        return {on, m_strength};
+        return {on, both ? m_strength : 0};
     }
 
 private:
     int m_strength = 0, m_left = 0, m_owed = 0;
+    std::vector<int> m_small;
+    std::size_t m_at = 0;
 };
 
 }  // namespace rac3

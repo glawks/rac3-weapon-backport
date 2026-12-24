@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "shared/effect_picture.hpp"
+
 namespace rac3 {
 
 using Bytes = std::vector<std::uint8_t>;
@@ -31,8 +33,14 @@ public:
     // How the game asks for the sound: 1024 is full volume, and pitch is in 128ths of a semitone.
     // Where the sound picks at random, `seed` picks.
     Bytes wav(std::size_t sound, int volume, int pitch, std::uint32_t seed) const;
+    // The same for one that goes on until it is stopped: some seconds from its middle, which can be
+    // played over and over without a seam.
+    Bytes loop(std::size_t sound, int volume, int pitch, std::uint32_t seed) const;
 
 private:
+    // Left and right in turn. With `held` nothing ends its loops but the longest it plays.
+    std::vector<float> played(std::size_t sound, int volume, int pitch, std::uint32_t seed, bool held) const;
+
     Bytes m_data;
     std::size_t m_block = 0, m_samples = 0;
 };
@@ -42,7 +50,8 @@ class Rac3Level {
 public:
     explicit Rac3Level(const std::filesystem::path& file);
 
-    // Effect picture `number` as a .png.
+    // Effect picture `number` as it is, and as a .png.
+    EffectPicture effect(int number) const;
     Bytes effect_picture(int number) const;
     // The icon of picture id `id` as the HUD draws it, as a .png.
     Bytes icon(int id) const;

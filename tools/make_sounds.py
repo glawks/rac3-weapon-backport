@@ -62,3 +62,41 @@ burst("blast.wav", 21, 0.9, 6.0, 1.6)
 write("charge.wav", 1.6, lambda t: 0.35 * math.sin(2 * math.pi * (120 * t + 170 * t * t)) * min(t, 1.0))
 burst("strike.wav", 31, 1.8, 2.5, 2.2)
 write("empty.wav", 0.08, lambda t: 0.5 * math.sin(2 * math.pi * 1900 * t) * math.exp(-t * 90.0))
+
+
+def hum(name):
+    """The open hole, over and over: every tone has whole turns in it, and the noise goes over into itself."""
+    seconds, blend = 3.0, 0.5
+    hiss = noise(51, lambda t: 0.93)
+    count, extra = int(RATE * seconds), int(RATE * blend)
+    air = [hiss(i / RATE) for i in range(count + extra)]
+    for i in range(extra):
+        k = i / extra
+        air[i] = air[i] * math.sqrt(k) + air[count + i] * math.sqrt(1.0 - k)
+    turn = 2 * math.pi
+
+    def value(t):
+        slow = 0.75 + 0.25 * math.sin(turn * t * 4 / 3)
+        tones = 0.22 * math.sin(turn * 56 * t) + 0.14 * math.sin(turn * 84 * t + math.sin(turn * t * 2 / 3))
+        return tones * slow + air[min(int(t * RATE + 0.5), count - 1)] * 0.9
+
+    write(name, seconds, value)
+
+
+def sweep(name, seed, seconds, low, high, loud):
+    """A tone from `low` to `high` turns a second in a breath of noise, fading at both ends."""
+    air = noise(seed, lambda t: 0.85)
+
+    def value(t):
+        part = t / seconds
+        fade = min(part / 0.08, 1.0) * (1.0 - part) ** 1.5
+        return (0.5 * math.sin(2 * math.pi * (low * t + (high - low) * t * part / 2)) + air(t)) * fade * loud
+
+    write(name, seconds, value)
+
+
+# The Rift Inducer.
+sweep("rift_shot.wav", 41, 0.6, 520, 90, 0.8)
+sweep("rift_swallow.wav", 42, 0.8, 70, 380, 0.7)
+sweep("rift_close.wav", 43, 0.5, 260, 40, 0.8)
+hum("rift_open.wav")

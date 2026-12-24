@@ -85,8 +85,9 @@ public:
     void tick_rumble() {
         const Rumble::Motors now = rumble.tick();
         // OpenRAC keeps a command for a fifth of a second, so the last one is taken back.
-        if (now.large > 0 || m_rumbled) mod.set_motors(0, now.small ? 1 : 0, now.large);
-        m_rumbled = now.large > 0;
+        const bool any = now.large > 0 || now.small;
+        if (any || m_rumbled) mod.set_motors(0, now.small ? 1 : 0, now.large);
+        m_rumbled = any;
     }
 
     openrac::Mod& mod;

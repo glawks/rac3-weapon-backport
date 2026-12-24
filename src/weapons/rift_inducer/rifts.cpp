@@ -20,8 +20,6 @@ constexpr float kSwallowed = 0.1f;           // units from the middle
 constexpr Vec kSpin = {0.1f, -0.2f, 0.3f};   // radians a tick, on every disc
 constexpr float kLeft = 0.99f;               // of its scale after a tick
 constexpr int kShrinkTicks = 30;
-// The rings' radius (func_L01_003753F8 and func_L01_00375C70): three times the hole's size, 0.5.
-constexpr float kFullRadius = 1.5f, kGrow = 0.03f, kShrink = 0.125f;  // the last two a tick, on every disc
 
 // vec_set_length: a negative length turns it round, and nothing stays nothing.
 Vec set_length(Vec v, float to) { return unit(v, {}) * to; }
@@ -52,7 +50,7 @@ bool outside(Vec p) {
 
 void Rifts::launch(Vec from, Vec along, Vec up, Vec side) {
     Rift r;
-    r.position = from;
+    r.position = r.before = from;
     r.velocity = set_length(along, m_random.between(kMinSpeed, kMaxSpeed) / m_pace.rate);
     r.sway_up = set_length(up, kFirstSway);
     r.sway_side = side;
@@ -79,7 +77,6 @@ bool Rifts::step(Rift& r, Vec hero, World& world, float damage, Victims& victims
         return true;
     case Rift::State::Open:
         ++r.timer;
-        r.radius = std::min(r.radius + kGrow, kFullRadius);
         if (r.victim.target ? length(r.parts[0].place - r.position) > kLeaveWithVictim ||
                                   length(r.parts[0].place - hero) > kLeaveWithVictim
                             : r.timer >= m_pace.open || length(r.position - hero) > kLeaveBehind) {
@@ -96,14 +93,14 @@ bool Rifts::step(Rift& r, Vec hero, World& world, float damage, Victims& victims
         if (r.victim.target) {
             // It opens again for what it has. RAC3 counts one that is too far off as swallowed.
             if (length(r.parts[0].place - r.position) > kLeaveWithVictim) {
-                victims.swallow(r.victim);
+                victims.swallow(r.victim, r.position);
                 r.victim = {};
             } else {
                 r.state = Rift::State::Open;
                 r.timer = 0;
+                r.pushed_out = false;
             }
         }
-        r.radius = std::max(r.radius - kShrink, 0.0f);
         if (++r.timer < m_pace.closing) return true;
         leave_place(r);
         return false;
@@ -112,7 +109,7 @@ bool Rifts::step(Rift& r, Vec hero, World& world, float damage, Victims& victims
 }
 
 bool Rifts::fly(Rift& r, World& world) {
-    const Vec before = r.position;
+    const Vec before = r.before = r.position;
     const float speed = length(r.velocity);
     r.position = r.position + r.velocity;
     r.rotation = std::remainder(r.rotation + m_pace.turn, 2.0f * kPi);
@@ -162,7 +159,7 @@ void Rifts::draw_in(Rift& r, Victims& victims) const {
         return;
     }
     if (length(r.parts[0].place - r.position) >= kSwallowed) return;
-    victims.swallow(r.victim);
+    victims.swallow(r.victim, r.position);
     r.victim = {};
 }
 
@@ -177,7 +174,9 @@ void Rifts::open(Rift& r) {
 void Rifts::make_room() {
     std::uint32_t& place = m_open[static_cast<std::size_t>(m_random.whole(0, 3))];
     for (Rift& r : m_all) {
-        if (r.id == place) r.state = Rift::State::Closing;
+        if (r.id != place) continue;
+        r.state = Rift::State::Closing;
+        r.pushed_out = true;
     }
     place = 0;
 }

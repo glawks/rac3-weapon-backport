@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Draws quads with RAC2's own routine for them, draw_world_quad (rac2-decomp), in pictures of this
+// mod's instead of the game's.
+//
+// The game's pictures are found by its list of this frame's uploads, and OpenRAC copies the one a quad
+// names while the routine runs. So for the length of one call this mod's pictures lie in the game's
+// memory with a list that names them, and then every byte is put back. They lie where the discs have
+// the program's own code, which OpenRAC runs natively and never reads there.
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "openrac/mod.hpp"
+
+#include "shared/effect_picture.hpp"
+#include "shared/game_function.hpp"
+#include "shared/quads.hpp"
+
+namespace rac3 {
+
+class GameQuads {
+public:
+    explicit GameQuads(const openrac::Mod& mod) : m_mod(mod) {
+        // Each disc's names, from OpenRAC's release_names.json.
+        m_draw = find_function<Draw>(mod, "func_00280B90", "func_00281540", "00281450");         // draw_world_quad
+        m_set_up = find_function<SetUp>(mod, "func_00281DE8", "func_00282798", "002826A8");      // gfx_init_quad_packet_state
+        m_to_screen = find_function<ToScreen>(mod, "func_0027C768", "func_0027CDC8", "0027CC50");  // gfx_world_to_screen_unit
+        const bool second = mod.version() == "ntsc2", pal = mod.version() == "pal";
+        m_uploads = second ? 0x001B157C : 0x001B15FC;
+        m_records = second ? 0x001B92C0 : 0x001B9340;
+        m_corners = pal ? 0x001AA050 : 0x001A9FD0;  // g_billboard_quad_corners
+        if (!ready()) mod.error("some effects will be missing: this OpenRAC has no draw_world_quad");
+    }
+
+    bool ready() const { return m_draw != nullptr && m_set_up != nullptr && m_to_screen != nullptr; }
+
+    // The pictures quads name by their place here. False when they do not fit.
+    bool use(std::vector<EffectPicture> pictures) {
+        std::uint32_t at = kRoom;
+        std::vector<Parked> parked;
+        for (EffectPicture& p : pictures) {
+            if (!p.valid()) return false;
+            const std::uint32_t pixels = at + EffectPicture::kPalette;
+            at = (pixels + static_cast<std::uint32_t>(p.pixels.size()) + 15) & ~15u;
+            parked.push_back({std::move(p), pixels - static_cast<std::uint32_t>(EffectPicture::kPalette), pixels});
+        }
+        if (at > kRoomEnd || parked.size() > kMostRecords) return false;
+        // Always in the same place: OpenRAC looks at each address once a frame.
+        m_parked = std::move(parked);
+        m_end = at;
+        return true;
+    }
+
+    // Once a level: the game loads its own again.
+    void restart() { m_known = false; }
+
+    Uv on_screen(Vec at) const {
+        const openrac::StackFrame room(m_mod, 32);
+        const float place[4] = {at.x, at.y, at.z, 1.0f};
+        m_mod.memory().write(room.address(), place);
+        const int from = static_cast<int>(room.address());
+        m_to_screen(from, from + 16, from + 20);
+        return {m_mod.memory().read<float>(room.address() + 16), m_mod.memory().read<float>(room.address() + 20)};
+    }
+
+    // Half the side of the games' own sprite of size 1.
+    float sprite_half() const {
+        float half = 0.0f;
+        for (std::uint32_t i = 0; i < 16; ++i) {
+            half = std::max(half, i % 4 == 3 ? 0.0f : std::fabs(m_mod.memory().read<float>(m_mod.relocate(m_corners) + i * 4)));
+        }
+        return half >= 0.1f && half <= 2.0f ? half : 1.0f;
+    }
+
+    // Queues them for the next picture, in their order.
+    void draw(const Quads& quads) {
+        if (!ready() || quads.empty() || m_parked.empty() || !look()) return;
+        std::uint8_t* const memory = m_mod.api().memory;
+        const std::uint32_t uploads = m_mod.relocate(m_uploads), records = m_mod.relocate(m_records);
+        const auto list = static_cast<std::uint32_t>(m_parked.size() * sizeof(Record));
+        if (uploads >= kMemory - 4 || records >= kMemory - list) return;
+
+        const Kept room(memory, kRoom, m_end - kRoom), count(memory, uploads, 4), names(memory, records, list);
+        for (std::size_t i = 0; i < m_parked.size(); ++i) {
+            const Parked& p = m_parked[i];
+            std::memcpy(memory + p.palette, p.picture.palette.data(), p.picture.palette.size());
+            std::memcpy(memory + p.pixels, p.picture.pixels.data(), p.picture.pixels.size());
+            Record r{};
+            r.palette = p.palette, r.pixels = p.pixels;
+            r.palette_block = palette_block(i), r.pixel_block = pixel_block(i);
+            r.width = shift(p.picture.width), r.height = shift(p.picture.height);
+            std::memcpy(memory + records + i * sizeof r, &r, sizeof r);
+        }
+        const auto many = static_cast<std::int32_t>(m_parked.size());
+        std::memcpy(memory + uploads, &many, sizeof many);
+
+        const openrac::StackFrame frame(m_mod, sizeof(Packet));
+        for (const Quad& q : quads) {
+            Packet p{};
+            for (std::size_t i = 0; i < 4; ++i) {
+                const Quad::Corner& c = q.corners[i];
+                p.corner[i][0] = c.at.x, p.corner[i][1] = c.at.y, p.corner[i][2] = c.at.z, p.corner[i][3] = 1.0f;
+                p.colour[i] = c.colour;
+                p.uv[i][0] = c.uv.u, p.uv[i][1] = c.uv.v;
+            }
+            const bool behind = q.picture < 0;
+            if (!behind && static_cast<std::size_t>(q.picture) >= m_parked.size()) continue;
+            p.clamp = behind ? 5 : 0;
+            p.tex0 = behind ? kFrameCopy : name(static_cast<std::size_t>(q.picture));
+            p.tex1 = kSmooth;
+            p.alpha = q.blend == Quad::Blend::Cover ? kCover : q.blend == Quad::Blend::Add ? kAdd : m_third;
+            m_mod.memory().write(frame.address(), p);
+            m_draw(static_cast<int>(frame.address()), 0, 0);
+        }
+    }
+
+private:
+    using Draw = void (*)(int packet, int matrix, int);
+    using SetUp = void (*)(int packet, int picture, int blend, int opacity);
+    using ToScreen = void (*)(int point, int x, int y);
+
+    static constexpr std::uint32_t kMemory = 0x02000000;                     // the console's 32 MB
+    static constexpr std::uint32_t kRoom = 0x00300000, kRoomEnd = 0x00340000;  // code in every level of each disc
+    static constexpr std::size_t kMostRecords = 64;
+    static constexpr std::uint64_t kCover = 0x8000000044, kAdd = 0x8000000048;
+    static constexpr std::uint64_t kSmooth = 0xFF9000000260;    // as gfx_init_quad_packet_state has it
+    static constexpr std::uint64_t kFrameCopy = 0x620210000;    // GetEffectTextureDescriptor(-1)'s, but for the block
+
+    struct Parked {
+        EffectPicture picture;
+        std::uint32_t palette, pixels;  // addresses
+    };
+    // The game's note of one upload.
+    struct Record {
+        std::uint32_t palette;
+        std::uint16_t zero, palette_block;
+        std::uint32_t pixels;
+        std::uint8_t width, height;  // powers of 2
+        std::uint16_t pixel_block;
+    };
+    static_assert(sizeof(Record) == 16);
+    struct Packet {
+        float corner[4][4];
+        std::uint32_t colour[4];
+        float uv[4][2];
+        std::uint64_t clamp, tex0, tex1, alpha;
+    };
+    static_assert(sizeof(Packet) == 0x90);
+
+    // Bytes of the game's memory that are put back at the end.
+    class Kept {
+    public:
+        Kept(std::uint8_t* memory, std::uint32_t at, std::uint32_t size) : m_at(memory + at), m_was(m_at, m_at + size) {}
+        ~Kept() { std::memcpy(m_at, m_was.data(), m_was.size()); }
+        Kept(const Kept&) = delete;
+        Kept& operator=(const Kept&) = delete;
+
+    private:
+        std::uint8_t* m_at;
+        std::vector<std::uint8_t> m_was;
+    };
+
+    static std::uint8_t shift(int side) {
+        std::uint8_t n = 0;
+        while (1 << n < side) ++n;
+        return n;
+    }
+
+    // Asks the game once a level how its glow 11 is drawn: with that, which blocks its pictures go
+    // through, and its blend 3.
+    bool look() {
+        if (m_known) return m_block != 0;
+        m_known = true;
+        const openrac::StackFrame frame(m_mod, sizeof(Packet));
+        m_mod.memory().write(frame.address(), Packet{});
+        m_set_up(static_cast<int>(frame.address()), 11, 3, 0x80);
+        const auto p = m_mod.memory().read<Packet>(frame.address());
+        m_block = static_cast<std::uint32_t>(p.tex0 & 0x3FFF), m_palette_block = static_cast<std::uint32_t>(p.tex0 >> 37 & 0x3FFF);
+        // OpenRAC keeps no opacity of the picture so far, so a blend by that is plain light instead.
+        m_third = p.alpha == 0 || (p.alpha >> 4 & 3) == 1 ? kAdd : p.alpha;
+        if (m_block == 0) m_mod.error("some effects will be missing in this level: the game has no picture of its glow");
+        return m_block != 0;
+    }
+
+    // Blocks of the console's picture memory between the game's own, which are all even: only OpenRAC's
+    // way to tell pictures apart.
+    std::uint16_t pixel_block(std::size_t i) const { return static_cast<std::uint16_t>((m_block & ~1u) + 1 + i * 4) & 0x3FFF; }
+    std::uint16_t palette_block(std::size_t i) const { return static_cast<std::uint16_t>((m_palette_block & ~1u) + 1 + i * 4) & 0x3FFF; }
+
+    std::uint64_t name(std::size_t i) const {
+        const EffectPicture& p = m_parked[i].picture;
+        return static_cast<std::uint64_t>(pixel_block(i)) | static_cast<std::uint64_t>(std::max(1, p.width / 64)) << 14 |
+               std::uint64_t{0x13} << 20 | static_cast<std::uint64_t>(shift(p.width)) << 26 |
+               static_cast<std::uint64_t>(shift(p.height)) << 30 | std::uint64_t{1} << 34 |
+               static_cast<std::uint64_t>(palette_block(i)) << 37 | std::uint64_t{1} << 63;
+    }
+
+    const openrac::Mod& m_mod;
+    Draw m_draw = nullptr;
+    SetUp m_set_up = nullptr;
+    ToScreen m_to_screen = nullptr;
+    openrac::gaddr m_uploads = 0, m_records = 0, m_corners = 0;
+    std::vector<Parked> m_parked;
+    std::uint32_t m_end = kRoom;
+    bool m_known = false;
+    std::uint32_t m_block = 0, m_palette_block = 0;
+    std::uint64_t m_third = kAdd;
+};
+
+}  // namespace rac3

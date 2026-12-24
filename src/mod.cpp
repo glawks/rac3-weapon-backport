@@ -33,8 +33,8 @@ public:
         add<rac3::ry3no::Play>("RY3NO", "ry3no", [this](rac3::ry3no::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, ry3no_assets());
         });
-        add<rac3::rift_inducer::Play>("Rift Inducer", "rift_inducer", [](rac3::rift_inducer::Play& weapon, BalanceMode mode) {
-            return weapon.add(mode);
+        add<rac3::rift_inducer::Play>("Rift Inducer", "rift_inducer", [this](rac3::rift_inducer::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, rift_inducer_assets());
         });
     }
 
@@ -86,21 +86,33 @@ private:
         mod.info(name + ": registered with " + (rac3_mode ? "RAC3" : "RAC2") + " balance");
     }
 
-    // RAC3's own pictures, missiles and sounds where the player has that game, and this mod's where not.
-    rac3::ry3no::Assets ry3no_assets() const {
+    // Where RAC3's own data and this mod's folder are. False, with the reason in the log, for a player
+    // without that game: the weapon has this mod's own looks and sounds then.
+    bool find_rac3(const std::string& weapon, std::filesystem::path& data, std::filesystem::path& folder) const {
         namespace fs = std::filesystem;
         const openrac::Mod& mod = m_session.mod;
-        std::string data;
-        const int found = mod.game_data_dir("rac3", data);
-        const fs::path folder = fs::u8path(mod.plugins_folder()) / kModId;
+        std::string place;
+        const int found = mod.game_data_dir("rac3", place);
+        folder = fs::u8path(mod.plugins_folder()) / kModId;
+        data = fs::u8path(place);
         std::error_code ignored;
-        if (found <= 0 || !fs::exists(folder / "openrac-mod.json", ignored)) {
-            mod.info(found == 0  ? "RY3NO: Ratchet & Clank 3 is not installed in OpenRAC, so this mod's own looks and sounds are used"
-                     : found < 0 ? "RY3NO: this OpenRAC cannot say where Ratchet & Clank 3's data is, so this mod's own looks are used"
-                                 : "RY3NO: cannot find this mod's own folder, so its own looks and sounds are used");
-            return rac3::ry3no::own_assets();
-        }
-        return rac3::ry3no::rac3_assets(fs::u8path(data), folder, [&](const std::string& line) { mod.info(line); });
+        if (found > 0 && fs::exists(folder / "openrac-mod.json", ignored)) return true;
+        mod.info(weapon + (found == 0  ? ": Ratchet & Clank 3 is not installed in OpenRAC, so this mod's own looks and sounds are used"
+                           : found < 0 ? ": this OpenRAC cannot say where Ratchet & Clank 3's data is, so this mod's own looks are used"
+                                       : ": cannot find this mod's own folder, so its own looks and sounds are used"));
+        return false;
+    }
+
+    rac3::ry3no::Assets ry3no_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("RY3NO", data, folder)) return rac3::ry3no::own_assets();
+        return rac3::ry3no::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
+    rac3::rift_inducer::Assets rift_inducer_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Rift Inducer", data, folder)) return rac3::rift_inducer::own_assets();
+        return rac3::rift_inducer::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
     rac3::Session m_session;
@@ -146,4 +158,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.18.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.19.0", load)

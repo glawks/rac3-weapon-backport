@@ -190,27 +190,37 @@ Bytes Rac3Level::section(std::size_t number) const {
     return size > 3 && std::memcmp(data, "WAD", 3) == 0 ? unpack_wad(data, size) : Bytes(data, data + size);
 }
 
-namespace {
-std::size_t console_order(std::size_t colour) { return (colour & 0xE7) | (colour & 8) << 1 | (colour & 16) >> 1; }
-}  // namespace
-
-Bytes Rac3Level::effect_picture(int number) const {
+// Effect picture `number`, as the level has it.
+EffectPicture Rac3Level::effect(int number) const {
     const std::size_t count = place(m_index, 0x58), table = place(m_index, 0x5C), bank = place(m_index, 0x68);
     if (number < 0 || static_cast<std::size_t>(number) >= count) fail("no effect picture " + std::to_string(number));
     const std::size_t entry = table + static_cast<std::size_t>(number) * 16;
     const std::size_t palette = bank + place(m_index, entry), pixels = bank + place(m_index, entry + 4);
-    const std::size_t width = place(m_index, entry + 8), height = place(m_index, entry + 12);
+    const std::size_t width = place(m_index, entry + 8), height = place(m_index, entry + 12), size = width * height;
     if (width == 0 || height == 0 || width > 1024 || height > 1024) fail("an effect picture of a strange size");
+    if (palette > m_core.size() || m_core.size() - palette < EffectPicture::kPalette || pixels > m_core.size() ||
+        m_core.size() - pixels < size) {
+        fail("an effect picture that ends too early");
+    }
+    EffectPicture p;
+    p.width = static_cast<int>(width), p.height = static_cast<int>(height);
+    p.palette.assign(m_core.data() + palette, m_core.data() + palette + EffectPicture::kPalette);
+    p.pixels.assign(m_core.data() + pixels, m_core.data() + pixels + size);
+    return p;
+}
+
+Bytes Rac3Level::effect_picture(int number) const {
+    const EffectPicture p = effect(number);
     Bytes rgba;
-    for (std::size_t i = 0; i < width * height; ++i) {
-        const std::size_t colour = console_order(get<std::uint8_t>(m_core, pixels + i));
+    for (const std::uint8_t index : p.pixels) {
+        const std::size_t colour = EffectPicture::console_order(index);
         for (std::size_t c = 0; c < 4; ++c) {
-            const int value = get<std::uint8_t>(m_core, palette + colour * 4 + c);
+            const int value = p.palette[colour * 4 + c];
             // 128 is fully opaque there.
             rgba.push_back(static_cast<std::uint8_t>(c == 3 ? std::min(value * 2, 255) : value));
         }
     }
-    return png(rgba, static_cast<int>(width), static_cast<int>(height));
+    return png(rgba, p.width, p.height);
 }
 
 // RAC1's layout: a list of ids, the frames of each, and where a frame's palette and pixels are, each in
@@ -238,7 +248,7 @@ Bytes Rac3Level::icon(int id) const {
     if (wide > 9 || high > 9) fail("an icon of a strange size");
     Bytes rgba;
     for (std::size_t i = 0; i < std::size_t{1} << (wide + high); ++i) {
-        const std::size_t colour = console_order(get<std::uint8_t>(shape, at + i));
+        const std::size_t colour = EffectPicture::console_order(get<std::uint8_t>(shape, at + i));
         for (std::size_t c = 0; c < 4; ++c) {
             const int value = get<std::uint8_t>(colours, from + colour * 4 + c);
             rgba.push_back(static_cast<std::uint8_t>(c == 3 ? std::min(value * 2, 255) : value));
@@ -382,7 +392,7 @@ SoundBank::SoundBank(Bytes data) : m_data(std::move(data)) {
     if (get<std::uint32_t>(m_data, m_block) != 0x6B6C4253) fail("a sound bank of another kind");  // "SBlk"
 }
 
-Bytes SoundBank::wav(std::size_t sound, int volume, int pitch, std::uint32_t seed) const {
+std::vector<float> SoundBank::played(std::size_t sound, int volume, int pitch, std::uint32_t seed, bool held) const {
     const auto count = static_cast<std::size_t>(std::max<int>(get<std::int16_t>(m_data, m_block + 0x16), 0));
     if (sound >= count) fail("no sound " + std::to_string(sound));
     const std::size_t entry = m_block + get<std::uint32_t>(m_data, m_block + 0x1C) + sound * 12;
@@ -475,7 +485,7 @@ Bytes SoundBank::wav(std::size_t sound, int volume, int pitch, std::uint32_t see
         if (at >= step_count) {
             // Nothing will stop a loop any more.
             for (Voice& v : voices) {
-                if (v.sample.loops) v.envelope.let_go();
+                if (v.sample.loops && !held) v.envelope.let_go();
             }
             if (voices.empty()) break;
         }
@@ -509,6 +519,11 @@ Bytes SoundBank::wav(std::size_t sound, int volume, int pitch, std::uint32_t see
         voices.erase(std::remove_if(voices.begin(), voices.end(), [](const Voice& v) { return v.over; }), voices.end());
     }
 
+    return mix;
+}
+
+namespace {
+Bytes wave_file(const std::vector<float>& mix) {
     Bytes out;
     const auto size = static_cast<std::uint32_t>(mix.size() * 2);
     const auto text = [&](const char* t) { out.insert(out.end(), t, t + 4); };
@@ -521,6 +536,28 @@ Bytes SoundBank::wav(std::size_t sound, int volume, int pitch, std::uint32_t see
     for (const float v : mix) loudest = std::max(loudest, std::fabs(v));
     for (const float v : mix) put(out, static_cast<std::int16_t>(v / loudest * 32767.0f));
     return out;
+}
+}  // namespace
+
+Bytes SoundBank::wav(std::size_t sound, int volume, int pitch, std::uint32_t seed) const {
+    return wave_file(played(sound, volume, pitch, seed, false));
+}
+
+Bytes SoundBank::loop(std::size_t sound, int volume, int pitch, std::uint32_t seed) const {
+    std::vector<float> mix = played(sound, volume, pitch, seed, true);
+    // Its start is left out where it is long enough, and its end goes over into its new start.
+    const std::size_t second = static_cast<std::size_t>(kRate), all = mix.size() / 2;
+    const std::size_t from = all > 4 * second ? second : 0, blend = std::min(second, (all - from) / 4), length = all - from - blend;
+    std::vector<float> out(mix.begin() + static_cast<std::ptrdiff_t>(from * 2),
+                           mix.begin() + static_cast<std::ptrdiff_t>((from + length) * 2));
+    for (std::size_t i = 0; i < blend; ++i) {
+        const float in = static_cast<float>(i) / static_cast<float>(blend);
+        for (std::size_t side = 0; side < 2; ++side) {
+            // As loud all the way: the two have nothing to do with each other.
+            out[i * 2 + side] = out[i * 2 + side] * std::sqrt(in) + mix[(from + length + i) * 2 + side] * std::sqrt(1.0f - in);
+        }
+    }
+    return wave_file(out);
 }
 
 SoundBank gun_sounds(const fs::path& lumps, int gun) {

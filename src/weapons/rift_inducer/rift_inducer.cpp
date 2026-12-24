@@ -32,12 +32,18 @@ void on_trigger(void* user, const orw_trigger* t) {
     // Half a tick of slack: added-up ticks are never exactly half a second.
     const float slack = t->tick_seconds * 0.5f;
     if (s.wait > slack) s.wait -= t->tick_seconds;
-    if (t->pressed && s.wait <= slack && s.game->may_fire() && s.framework->shoot(t->weapon) == ORW_OK) {
-        s.wait = kSecondsBetweenShots;
-        s.game->start_firing_pose();
-        Vec from, along, up, side;
-        const bool ripper = t->level >= kLevels;
-        if (s.game->aim(ripper ? kRipperMuzzle : kMuzzle, from, along, up, side)) s.rifts->launch(from, along, up, side);
+    const bool ripper = t->level >= kLevels;
+    if (t->pressed && s.wait <= slack && s.game->may_fire()) {
+        if (t->ammo <= 0) {
+            s.game->click(ripper);
+        } else if (s.framework->shoot(t->weapon) == ORW_OK) {
+            s.wait = kSecondsBetweenShots;
+            s.game->start_firing_pose();
+            Vec from, along, up, side;
+            const Vec muzzle = ripper ? kRipperMuzzle : kMuzzle;
+            if (s.game->aim(muzzle, from, along, up, side)) s.rifts->launch(from, along, up, side);
+            s.game->fired(muzzle, ripper);
+        }
     }
     if (s.wait > slack) s.game->hold_firing_pose();
 }
@@ -47,7 +53,7 @@ const Balance& balance(BalanceMode mode) {
     return mode == BalanceMode::Rac3 ? kRac3Balance : kRac2Balance;
 }
 
-orw_weapon_desc describe(BalanceMode mode) {
+orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     const Balance& b = balance(mode);
     orw_weapon_desc d{};
     d.size = sizeof d;
@@ -66,13 +72,19 @@ orw_weapon_desc describe(BalanceMode mode) {
                    [](std::uint32_t points) { return points * kXpUnitsPerPoint; });
     std::copy(b.max_ammo.begin(), b.max_ammo.end(), d.level_max_ammo);
     d.pickup_ammo = b.crate_ammo;
+    // Both games put a gun's own axes on the hand's, so it needs no turn and no offset.
+    for (std::size_t level = 0; level < assets.guns.size() && level < kLevels; ++level) {
+        if (assets.guns[level].model.empty()) continue;
+        d.level_model_source[level] = assets.guns[level].model.c_str();
+        d.level_model_scale[level] = assets.guns[level].scale;
+    }
     // No price yet, so vendors do not sell it.
     return d;
 }
 
-std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, Game& game, Rifts& rifts,
-                             std::uint32_t& weapon) {
-    const orw_weapon_desc d = describe(mode);
+std::int32_t register_weapon(const orw_service_v1& framework, BalanceMode mode, const Assets& assets, Game& game,
+                             Rifts& rifts, std::uint32_t& weapon) {
+    const orw_weapon_desc d = describe(mode, assets);
     g_state = State{&framework, &game, &rifts};
     return framework.register_weapon(&d, on_trigger, &g_state, &weapon);
 }
