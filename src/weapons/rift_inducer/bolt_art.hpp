@@ -42,12 +42,15 @@ public:
         if (!m_good) m_mod.error("the Rift Ripper's bolts will not be seen: the game's lightning is not where this mod expects it");
     }
 
-    // Queues them for the next picture.
+    // The texture runs along all of them together. RAC3 has a place for each.
+    void tick(bool any) {
+        if (any) m_scroll -= m_mod.version() == "pal" ? 0.24f : 0.2f;  // NTSC-U 0x1DD488
+        if (!(m_scroll > -8.0f && m_scroll <= 0.0f)) m_scroll = 0.0f;
+    }
+
+    // Only while the game draws its effects.
     void draw(const std::vector<Bolt>& bolts) {
         if (!m_good || m_ribbon == nullptr || bolts.empty()) return;
-        // The texture runs along all of them together. RAC3 has a place for each.
-        m_scroll -= m_mod.version() == "pal" ? 0.24f : 0.2f;  // NTSC-U 0x1DD488
-        if (!(m_scroll > -8.0f && m_scroll <= 0.0f)) m_scroll = 0.0f;
         const openrac::Memory memory = m_mod.memory();
         const std::uint32_t numbers = place(0);
         const auto were = memory.read<Numbers>(numbers);

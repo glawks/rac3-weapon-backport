@@ -11,6 +11,7 @@
 
 #include "custom-weapon-framework/service.h"
 #include "shared/balance_mode.hpp"
+#include "shared/draw_time.hpp"
 #include "shared/hero.hpp"
 #include "shared/session.hpp"
 #include "shared/weapon.hpp"
@@ -26,7 +27,10 @@ constexpr const char* kModId = "rac3-weapons";
 // The game, and the weapons that are switched on.
 class Mod {
 public:
-    Mod(openrac::Mod& mod, std::uint32_t hero) : m_session(mod, hero) {}
+    Mod(openrac::Mod& mod, std::uint32_t hero)
+        : m_session(mod, hero), m_draw_time(mod, [this] {
+              for (const auto& w : m_weapons) w->draw();
+          }) {}
 
     void add_weapons(const orw_service_v1& framework) {
         m_session.framework = &framework;
@@ -42,12 +46,15 @@ public:
     void tick() {
         const openrac_play_status status = m_session.mod.play_status();
         const bool new_level = status.loads != m_loads;
+        // A menu lies over the level as it was, so its effects stay too.
+        const bool playing = status.phase == OPENRAC_PLAY_PLAYING;
+        m_draw_time.allow(playing || (!new_level && status.phase == OPENRAC_PLAY_MENU));
         if (new_level) {
             for (const auto& w : m_weapons) w->leave_level();
             m_session.enemies.clear();
             m_session.rumble.stop();
         }
-        if (status.phase != OPENRAC_PLAY_PLAYING) {
+        if (!playing) {
             for (const auto& w : m_weapons) w->idle();
             m_session.rumble.stop();
             m_session.tick_rumble();
@@ -55,6 +62,7 @@ public:
         }
         if (new_level) {
             m_loads = status.loads;
+            m_draw_time.enter_level();
             for (const auto& w : m_weapons) w->enter_level();
         }
         m_session.look();
@@ -117,6 +125,7 @@ private:
 
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
+    rac3::DrawTime m_draw_time;
     std::uint32_t m_loads = 0;
 };
 std::unique_ptr<Mod> g_mod;
@@ -158,4 +167,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.20.2", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.20.3", load)

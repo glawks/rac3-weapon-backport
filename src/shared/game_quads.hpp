@@ -69,7 +69,18 @@ public:
         return {m_mod.memory().read<float>(room.address() + 16), m_mod.memory().read<float>(room.address() + 20)};
     }
 
-    // Queues them for the next picture, in their order.
+    // Notes where the camera has the corners whose places on the screen are in `quads`, just made. The
+    // game moves the camera once more before it draws them, and draw() has those places follow.
+    void seen(const Quads& quads) {
+        m_seen.clear();
+        if (!ready()) return;
+        for (const Quad& q : quads) {
+            if (q.picture >= 0) continue;
+            for (const Quad::Corner& c : q.corners) m_seen.push_back(on_screen(c.at));
+        }
+    }
+
+    // In their order. Only while the game draws its effects (draw_time.hpp).
     void draw(const Quads& quads) {
         if (!ready() || quads.empty() || m_parked.empty() || !look()) return;
         std::uint8_t* const memory = m_mod.api().memory;
@@ -92,15 +103,21 @@ public:
         std::memcpy(memory + uploads, &many, sizeof many);
 
         const openrac::StackFrame frame(m_mod, sizeof(Packet));
+        std::size_t next = 0;
         for (const Quad& q : quads) {
             Packet p{};
+            const bool behind = q.picture < 0;
             for (std::size_t i = 0; i < 4; ++i) {
                 const Quad::Corner& c = q.corners[i];
                 p.corner[i][0] = c.at.x, p.corner[i][1] = c.at.y, p.corner[i][2] = c.at.z, p.corner[i][3] = 1.0f;
                 p.colour[i] = c.colour;
                 p.uv[i][0] = c.uv.u, p.uv[i][1] = c.uv.v;
+                if (!behind || next >= m_seen.size()) continue;
+                const Uv then = m_seen[next++], now = on_screen(c.at);
+                const float right = now.u - then.u, down = now.v - then.v;
+                // More than this is a cut, or a corner beside the camera.
+                if (std::abs(right) < 0.25f && std::abs(down) < 0.25f) p.uv[i][0] += right, p.uv[i][1] += down;
             }
-            const bool behind = q.picture < 0;
             if (!behind && static_cast<std::size_t>(q.picture) >= m_parked.size()) continue;
             p.clamp = behind ? 5 : 0;
             p.tex0 = behind ? kFrameCopy : name(static_cast<std::size_t>(q.picture));
@@ -198,6 +215,7 @@ private:
     ToScreen m_to_screen = nullptr;
     openrac::gaddr m_uploads = 0, m_records = 0;
     std::vector<Parked> m_parked;
+    std::vector<Uv> m_seen;  // of each corner of the quads that show the level behind them
     std::uint32_t m_end = kRoom;
     bool m_known = false;
     std::uint32_t m_block = 0, m_palette_block = 0;

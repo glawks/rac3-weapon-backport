@@ -177,12 +177,7 @@ public:
 
     void idle() override {
         if (!gun_shown()) m_glow_prop.hide(m_session.mod);
-        // The game's menu lies over a still picture of the level, and the quads last for one picture.
-        if (m_session.mod.play_status().phase == OPENRAC_PLAY_MENU) {
-            m_quads.draw(m_looks.quads());
-        } else {
-            hush();
-        }
+        if (m_session.mod.play_status().phase != OPENRAC_PLAY_MENU) hush();
     }
 
     void tick() override {
@@ -200,10 +195,15 @@ public:
         if (m_quads.ready() && length(view.up) > 0.5f) {
             m_looks.draw(m_rifts.all(), m_session.world);
             tick_gun();
-            m_quads.draw(m_looks.quads());
         }
+        m_quads.seen(m_looks.quads());
         m_flash = false;
         tick_places();
+        m_bolt_art.tick(!m_bolts.all().empty());
+    }
+
+    void draw() override {
+        m_quads.draw(m_looks.quads());
         m_bolt_art.draw(m_bolts.all());
     }
 
