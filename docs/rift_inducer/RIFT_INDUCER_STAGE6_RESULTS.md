@@ -42,7 +42,7 @@ not from the games' data. RAC3's price of 1,000 a round at vendor kind 4 (+0x86)
 | Vendor's text | RAC3's for V1 (text 2770), when text 193 of that disc is "Rift Inducer" and its letters are ones the framework takes | our own |
 
 - RAC3 has another text for each upgrade level, and the framework has one a weapon.
-- What is made from RAC3's data is now in `rac3/rift-inducer-2/` in the mod's folder.
+- What is made from RAC3's data is now in `rac3/rift-inducer-3/` in the mod's folder.
 
 ## Checks
 
@@ -52,7 +52,7 @@ not from the games' data. RAC3's price of 1,000 a round at vendor kind 4 (+0x86)
 | All 15 host tests, with both modes' prices, planets, damage and pictures; the framework's own registry takes both | pass |
 | Stand-in host, 3 discs, both modes: registered; an enemy of 45 health is swallowed at V1 in RAC3 mode and not in RAC2 mode; health is logged once a kind | pass |
 | The RY3NO in the stand-in host, Rift Inducer off, 3 discs: the same calls as before the Rift Inducer | pass |
-| RAC3's real icon, text and guns | **not run**: the owner's computer was not connected |
+| RAC3's real icon, text and guns, on the owner's laptop on 2026-12-24 | [pass](RIFT_INDUCER_RAC3_CHECK.md): all read. Nobody has looked at the icon or the guns' pictures yet |
 | In RAC2 | **not run** |
 
 ## To look at in RAC2

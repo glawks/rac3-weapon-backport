@@ -352,6 +352,14 @@ void Model::light(float level) {
 bool Model::keep(bool glowing) {
     auto& all = primitives().members;
     all.erase(std::remove_if(all.begin(), all.end(), [&](const auto& p) { return lit(p.second) != glowing; }), all.end());
+    if (glowing && m_doc.find("nodes") != nullptr) {
+        for (auto& [name, node] : m_doc["nodes"].members) {
+            const Json* const mesh = node.find("mesh");
+            if (mesh == nullptr || mesh->whole() == 0) continue;
+            auto& of = node.members;
+            of.erase(std::remove_if(of.begin(), of.end(), [](const auto& m) { return m.first == "mesh" || m.first == "skin"; }), of.end());
+        }
+    }
     return !all.empty();
 }
 

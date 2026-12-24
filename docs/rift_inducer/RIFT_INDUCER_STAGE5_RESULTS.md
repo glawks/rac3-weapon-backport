@@ -45,7 +45,7 @@ does not read there), and a list that names them. Then it puts every byte back.
    small pieces whose corners are as see-through as the mask is there.
 2. Strong parts of a ring are drawn twice at less than half: RAC2 would otherwise let them hide the rays behind them.
 3. RAC3's blend number 3, for one glow, is RAC2's own number 3 (plain light if that needs the frame's opacity).
-4. The sprites' base size is RAC2's own table. RAC3's (NTSC-U 0x1D7C90) is not read yet, and rings are **assumed** to have the same.
+4. The sprites' base size is RAC2's own table. RAC3's (NTSC-U 0x1D7C50) is not read yet, and rings are **assumed** to have the same.
 5. Smoke, sparks and streaks are RAC2's own particles of the same kinds, in RAC2's pictures.
 6. V5's glow at the gun uses effect picture 11. RAC3's picks entry 1 of a list that is not read.
 7. **Assumed:** the gun's three movements are unfolding, rest and recoil, as the RY3NO's are. The weapon's own code names none.
@@ -57,7 +57,7 @@ does not read there), and a list that names them. Then it puts every byte back.
 
 ## Not in it
 
-RAC3's own lightning numbers, for V5's bolts, are still to be read (Stage 4). Price, planet, icon and menu pictures are Stage 6.
+Price, planet, icon and menu pictures are Stage 6.
 
 ## Checks
 
@@ -68,7 +68,7 @@ RAC3's own lightning numbers, for V5's bolts, are still to be read (Stage 4). Pr
 | The quads drawn by a small stand-in renderer with this mod's own pictures: shot, hole, bend, closing and flash looked at | as meant |
 | Stand-in host, 3 discs, with V1's and V5's shots: a million quads, each with its picture found, none broken; the borrowed memory, the list and its count unchanged after every tick; looping sounds stop; the hole stays in the pause menu | pass |
 | 0.18.0's RY3NO and this one's in the stand-in host, Rift Inducer off, 3 discs: the same calls | pass |
-| RAC3's real pictures, guns and sounds | **not run**: the owner's computer was not connected, so only made-up files of the same format were read |
+| RAC3's real pictures, guns and sounds, on the owner's laptop on 2026-12-24 (0.20.0's code) | [pass](RIFT_INDUCER_RAC3_CHECK.md): all read. It found the guns' chrome drawn twice, fixed in 0.20.1 |
 | In RAC2 | **not run** |
 
 ## To look at in RAC2

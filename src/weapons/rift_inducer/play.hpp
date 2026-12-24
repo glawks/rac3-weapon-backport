@@ -192,7 +192,7 @@ public:
         m_rifts.tick(m_session.hero.position(), m_session.world, damage, *this, [this](const Rift& r) {
             if (r.pushed_out) play(Noise::Close, r.position);
         });
-        m_bolts.tick(m_rifts.all(), now == kLevels, damage, m_bolt_art.shape(), *this);
+        m_bolts.tick(m_rifts.all(), now == kLevels, damage, bolt_shape(m_session.pal()), *this);
         const View& view = m_session.view;
         m_looks.begin({view.eye, view.forward, view.up, m_session.hero.up()},
                       [this](Vec at) { return m_quads.on_screen(at); }, m_quads.sprite_half());

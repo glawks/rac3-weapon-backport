@@ -20,7 +20,7 @@ namespace rac3::rift_inducer {
 constexpr std::uint32_t kBoltColour = 0x800530;  // purple, 0xBBGGRR
 constexpr float kBoltShare = 0.1f;               // of the weapon's damage
 
-// What the game's level data says of its lightning (bolt_art.hpp).
+// The numbers of RAC3's lightning.
 struct BoltShape {
     int life = 0;  // ticks
     float noise_min = 0.0f, noise_max = 0.0f;
@@ -28,6 +28,11 @@ struct BoltShape {
     float wave = 0.0f, wave_side = 0.0f, wave_back = 0.0f, wave_step = 0.0f;  // the second
     float swell_turn = 0.0f, swell_step = 0.0f;           // how the second line's height changes
 };
+// NTSC-U 0x1DD450 to 0x1DD474 and 0x1DD48C. PAL's are not read: only its life is known to be shorter, as
+// func_L01_0034E558 works it out.
+constexpr BoltShape bolt_shape(bool pal) {
+    return {pal ? 12 : 15, 0.0f, 0.2f, 0.1f, 10.0f, 0.75f, 0.5f, 0.802851439f, 0.994837642f, 0.0523599982f, 0.209439993f};
+}
 
 // The game's side of it.
 class Struck {

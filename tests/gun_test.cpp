@@ -168,6 +168,23 @@ void test_keep() {
     const Read rest(body.glb()), glow(gun.glb());
     CHECK(rest.primitives() == 1 && rest.value<std::uint32_t>(rest.primitive(0).at("indices").whole(), 0) == 0);
     CHECK(glow.primitives() == 1 && glow.value<std::uint32_t>(glow.primitive(0).at("indices").whole(), 0) == 3);
+    // Chrome, a mesh of its own, goes with the body alone.
+    const Bytes plain = model("a.png", true);
+    std::string text(plain.begin() + 20, plain.begin() + 20 + static_cast<std::ptrdiff_t>(plain[12] | plain[13] << 8));
+    const std::string joint = R"({"name":"joint_000"})", more = joint + R"(,{"name":"gun","mesh":0,"skin":0},{"name":"gun_metal","mesh":1,"skin":0})";
+    text.replace(text.find(joint), joint.size(), more);
+    while (text.size() % 4 != 0) text += ' ';
+    Bytes chrome(plain.begin(), plain.begin() + 12);
+    put(chrome, static_cast<std::uint32_t>(text.size())), put(chrome, 0x4E4F534Au);
+    chrome.insert(chrome.end(), text.begin(), text.end());
+    chrome.insert(chrome.end(), plain.end() - 56, plain.end());
+    Model shiny(chrome);
+    shiny.light(Model::kBrightest);
+    Model lights = shiny;
+    CHECK(shiny.keep(false) && lights.keep(true));
+    const Read with(shiny.glb()), without(lights.glb());
+    CHECK(with.doc.at("nodes").at(2).find("mesh") != nullptr && without.doc.at("nodes").at(2).find("mesh") == nullptr);
+    CHECK(without.doc.at("nodes").at(2).find("skin") == nullptr && without.doc.at("nodes").at(1).find("mesh") != nullptr);
     // As bright as OpenRAC goes: the prop's tint alone says how bright it is.
     const Json& material = glow.doc.at("materials").at(glow.primitive(0).at("material").whole()).at("pbrMetallicRoughness");
     CHECK(near(std::strtof(material.at("baseColorFactor").at(std::size_t{0}).plain.c_str(), nullptr), 1.0f));

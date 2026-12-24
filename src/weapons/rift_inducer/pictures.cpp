@@ -75,8 +75,8 @@ std::vector<EffectPicture> own_pictures() {
     put(Art::Disc, made(false, [](float x, float y) { return arms(x, y, 3.0f, 7.0f); }));
     put(Art::Swirl, made(false, [](float x, float y) { return arms(x, y, 2.0f, 5.0f); }));
     put(Art::Spiral, made(false, [](float x, float y) { return arms(x, y, 4.0f, 10.0f); }));
-    // From nothing at its top, a lens's rim, to all at its bottom, the middle.
-    put(Art::LensMask, made(true, [](float, float y) { return smooth(-1.0f, 0.2f, y); }));
+    // Nothing at its top, a lens's rim, and all from a little below it to its bottom, the middle, as RAC3's is.
+    put(Art::LensMask, made(true, [](float, float y) { return smooth(-1.0f, -0.75f, y); }));
     return all;
 }
 

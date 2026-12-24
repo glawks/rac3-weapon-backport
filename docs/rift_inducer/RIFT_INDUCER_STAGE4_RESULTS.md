@@ -26,13 +26,14 @@ NTSC-U's `func_L01_00373990`, `func_L01_0034DAA0` and `func_L01_0034DFD0`. Authe
 - **Looks:** two lines, one bowed and one waving, each a white core with a glow of colour 0x800530, purple. Eleven small flashes a tick where it
   hits, until it is over. RAC3 plays no sound of its own for them.
 
-**From RAC2, not RAC3:** RAC2 has the same lightning (moby class 0x1195, `UpdateWaveLineEffect`, `wave_line_draw_ribbon`), and RAC3's is the
-same code with other numbers. The numbers for its waves, widths, brightness and life are read from RAC2's level data as the game runs. RAC3's
-own (NTSC-U 0x1DD440 to 0x1DD48C) are not read yet: the owner's computer was not connected. Damage, chance, reach and timing do not depend on them.
+**RAC3's own numbers since 0.20.1** (NTSC-U 0x1DD440 to 0x1DD48C, [read](RIFT_INDUCER_RAC3_CHECK.md) on 2026-12-24): waves, widths, brightness, life and
+the texture's speed. RAC2 has the same lightning (moby class 0x1195, `UpdateWaveLineEffect`, `wave_line_draw_ribbon`), so its ribbon draws them. That
+takes the widths and the core's colour from RAC2's level data, which has RAC3's for the length of the call and is then put back. 0.18.0 to 0.20.0 used
+RAC2's numbers throughout.
 
 ## Deviations
 
-1. The numbers above, until RAC3's are read.
+1. PAL uses NTSC-U's numbers, with RAC3's own shorter life and faster texture. PAL's were not read.
 2. The hit has RAC2's own lightning's mark, 0x810000. RAC3's 0x410000 has a bit RAC2's weapons do not use.
 3. When its hole is gone a bolt stays where it was. RAC3's jumps to the hero for its last ticks.
 4. Reach goes by bounding spheres, as in Stage 3.

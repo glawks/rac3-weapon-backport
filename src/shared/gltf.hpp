@@ -61,7 +61,8 @@ public:
     void light(float level);
     static constexpr float kBrightest = 255.0f / 128.0f;  // the most `level` can be
 
-    // After light(): leaves only what glows, or only the rest. Returns whether there is any.
+    // After light(): leaves only what glows, or only the rest. Returns whether there is any. A second
+    // mesh, which is what shines like chrome, counts as the rest. Nothing else here changes or shows it.
     bool keep(bool glowing);
 
     std::vector<Face> faces() const;

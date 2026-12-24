@@ -20,7 +20,7 @@ namespace fs = std::filesystem;
 
 namespace {
 // In the mod's folder. The number goes up when what is made there changes.
-const std::string kMade = "rac3/rift-inducer-2/";
+const std::string kMade = "rac3/rift-inducer-3/";
 constexpr float kGunScale = 0.0420954f, kLastGunScale = 0.0497331f;  // class 7271's, and 6250's, which V5 has
 constexpr int kGun = 7271, kLastGun = 6250, kShotClass = 6251;
 constexpr float kSteadyGlow = GunGlow::kRest / 128.0f;
