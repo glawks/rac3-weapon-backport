@@ -18,8 +18,8 @@ is asked of the game, not how it looks or feels.
 | The game functions the mod asks for by three names, against OpenRAC's `release_names.json` for each disc | all 21 right |
 | Its data addresses, against the same file | right where the file has the name; the PAL places of the upload list, the hit result and the upload records have no entry there |
 | All three discs, both balance modes | pass, stand-in host |
-| Long session, both weapons in turn: about 80 minutes of play in four runs, 4,300 presses of the trigger, a new level every 100 seconds, menus and scenes | pass: memory does not grow, every light and looping sound is given back, at most 93 of OpenRAC's 256 props |
-| Memory errors (address and undefined behaviour sanitizers), three discs, and all tests | none |
+| Long session, both weapons in turn: about 58 minutes of play in three runs of 0.21.0, one a disc, 3,337 shots, a new level every 100 seconds, menus and scenes | pass: memory does not grow, every light and looping sound is given back, at most 96 of OpenRAC's 256 props |
+| Memory errors (address and undefined behaviour sanitizers), all tests, and a shorter session on PAL with 0.21.0 and on all three discs with 0.20.3 | none |
 | The RY3NO with the Rift Inducer switched off | the same calls as before Stage 7 |
 | Either weapon switched off, or both | pass: not added, progress kept, the log says so |
 | Both weapons in one save, and a save read with only one of them | pass, the framework's own registry, 0.61.0 and 0.61.2 |
