@@ -26,6 +26,7 @@ int g_ammo = 0;
 ann::Assets g_assets = ann::own_assets();
 
 struct FakeGame final : ann::Game {
+    bool in_play = true;
     bool may = true, first_person = false, turning = false, back = false;
     rac3::Target best;       // what is in the cone
     bool alive = true;
@@ -33,6 +34,7 @@ struct FakeGame final : ann::Game {
     int fires = 0, clicks = 0, marks = 0;
     std::size_t level = 0;
     float cone = 0.0f;
+    bool playing() override { return in_play; }
     void hide_stock_targeting() override {}
     bool may_fire() override { return may; }
     bool aiming() override { return first_person; }
@@ -96,6 +98,9 @@ void check_trigger(const orw_service_v1& framework, float rate) {
     const auto way = [&] { return shots.rockets().back().way; };
     g_game = FakeGame{};
     g_ammo = 100;
+    g_game.in_play = false;  // in a menu, or before the level is entered
+    CHECK(rockets_in(second, rate, 1, true) == 0 && g_game.clicks == 0 && g_game.marks == 0);
+    g_game.in_play = true;
     CHECK(rockets_in(second * 10, rate, 1, true) == 17 && g_ammo == 83);  // 0.6 seconds apart
     CHECK(way().x == 1.0f && shots.rockets().back().level == 0 && g_game.marks == 0);
     rockets_in(second, rate, 1, false);

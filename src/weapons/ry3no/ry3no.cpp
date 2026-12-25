@@ -56,6 +56,7 @@ void gather(State& s, const Volley& volley, const Warhead& w, Vec from, Vec dire
 // the hero may fire and there is ammo, one round for the whole volley, then the wait of the level it has now.
 void on_trigger(void* user, const orw_trigger* t) {
     State& s = *static_cast<State*>(user);
+    if (!s.game->playing()) return;
     // Half a tick of slack: added-up ticks are never exactly a second.
     if (s.wait > t->tick_seconds * 0.5f) s.wait -= t->tick_seconds;
     if (!s.game->aiming()) {

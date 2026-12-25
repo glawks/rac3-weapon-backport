@@ -1,6 +1,7 @@
 # Nitro Launcher: results
 
-**State: built as 0.25.0, checked outside the game, not seen in RAC2 yet.** Everything below was checked with tests and a stand-in, not in play.
+**State: built as 0.25.0. Fired in RAC2 by the owner, who then had a crash on Grelbin (see below). The fix is in 0.25.2 and is not confirmed in RAC2 yet.** The
+checks below were made with tests and a stand-in, not in play.
 
 | | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|
@@ -19,6 +20,17 @@ mode for 7,500 (adjusted).
   disc. No crash and no broken number. It ran with this mod's own pictures.
 - The mod itself has not read RAC3's files for this gun yet. By hand it was checked in the owner's data that they are all there, that both guns have
   a glowing part and three movements, and that the text fits the vendor.
+
+## The crash on Grelbin (0.25.1, fixed in 0.25.2)
+- Seen: after a debug warp to Grelbin with this gun in hand, the game stopped as the menu with the Weapons screen opened ("read at game address 0x02004D50").
+- Where: `CollLine`, called by `GameWorld::line`, from `Session::muzzle`, from this gun's trigger.
+- Why: the framework runs a weapon's trigger every tick it is in hand, in menus too. This gun looks for its muzzle and landing place every tick, so it asked the
+  game's collision while a menu was up. That the menu had by then reused the level's collision memory is an inference: the report does not show that memory.
+- The other four weapons made the same kind of call, less often (the stand-in counted it for all five). None had crashed from it that we know of.
+- Fix: `Session::playing()` is asked first in each weapon's trigger, and is false in menus, scenes and until the weapons are set up for a new level. As a
+  second guard, `GameWorld::line` and `GameBounce::sweep` meet nothing outside of play or with a place that is not a number.
+- Why the checks missed it: the stand-in called the trigger in play only. It now does so in every phase, changes level with shots in the air, and counts
+  collision calls outside of play: 0 for all five weapons on three discs.
 
 ## Differences from RAC3
 1. No lock-on by hand and no distance set with L1: RAC2 has neither. The gun picks the enemy ahead by itself, as RAC3's does without a lock.

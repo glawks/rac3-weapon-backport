@@ -21,9 +21,11 @@ void* g_user = nullptr;
 int g_ammo = 0;
 
 struct FakeGame final : ry3no::Game {
+    bool in_play = true;
     bool can_fire = true, has_gun = true, first_person = false;
     int poses = 0, holds = 0;
     std::vector<std::size_t> fired_at;
+    bool playing() override { return in_play; }
     bool may_fire() override { return can_fire; }
     bool aiming() override { return first_person; }
     bool muzzle(rac3::Vec offset, rac3::Vec& from, rac3::Vec& direction) override {
@@ -134,6 +136,10 @@ void check_click(const orw_service_v1& framework) {
     for (int i = 0; i < 100; ++i) CHECK(press(true, false) == 0);
     CHECK(press(false, false) == 0 && press(true, true) == 1 && press(true, false) == 0);
     // Not while he may not fire, nor in the first two thirds of a second of aiming.
+    // Nor in a menu, or before the level is entered.
+    g_game.in_play = false;
+    CHECK(press(true, true) == 0);
+    g_game.in_play = true;
     g_game.can_fire = false;
     CHECK(press(true, true) == 0);
     g_game.can_fire = true, g_game.first_person = true;

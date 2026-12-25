@@ -32,6 +32,9 @@ struct Stance {
 class Game {
 public:
     virtual ~Game() = default;
+    // Whether the level is being played. The trigger comes in menus, scenes and a level's first tick too,
+    // when the game's collision and mobys must not be asked.
+    virtual bool playing() = 0;
     // Keeps the stock gun it borrows the look of from marking targets, for this tick.
     virtual void hide_stock_targeting() = 0;
     // Whether the hero is in a state where guns fire, and whether he aims in first person.

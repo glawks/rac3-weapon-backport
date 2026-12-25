@@ -22,11 +22,13 @@ int g_shots = 0;
 rift::Assets g_assets = rift::own_assets();
 
 struct FakeGame final : rift::Game {
+    bool in_play = true;
     int hidden = 0;
     bool may = true, gun = true;
     int posed = 0, held = 0, fires = 0, clicks = 0;
     bool last = false;
     rac3::Vec muzzle;
+    bool playing() override { return in_play; }
     void hide_stock_targeting() override { ++hidden; }
     bool may_fire() override { return may; }
     bool aim(rac3::Vec at, rac3::Vec& from, rac3::Vec& along, rac3::Vec& up, rac3::Vec& side) override {
@@ -85,6 +87,9 @@ void check_trigger(const orw_service_v1& framework, float rate) {
 
     g_game = FakeGame{};
     g_ammo = 100;
+    g_game.in_play = false;  // in a menu, or before the level is entered
+    CHECK(shots_in(second, rate, 1, always) == 0 && g_game.clicks == 0);
+    g_game.in_play = true;
     CHECK(shots_in(second * 3, rate, 1, always) == 1);  // held: one
     CHECK(g_game.hidden == second * 3 && g_game.posed == 1 && g_game.held == half);
     CHECK(rifts.all().size() == 1 && rifts.all()[0].flying() && g_game.muzzle.y == -0.7f);

@@ -17,4 +17,8 @@ Function find_function(const openrac::Mod& mod, const char* ntsc, const char* nt
     return mod.function<Function>((std::string("FUN_") + pal_address).c_str());
 }
 
+// Whether the level is there to be asked about. A menu puts its own data where the game keeps some of the
+// level's, so a collision routine called then reads rubbish and can bring the game down.
+inline bool in_play(const openrac::Mod& mod) { return mod.play_status().phase == OPENRAC_PLAY_PLAYING; }
+
 }  // namespace rac3

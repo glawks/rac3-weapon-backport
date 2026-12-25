@@ -197,7 +197,9 @@ private:
         return vec(moby + 0x10) + vec(moby + 0xE0) * read<float>(record + 0x10);
     }
 
+    // Meets nothing outside of play, or from or to a place that is not a number.
     bool line(Vec from, Vec to, int flags, std::uint32_t ignored) const {
+        if (!in_play(m_mod) || !std::isfinite(length(from)) || !std::isfinite(length(to))) return false;
         const openrac::StackFrame room(m_mod, 32);
         const float points[8] = {from.x, from.y, from.z, 0.0f, to.x, to.y, to.z, 0.0f};
         m_mod.memory().write(room.address(), points);

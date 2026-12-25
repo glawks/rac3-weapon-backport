@@ -49,6 +49,7 @@ public:
         return register_weapon(*m_session.framework, mode, assets, *this, m_rifts, m_weapon);
     }
 
+    bool playing() override { return m_session.playing(); }
     void hide_stock_targeting() override { m_session.hero.hold_lancer_targeting(); }
     bool may_fire() override { return m_session.hero.may_fire(); }
 

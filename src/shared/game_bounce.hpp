@@ -27,7 +27,8 @@ public:
         Swept out;
         out.at = s.to, out.velocity = s.velocity;
         const std::uint32_t body = m_hero.body();
-        if (m_sweep == nullptr || body == 0) return out;
+        if (m_sweep == nullptr || body == 0 || !in_play(m_mod)) return out;
+        if (!std::isfinite(length(s.from)) || !std::isfinite(length(s.to))) return out;
         Request r{};
         put(r.normal, s.from), put(r.position, s.to), put(r.velocity, s.velocity);
         r.position[3] = 1.0f;

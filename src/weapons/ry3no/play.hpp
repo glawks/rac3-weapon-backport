@@ -47,6 +47,7 @@ public:
         return register_weapon(*m_session.framework, mode, assets, *this, m_missiles, m_strikes, m_weapon);
     }
 
+    bool playing() override { return m_session.playing(); }
     bool may_fire() override { return m_session.hero.may_fire(); }
     bool aiming() override { return m_session.hero.in_first_person(); }
 

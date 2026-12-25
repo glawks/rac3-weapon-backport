@@ -61,7 +61,7 @@ public:
     // After each game tick.
     void tick() {
         const openrac_play_status status = m_session.mod.play_status();
-        const bool new_level = status.loads != m_loads;
+        const bool new_level = status.loads != m_session.loads;
         // A menu lies over the level as it was, so its effects stay too.
         const bool playing = status.phase == OPENRAC_PLAY_PLAYING;
         m_draw_time.allow(playing || (!new_level && status.phase == OPENRAC_PLAY_MENU));
@@ -77,7 +77,7 @@ public:
             return;
         }
         if (new_level) {
-            m_loads = status.loads;
+            m_session.loads = status.loads;
             m_draw_time.enter_level();
             for (const auto& w : m_weapons) w->enter_level();
         }
@@ -160,7 +160,6 @@ private:
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
-    std::uint32_t m_loads = 0;
 };
 std::unique_ptr<Mod> g_mod;
 
@@ -205,4 +204,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.25.1", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.25.2", load)

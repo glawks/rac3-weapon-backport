@@ -58,6 +58,7 @@ void shoot(State& s, std::size_t level, const Candidate* seen) {
 // Each tick in hand. As in RAC3 it goes on firing while the button is down.
 void on_trigger(void* user, const orw_trigger* t) {
     State& s = *static_cast<State*>(user);
+    if (!s.game->playing()) return;
     s.game->hide_stock_targeting();
     // Half a tick of slack: added-up ticks are never exactly half a second.
     const float slack = t->tick_seconds * 0.5f;

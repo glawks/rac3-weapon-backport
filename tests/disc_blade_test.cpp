@@ -38,11 +38,13 @@ struct Counting final : rac3::Particles {
 };
 
 struct FakeGame final : blade::Game {
+    bool in_play = true;
     bool may = true, first_person = false, marked = false, sighted = false;
     int fires = 0, clicks = 0, posed = 0;
     float range = 0.0f;
     bool last = false;
     Vec muzzle;
+    bool playing() override { return in_play; }
     void hide_stock_targeting() override {}
     bool may_fire() override { return may; }
     bool aiming() override { return first_person; }
@@ -103,6 +105,9 @@ void check_trigger(const orw_service_v1& framework, float rate) {
     const auto thrown = [&] { return discs.all().back(); };
     g_game = FakeGame{};
     g_ammo = 100;
+    g_game.in_play = false;  // in a menu, or before the level is entered
+    CHECK(shots_in(second, rate, 1, true) == 0 && g_game.clicks == 0 && g_game.range == 0.0f);
+    g_game.in_play = true;
     CHECK(shots_in(second * 3, rate, 1, true) == 6 && g_ammo == 94);  // held: one every half second
     CHECK(shots_in(second, rate, 1, false) == 0 && g_game.range == 20.0f);
     // 22.5 degrees up without a target, 60.5 with one, and 0.35 a tick.

@@ -48,6 +48,7 @@ public:
 
     // ---- for the trigger ----
 
+    bool playing() override { return m_session.playing(); }
     void hide_stock_targeting() override { m_session.hero.hold_lancer_targeting(); }
     bool may_fire() override { return m_session.hero.may_fire(); }
     bool aiming() override { return m_session.hero.in_first_person(); }

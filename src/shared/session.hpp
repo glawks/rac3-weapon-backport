@@ -30,6 +30,12 @@ public:
         if (m_start_pose == nullptr) mod.error("no firing pose: this OpenRAC has no start_equipped_item_animation");
     }
 
+    // Whether the weapons are set up for the level that is being played, and it is.
+    bool playing() const {
+        const openrac_play_status now = mod.play_status();
+        return now.phase == OPENRAC_PLAY_PLAYING && now.loads == loads;
+    }
+
     bool pal() const { return mod.version() == "pal"; }
 
     // Where a shot leaves the held gun, short of any wall, and which way. `offset` is in the gun's own axes.
@@ -100,6 +106,7 @@ public:
     Rumble rumble;
     const orw_service_v1* framework = nullptr;
     const float seconds;  // in a game tick
+    std::uint32_t loads = 0;  // which level the weapons are set up for, by play_status().loads
 
 private:
     using StartPose = void (*)();

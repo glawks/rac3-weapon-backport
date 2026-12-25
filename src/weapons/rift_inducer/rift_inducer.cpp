@@ -29,6 +29,7 @@ State g_state;
 // a press during the wait is lost.
 void on_trigger(void* user, const orw_trigger* t) {
     State& s = *static_cast<State*>(user);
+    if (!s.game->playing()) return;
     s.game->hide_stock_targeting();
     // Half a tick of slack: added-up ticks are never exactly half a second.
     const float slack = t->tick_seconds * 0.5f;
