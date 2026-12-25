@@ -2,9 +2,9 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "author": "glawks",
-  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. The Annihilator fires fast rockets that fly straight and throw mines from V2 on; at V5 it becomes the Decimator, whose rockets split into small ones that home in. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
+  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. The Annihilator fires fast rockets that fly straight and throw mines from V2 on; at V5 it becomes the Decimator, whose rockets split into small ones that home in. The Nitro Launcher lobs explosive charges with a wide blast that leaves an acid cloud from V2 on; at V5 it becomes the Nitro Eruptor, whose blast throws out a ring of shots. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
   "license": "GPL-3.0-or-later",
   "api": "1.42",
   "multiplayer": "solo",
@@ -93,6 +93,26 @@
       ],
       "description": "RAC2: adjusted for this game. RAC3: the original game's values. Both share one XP total, so the level shown can change. Applies at the next start.",
       "section": "Annihilator"
+    },
+    {
+      "key": "nitro_launcher_enabled",
+      "name": "Nitro Launcher",
+      "type": "bool",
+      "default": true,
+      "description": "Adds the Nitro Launcher, which becomes the Nitro Eruptor at V5. It lobs explosive charges a short way; a mark on the ground shows where the next one lands. Off keeps its saved ammo and XP. Applies at the next start.",
+      "section": "Nitro Launcher"
+    },
+    {
+      "key": "nitro_launcher_balance",
+      "name": "Nitro Launcher balance",
+      "type": "choice",
+      "default": "rac2",
+      "choices": [
+        { "value": "rac2", "name": "RAC2" },
+        { "value": "rac3", "name": "RAC3" }
+      ],
+      "description": "RAC2: adjusted for this game. RAC3: the original game's values. Both share one XP total, so the level shown can change. Applies at the next start.",
+      "section": "Nitro Launcher"
     }
   ]
 }

@@ -103,3 +103,13 @@ hum("rift_open.wav")
 launch("annihilator_shot.wav", 51, 1, 0.0, 0.9)
 launch("decimator_shot.wav", 52, 2, 0.05, 0.9)
 sweep("mine_bounce.wav", 53, 0.15, 900, 500, 0.4)
+
+
+def thump(name, seed, seconds):
+    """A deep note that falls away under a puff of air: a charge leaving its tube."""
+    air = noise(seed, lambda t: min(0.7 + 0.8 * t, 0.96))
+    write(name, seconds, lambda t: 0.7 * math.sin(2 * math.pi * (60 * t + 9 * (1.0 - math.exp(-t * 14.0)))) * math.exp(-t * 9.0)
+          + air(t) * math.exp(-t * 7.0) * 0.8)
+
+
+thump("nitro_shot.wav", 61, 0.7)

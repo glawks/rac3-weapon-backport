@@ -18,11 +18,15 @@ enemy to enemy, and at V5 they split. It has not been seen in the game yet.
 The fourth is the Annihilator, whose fifth level is the Decimator. It fires fast rockets that fly straight. From V2 to V4 they
 throw mines that bounce, go for enemies and go off beside them, and at V5 small rockets that home in. It has not been seen in the game yet.
 
+The fifth is the Nitro Launcher, whose fifth level is the Nitro Eruptor. It lobs charges a short way, to the enemy ahead or
+where a mark on the ground shows, and their blast is wide. From V2 to V4 it leaves an acid cloud, and at V5 it throws out small
+shots all around. It has not been seen in the game yet.
+
 - Needs Custom Weapon Framework 0.61.0 or later, which is not released yet: build it from that repository's branch `dev`.
   From 0.67.0 the icons are sharper, and from 0.68.0 (branch `claude/project-thread-tespan`) the weapons are on a page named
   "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
-- No RAC3 file is included or needed. If Ratchet & Clank 3 is installed in OpenRAC too, the guns, the missiles, the mines, their
+- No RAC3 file is included or needed. If Ratchet & Clank 3 is installed in OpenRAC too, the guns, the missiles, the mines, the charges, their
   glow, the black holes' pictures, the sounds, the icons and the vendor's texts are taken from it. Without it the Lancer is held and this mod's own
   pictures and sounds are used.
 
@@ -34,8 +38,9 @@ throw mines that bounce, go for enemies and go off beside them, and at V5 small 
 
 `-DORW_FRAMEWORK_DIR=<a checkout of custom-weapon-framework>` also tests against the framework's own registry. The
 plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.md),
-[`docs/rift_inducer/`](docs/rift_inducer/RIFT_INDUCER_IMPLEMENTATION_PLAN.md), [`docs/disc_blade/`](docs/disc_blade/DISC_BLADE_RESULTS.md) and
-[`docs/annihilator/`](docs/annihilator/ANNIHILATOR_RESULTS.md).
+[`docs/rift_inducer/`](docs/rift_inducer/RIFT_INDUCER_IMPLEMENTATION_PLAN.md), [`docs/disc_blade/`](docs/disc_blade/DISC_BLADE_RESULTS.md),
+[`docs/annihilator/`](docs/annihilator/ANNIHILATOR_RESULTS.md) and
+[`docs/nitro_launcher/`](docs/nitro_launcher/NITRO_LAUNCHER_RESULTS.md).
 
 `src/mod.cpp` finds the framework and runs the weapons. `src/shared/` is what they all use, and each weapon has its own
 folder in `src/weapons/`, whose `play.hpp` is its side of the running game.

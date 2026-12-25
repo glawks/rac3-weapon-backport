@@ -53,6 +53,8 @@ public:
     // Effect picture `number` as it is, and as a .png.
     EffectPicture effect(int number) const;
     Bytes effect_picture(int number) const;
+    // Picture `number` of the particles, which have a list of their own.
+    EffectPicture particle(int number) const;
     // The icon of picture id `id` as the HUD draws it, as a .png.
     Bytes icon(int id) const;
     // Text `id` in the disc's first language, without its colours and the like. Empty for none.
@@ -63,6 +65,7 @@ public:
 
 private:
     Bytes section(std::size_t number) const;
+    EffectPicture picture_at(std::size_t palette, std::size_t pixels, std::size_t width, std::size_t height) const;
 
     Bytes m_file, m_index, m_core;
     std::size_t m_bank_end = 0;

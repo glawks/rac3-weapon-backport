@@ -195,8 +195,19 @@ EffectPicture Rac3Level::effect(int number) const {
     const std::size_t count = place(m_index, 0x58), table = place(m_index, 0x5C), bank = place(m_index, 0x68);
     if (number < 0 || static_cast<std::size_t>(number) >= count) fail("no effect picture " + std::to_string(number));
     const std::size_t entry = table + static_cast<std::size_t>(number) * 16;
-    const std::size_t palette = bank + place(m_index, entry), pixels = bank + place(m_index, entry + 4);
-    const std::size_t width = place(m_index, entry + 8), height = place(m_index, entry + 12), size = width * height;
+    return picture_at(bank + place(m_index, entry), bank + place(m_index, entry + 4), place(m_index, entry + 8), place(m_index, entry + 12));
+}
+
+// They are square, and a word lies between the places of the palette and the pixels.
+EffectPicture Rac3Level::particle(int number) const {
+    const std::size_t count = place(m_index, 0x50), table = place(m_index, 0x54), bank = place(m_index, 0x64);
+    if (number < 0 || static_cast<std::size_t>(number) >= count) fail("no particle picture " + std::to_string(number));
+    const std::size_t entry = table + static_cast<std::size_t>(number) * 16, side = place(m_index, entry + 12);
+    return picture_at(bank + place(m_index, entry), bank + place(m_index, entry + 8), side, side);
+}
+
+EffectPicture Rac3Level::picture_at(std::size_t palette, std::size_t pixels, std::size_t width, std::size_t height) const {
+    const std::size_t size = width * height;
     if (width == 0 || height == 0 || width > 1024 || height > 1024) fail("an effect picture of a strange size");
     if (palette > m_core.size() || m_core.size() - palette < EffectPicture::kPalette || pixels > m_core.size() ||
         m_core.size() - pixels < size) {

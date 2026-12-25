@@ -122,6 +122,23 @@ def mine():
                        {"points": tips, "faces": sides, "colour": [1.0, 0.35, 0.05, 1.0]}])
 
 
+def charge():
+    """A ball of radius 0.94 with a band around its middle out to 1."""
+    def turned(profile):
+        points = [(out * math.cos(math.radians(30 * i)), out * math.sin(math.radians(30 * i)), high)
+                  for out, high in profile for i in range(12)]
+        faces = []
+        for k in range(len(profile) - 1):
+            for i in range(12):
+                a, b, c, d = k * 12 + i, k * 12 + (i + 1) % 12, k * 12 + 12 + i, k * 12 + 12 + (i + 1) % 12
+                faces += [(a, b, d), (a, d, c)]
+        return points, faces
+    ball = [(0.94 * math.cos(math.radians(t)), 0.94 * math.sin(math.radians(t))) for t in range(-90, 91, 30)]
+    (points, faces), (rim, band) = turned(ball), turned([(0.9, -0.2), (1.0, -0.16), (1.0, 0.16), (0.9, 0.2)])
+    write("nitro_charge.glb", [{"points": points, "faces": faces, "colour": [0.55, 0.57, 0.62, 1.0]},
+                               {"points": rim, "faces": band, "colour": [1.0, 0.35, 0.05, 1.0]}])
+
+
 def marker():
     """Two rings across +X, the outer of radius 0.8, with a pair of ticks out to 1 on each side."""
     points, faces = [], []
@@ -189,6 +206,7 @@ def pictures():
 
 missile()
 mine()
+charge()
 marker()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's
 glow("glow_orange.glb", (2.0, 0.5, 0.25))  # 0x2040FF, from V2 on

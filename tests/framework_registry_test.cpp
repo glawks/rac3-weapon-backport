@@ -13,6 +13,7 @@
 #endif
 #include "weapons/annihilator/annihilator.hpp"
 #include "weapons/disc_blade/disc_blade.hpp"
+#include "weapons/nitro_launcher/nitro_launcher.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
@@ -79,6 +80,22 @@ void check_annihilator() {
         CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
         CHECK(registry.fire(h) == orw::Result::Ok && registry.state(h)->ammo == 19 && registry.state(rift)->ammo == 8);
         const auto& points = rac3::annihilator::balance(mode).xp_points;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
+            CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
+        }
+    }
+}
+
+// The Nitro Launcher, on its own and beside another weapon.
+void check_nitro_launcher() {
+    static const rac3::nitro_launcher::Assets assets = rac3::nitro_launcher::own_assets();
+    for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
+        orw::Registry registry;
+        const orw::Handle rift = add_rift(registry, mode), h = add(registry, rac3::nitro_launcher::describe(mode, assets));
+        CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
+        CHECK(registry.fire(h) == orw::Result::Ok && registry.state(h)->ammo == 7 && registry.state(rift)->ammo == 8);
+        const auto& points = rac3::nitro_launcher::balance(mode).xp_points;
         for (std::size_t i = 0; i < points.size(); ++i) {
             registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
             CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
@@ -246,5 +263,6 @@ int main() {
     check_rift_inducer();
     check_disc_blade();
     check_annihilator();
+    check_nitro_launcher();
     return report();
 }

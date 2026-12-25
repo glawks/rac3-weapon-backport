@@ -19,6 +19,7 @@
 #include "shared/weapon.hpp"
 #include "weapons/annihilator/play.hpp"
 #include "weapons/disc_blade/play.hpp"
+#include "weapons/nitro_launcher/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
 #include "weapons/ry3no/play.hpp"
 
@@ -51,6 +52,9 @@ public:
         });
         add<rac3::annihilator::Play>("Annihilator", "annihilator", [this](rac3::annihilator::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, annihilator_assets());
+        });
+        add<rac3::nitro_launcher::Play>("Nitro Launcher", "nitro_launcher", [this](rac3::nitro_launcher::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, nitro_launcher_assets());
         });
     }
 
@@ -147,6 +151,12 @@ private:
         return rac3::annihilator::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::nitro_launcher::Assets nitro_launcher_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Nitro Launcher", data, folder)) return rac3::nitro_launcher::own_assets();
+        return rac3::nitro_launcher::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -195,4 +205,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.24.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.25.0", load)

@@ -13,6 +13,8 @@
 #include "shared/picture.hpp"
 #include "shared/rac3_data.hpp"
 #include "weapons/annihilator/assets.hpp"
+#include "weapons/nitro_launcher/assets.hpp"
+#include "weapons/nitro_launcher/pictures.hpp"
 #include "weapons/rift_inducer/assets.hpp"
 #include "weapons/rift_inducer/pictures.hpp"
 #include "weapons/ry3no/assets.hpp"
@@ -265,6 +267,17 @@ int main() {
     CHECK(fs::exists(folder / "guns" / fired.mine.mesh) && fired.heavy_mine.scale == 2.0f * fired.mine.scale);
     CHECK(fired.seeker.mesh == "assets/missile.glb");  // it was not among them
 
+    // The Nitro Launcher's, and its charge.
+    for (const int c : {6245, 199920, 199921, 199922, 6277, 6234}) give(c);
+    const nitro_launcher::Assets lobbed = nitro_launcher::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    for (const nitro_launcher::Gun& g : lobbed.guns) {
+        CHECK(fs::exists(folder / "guns" / g.model) && fs::exists(folder / "guns" / g.glow) && fs::exists(folder / "guns" / g.whole));
+        CHECK(g.unfold == 0.25f && g.kick == 0.5f && g.rest == 0.0f);  // its second is a still one
+    }
+    CHECK(lobbed.guns[0].scale == 0.0511215f && lobbed.guns[4].scale == 0.0558938f && lobbed.guns[3].model != lobbed.guns[0].model);
+    CHECK(fs::exists(folder / "guns" / lobbed.charge.mesh) && lobbed.charge.scale == 0.00789418f * 1.25f);
+    CHECK(lobbed.pictures.size() == nitro_launcher::kArts);
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -291,6 +304,21 @@ int main() {
         const annihilator::Assets rockets = annihilator::rac3_assets(real, folder / "mod", say);
         for (const annihilator::Clip& c : rockets.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / rockets.icon)).width == 32 && !rockets.guns[4].model.empty());
+        const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
+        for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);
+        std::printf("%s\n", nitro.description.c_str());
+        std::size_t room = 0;
+        for (const EffectPicture& p : nitro.pictures) {
+            CHECK(p.valid());
+            room += p.palette.size() + p.pixels.size();
+        }
+        std::printf("the Nitro Launcher's pictures: %zu bytes\n", room);
+        for (const nitro_launcher::Gun& g : nitro.guns) {
+            CHECK(!g.model.empty());
+            std::printf("%s: glow %s, %.3f, %.3f and %.3f seconds\n", g.model.c_str(), g.glow.empty() ? "none" : g.glow.c_str(),
+                        static_cast<double>(g.unfold), static_cast<double>(g.rest), static_cast<double>(g.kick));
+        }
         for (const rift_inducer::Gun& g : rift.guns) {
             std::printf("%s: %.3f and %.3f seconds\n", g.model.c_str(), static_cast<double>(g.unfold), static_cast<double>(g.recoil));
         }
