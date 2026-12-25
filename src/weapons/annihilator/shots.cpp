@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <utility>
 
 #include "shared/damage.hpp"
@@ -32,7 +33,7 @@ constexpr float kQuiet = 10.0f;             // ticks
 // The small rocket
 constexpr float kSeekerLife = 300.0f, kSeekerBlind = 16.0f, kSeekerSize = 0.25f, kSeekerReach = 1.0f;
 constexpr float kLooks = 15.0f, kLooksOn = 30.0f, kLooksOnFrom = 61.0f;
-constexpr float kClaim = 200.0f;            // ticks no other goes for the same enemy
+constexpr float kLooksEvery = 6.0f;         // ticks, while it has none
 
 bool in_level(Vec p) {
     const auto in = [](float v) { return v >= 2.0f && v <= 1021.0f; };
@@ -63,7 +64,7 @@ void Shots::clear() {
     m_rockets.clear();
     m_mines.clear();
     m_seekers.clear();
-    m_claims.clear();
+    m_after.clear();
 }
 
 void Shots::fire(std::size_t level, Vec from, Vec way) {
@@ -79,6 +80,10 @@ void Shots::fire(std::size_t level, Vec from, Vec way) {
 
 void Shots::tick(Vec hero, Vec eye, Field& field) {
     // What a rocket throws moves from the next tick on.
+    m_after.clear();
+    for (const Seeker& s : m_seekers) {
+        if (s.target) m_after.push_back(s.target);
+    }
     each(m_seekers, [&](Seeker& s) { return chase(s, field); });
     each(m_mines, [&](Mine& m) { return roll(m, field); });
     each(m_rockets, [&](Rocket& r) {
@@ -87,8 +92,6 @@ void Shots::tick(Vec hero, Vec eye, Field& field) {
         if (!flies && r.life > 0.0f) end(r, contact, eye, field);
         return flies;
     });
-    for (Claim& c : m_claims) c.left -= m_ticks;
-    m_claims.erase(std::remove_if(m_claims.begin(), m_claims.end(), [](const Claim& c) { return c.left <= 0.0f; }), m_claims.end());
 }
 
 // False when it is over. Its life is above 0 then if it met something.
@@ -237,24 +240,26 @@ void Shots::send_seeker(std::size_t level, Vec at, Vec velocity, float speed, fl
     m_seekers.push_back(s);
 }
 
-// Its target is gone, or it never had one: the nearest enemy no other goes for.
+// Its target is gone, or it never had one: the enemy that the fewest others go for, the nearest of those.
+// RAC2-adjusted: RAC3 has one small rocket to an enemy and each look only once, so the rest fly off into the sky.
 void Shots::look_for_target(Seeker& s, Field& field) {
     s.target = {};
-    s.looks = false;
+    s.look_wait -= m_ticks;
+    if (s.look_wait > 0.0f) return;
+    s.look_wait = kLooksEvery;
+    std::ptrdiff_t fewest = 0;
     for (const Near& n : field.near(s.at, s.age >= kLooksOnFrom ? kLooksOn : kLooks)) {
-        const bool taken = std::any_of(m_claims.begin(), m_claims.end(), [&](const Claim& c) { return same(c.target, n.target); });
-        if (!n.enemy || taken) continue;
-        m_claims.push_back({n.target, kClaim});
-        s.target = n.target;
-        s.looks = true;
-        return;
+        if (!n.enemy) continue;
+        const auto others = std::count_if(m_after.begin(), m_after.end(), [&](Target t) { return same(t, n.target); });
+        if (!s.target || others < fewest) s.target = n.target, fewest = others;
     }
+    if (s.target) m_after.push_back(s.target);
 }
 
 bool Shots::chase(Seeker& s, Field& field) {
     s.age += m_ticks;
     Vec aim;
-    if (s.looks && (!s.target || !field.follow(s.target, aim))) look_for_target(s, field);
+    if (!s.target || !field.follow(s.target, aim)) look_for_target(s, field);
     const Vec before = s.at;
     s.front = unit(s.velocity, s.front);
     s.side = unit(cross(s.front, kUp), s.side);
@@ -265,11 +270,7 @@ bool Shots::chase(Seeker& s, Field& field) {
     s.velocity = turned(turned(s.velocity, s.side, s.weave * kDegree * m_ticks), s.up, s.weave * kDegree * m_ticks);
     s.at = s.at + s.velocity * (m_ticks / kSecond);
     s.life -= m_ticks;
-    const auto over = [&] {
-        m_claims.clear();  // of all of them, as in RAC3
-        return false;
-    };
-    if (s.life <= 0.0f || !in_level(s.at)) return over();
+    if (s.life <= 0.0f || !in_level(s.at)) return false;
     if (s.age >= kSeekerBlind) {
         Sweep sweep;
         sweep.from = before, sweep.to = s.at, sweep.velocity = s.velocity;
@@ -281,7 +282,7 @@ bool Shots::chase(Seeker& s, Field& field) {
                 field.hit(n.target.slot, kSplashHit, m_balance->damage[s.level] * kSeekerDamage, s.at, s.velocity);
             }
             field.burst(s);
-            return over();
+            return false;
         }
     }
     s.velocity = unit(s.velocity, s.front) * std::min(s.speed, s.most);

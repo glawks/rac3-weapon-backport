@@ -182,14 +182,15 @@ void check_seekers(float t) {
         run.shots.fire(4, kHero, kEast);
         run.go(0.3f);
         CHECK(run.shots.seekers().size() == 7);
-        // Each enemy has one after it, and the rest fly on alone.
+        // Each enemy has at least one after it, and none many more than another.
         std::vector<int> after;
         for (const Seeker& s : run.shots.seekers()) {
             CHECK(close(length(s.velocity), std::min(length(s.velocity), s.most), 1e-3f));
             if (s.target) after.push_back(s.target.slot);
         }
         std::sort(after.begin(), after.end());
-        CHECK(!after.empty() && std::adjacent_find(after.begin(), after.end()) == after.end());
+        for (int i = 0; i < 4; ++i) CHECK(std::count(after.begin(), after.end(), i) <= 3);
+        CHECK(after.size() >= 6);
         run.go(5.5f);
         CHECK(run.shots.seekers().empty());
         sent += 7;
@@ -198,6 +199,25 @@ void check_seekers(float t) {
     }
     std::printf("%d small rockets hit %d of 32 enemies\n", sent, met);
     CHECK(met >= 12);
+}
+
+// One enemy, met by the rocket itself, or a way off from the wall it hits: all of them go for it.
+void check_one_enemy(float t) {
+    for (const Vec foe : {Vec{509, 500, 101}, Vec{504, 508, 101}, Vec{492, 512, 101}}) {
+        int hits = 0;
+        for (std::uint32_t seed = 1; seed <= 8; ++seed) {
+            Run run(t, seed);
+            run.yard.far = 510.0f;
+            run.yard.foes = {{foe, 10000.0f}};
+            run.shots.fire(4, kHero, kEast);
+            run.go(0.3f);
+            const auto before = run.yard.foes[0].hits;
+            run.go(5.5f);
+            hits += run.yard.foes[0].hits - before;
+        }
+        std::printf("one enemy at %.0f %.0f: %d of 56 hit it\n", foe.x, foe.y, hits);
+        CHECK(hits >= 28);  // the others meet the ground beside it
+    }
 }
 
 // Keeps count, and notes when each flare came.
@@ -269,6 +289,7 @@ int main() {
         check_rocket(ticks);
         check_mines(ticks);
         check_seekers(ticks);
+        check_one_enemy(ticks);
     }
     check_effects();
     return report();

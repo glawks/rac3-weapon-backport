@@ -50,7 +50,7 @@ struct Seeker {
     float speed = 0.0f, most = 0.0f, faster = 0.0f;  // units a second, and more each tick
     float life = 0.0f, age = 0.0f;                   // ticks
     Target target;
-    bool looks = true;        // until it has looked in vain
+    float look_wait = 0.0f;   // ticks until it looks for one again
     float weave = 0.0f, weave_rate = 0.0f;           // radians, and degrees a tick
     float wander_a = 0.0f, wander_b = 0.0f;          // radians
     float turn = 0.0f;                               // radians a tick
@@ -114,10 +114,6 @@ public:
     void send_seeker(std::size_t level, Vec at, Vec velocity, float speed, float most, float faster);
 
 private:
-    struct Claim {
-        Target target;
-        float left;  // ticks
-    };
     bool fly(Rocket& r, Vec hero, Field& field, Contact& contact);
     void end(const Rocket& r, const Contact& contact, Vec eye, Field& field);
     bool roll(Mine& m, Field& field);     // false when it is over
@@ -131,7 +127,7 @@ private:
     std::vector<Rocket> m_rockets;
     std::vector<Mine> m_mines;
     std::vector<Seeker> m_seekers;
-    std::vector<Claim> m_claims;
+    std::vector<Target> m_after;  // what each small rocket goes for, in this tick
     std::uint32_t m_next = 1;
 };
 

@@ -1,6 +1,6 @@
 # Annihilator: results
 
-**State: built as 0.24.0, checked outside the game, not seen in RAC2 yet.** Everything below was checked with tests and a stand-in, not in play.
+**State: built as 0.24.0. The owner has fired V5 in RAC2; its homing is corrected in 0.25.1, which has not been seen there yet.** Everything below was checked with tests and a stand-in, not in play.
 
 | | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|
@@ -27,6 +27,8 @@
 7. A mine's bounce is heard at most every 10 ticks, and only when it is more than a touch.
 8. A rocket keeps the upgrade level the gun had when it left.
 9. On PAL the smoke behind the small rockets is missing: RAC2's routine for it was not found there. Rumble and gun timing are NTSC-U's, scaled.
+10. V5's small rockets share the enemies that are there, evenly, and one without a target looks again every 6 ticks. RAC3's code gives each enemy
+   one small rocket, and each looks only once: the rest fly off. The owner saw that in 0.24.0 or 0.25.0 and reported it, so 0.25.1 changes it.
 
 ## To look at in RAC2
 Where rockets leave the barrel, and how the gun sits in the hand. The mark after the lock. Whether mines bounce, roll to enemies and go off. V5's small rockets
