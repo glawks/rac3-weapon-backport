@@ -32,8 +32,12 @@ public:
         m_result = disc == "ntsc2" ? 0x001BAF00 : 0x001BAF80;
     }
 
-    bool shot(Vec from, Vec to, Contact& contact) override {
-        if (!line(from, to, 0, m_hero.body())) return false;
+    bool shot(Vec from, Vec to, Contact& contact) override { return shot_past(from, to, {}, contact); }
+
+    // The same for one that is going through `ignored`, if that is a moby still.
+    bool shot_past(Vec from, Vec to, Target ignored, Contact& contact) {
+        const std::uint32_t through = address(ignored.slot);
+        if (!line(from, to, 0, through != 0 && identity(through) == ignored.identity ? through : m_hero.body())) return false;
         const openrac::gaddr result = m_mod.relocate(m_result);
         const auto moby = m_mod.memory().read<std::uint32_t>(result + 0x18);
         if (moby != 0) {
@@ -50,6 +54,13 @@ public:
     bool ground(Vec from, Vec to, Vec& point) override {
         if (!line(from, to, 2, 0)) return false;
         point = hit_point(from, to);
+        return true;
+    }
+
+    // Whether the level alone is between two places, and where.
+    bool wall(Vec from, Vec to, Contact& contact) {
+        if (!line(from, to, 2, 0)) return false;
+        contact = {hit_point(from, to), -1, hit_normal(from - to)};
         return true;
     }
 
@@ -134,6 +145,8 @@ public:
         const auto kind = read<std::uint32_t>(moby + 0x24);
         return in_memory(kind) && read<std::int16_t>(kind + 0x46) == 5;
     }
+    // moby_is_in_special_class_range: a crate or the like.
+    bool is_breakable(std::uint32_t moby) const { return read<std::uint16_t>(moby + 0xAA) - 500u < 41u; }
     // moby_get_private_value_0: its health, and at +0x10 how high up to aim. 0 for a moby without.
     std::uint32_t target_record(std::uint32_t moby) const {
         const auto own = read<std::uint32_t>(moby + 0x68);
@@ -180,8 +193,6 @@ private:
     }
 
     bool drawn(std::uint32_t moby) const { return read<std::uint8_t>(moby + 0x31) != 0; }
-    // moby_is_in_special_class_range
-    bool is_breakable(std::uint32_t moby) const { return read<std::uint16_t>(moby + 0xAA) - 500u < 41u; }
     Vec aim_point(std::uint32_t moby, std::uint32_t record) const {
         return vec(moby + 0x10) + vec(moby + 0xE0) * read<float>(record + 0x10);
     }

@@ -9,6 +9,7 @@
 #include <string>
 
 #include "weapons/disc_blade/disc_blade.hpp"
+#include "weapons/disc_blade/looks.hpp"
 
 using rac3::BalanceMode;
 using rac3::Vec;
@@ -22,6 +23,19 @@ orw_trigger_fn g_trigger = nullptr;
 void* g_user = nullptr;
 int g_ammo = 0;
 blade::Assets g_assets = blade::own_assets();
+
+struct Counting final : rac3::Particles {
+    std::size_t count = 0;
+    void add(const rac3::Ember&) override { ++count; }
+    void add(const rac3::Fade&) override { ++count; }
+    void add(const rac3::Flame&) override { ++count; }
+    void add(const rac3::Flare&) override { ++count; }
+    void add(const rac3::Streak&) override { ++count; }
+    void add(const rac3::Dome&) override { ++count; }
+    void add(const rac3::Puff&) override { ++count; }
+    void add(const rac3::Glare&) override { ++count; }
+    void add(const rac3::Debris&) override { ++count; }
+};
 
 struct FakeGame final : blade::Game {
     bool may = true, first_person = false, marked = false, sighted = false;
@@ -167,6 +181,23 @@ int main() {
     const blade::Assets bare = blade::rac3_assets(nowhere, nowhere, [&](const std::string&) { ++parts; });
     CHECK(parts == 7 && bare.disc.file == g_assets.disc.file && bare.guns[0].model.empty() && bare.icon == g_assets.icon);
     CHECK(bare.menu_pictures == g_assets.menu_pictures && bare.noises[0].file == g_assets.noises[0].file);
+
+    // Every level's disc ends in a blast of its own that runs out, V4's the largest by far.
+    std::size_t made[5] = {};
+    for (std::size_t level = 0; level < 5; ++level) {
+        Counting particles;
+        blade::Looks looks(particles);
+        looks.begin({{0.0f, 0.0f, 2.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}});
+        blade::Disc disc;
+        disc.level = level;
+        disc.position = {10.0f, 0.0f, 1.0f};
+        looks.burst(disc, {10.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f});
+        for (int i = 0; i < 60; ++i) looks.tick_blasts();
+        made[level] = particles.count;
+        for (int i = 0; i < 60; ++i) looks.tick_blasts();
+        CHECK(particles.count == made[level] && made[level] > 0);
+    }
+    CHECK(made[0] == made[1] && made[1] == made[2] && made[3] > 4 * made[2] && made[4] < made[2]);
 
     g_answer = ORW_E_INVALID;
     std::uint32_t weapon = 0;

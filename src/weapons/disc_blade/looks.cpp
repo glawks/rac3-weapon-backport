@@ -42,6 +42,7 @@ void Looks::clear() {
     m_quads.clear();
     m_glints.clear();
     m_ribbons.clear();
+    m_blasts.clear();
 }
 
 void Looks::add(const Quad& q) {
@@ -235,6 +236,35 @@ void Looks::glance(const Disc& d) {
     flare(1.5f, 2.0f, 0x2D, 1);
 }
 
-void Looks::burst(const Disc&) {}
+// The end of disc_blade_projectile_update. V4's shakes the camera too and bends the light around it, which
+// Blasts cannot.
+void Looks::burst(const Disc& d, Vec ground, Vec normal) {
+    Blast b;
+    b.at = d.position;
+    b.sparks = b.sparks2 = b.sparks3 = 1;
+    if (last(d.level)) {
+        b.scale = 0.5f;
+        b.smoke = 10;
+        b.colours = {0x384EFF, 0x33FF, 0x404FFF, 0x20FF, 0x8FFF, 0x30FF, 0x7F60A0FF, 0x280000FF, 0x30FF};
+        m_blasts.add(b, m_eye.at);
+        return;
+    }
+    b.smoke = 20;
+    b.dome = true;
+    if (d.level >= 2) {
+        b.colours = {0xF78E38, 0xF76300, 0xFF7F40, 0xFF2000, 0xFF8F00, 0xFF6430, 0x7FFFA060, 0x28FF0000, 0xFF6430};
+    }
+    if (d.level == 3) {
+        b.scale = 0.5f;
+        b.sparks = 25, b.sparks2 = b.sparks3 = 20;
+        b.glares = 45;
+        b.ground_burst = true;
+        b.surface = ground, b.normal = normal;
+    } else {
+        b.scale = 0.3f;
+        b.debris = 1;
+    }
+    m_blasts.add(b, m_eye.at);
+}
 
 }  // namespace rac3::disc_blade

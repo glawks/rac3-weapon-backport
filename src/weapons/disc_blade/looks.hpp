@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "shared/blast.hpp"
 #include "shared/particles.hpp"
 #include "shared/quads.hpp"
 #include "shared/random.hpp"
@@ -26,15 +27,17 @@ struct Eye {
 
 class Looks {
 public:
-    explicit Looks(Particles& particles, std::uint32_t seed = 3) : m_particles(particles), m_random(seed) {}
+    explicit Looks(Particles& particles, std::uint32_t seed = 3) : m_particles(particles), m_random(seed), m_blasts(particles) {}
 
     // A new tick's picture. The rest goes between this and quads().
     void begin(const Eye& eye);
     void draw(const std::vector<Disc>& discs);
     // One bounced, or went through an enemy.
     void glance(const Disc& disc);
-    // One is over.
-    void burst(const Disc& disc);
+    // One is over. The normal is that of the surface it stands on, at `ground`, and none in the open.
+    void burst(const Disc& disc, Vec ground, Vec normal);
+    // The blasts' next tick, after all that this one adds.
+    void tick_blasts() { m_blasts.tick(m_eye.at); }
 
     const Quads& quads() const { return m_quads; }
     // The flashes of this tick's bounces, a kind of particle Particles does not have.
@@ -61,6 +64,7 @@ private:
 
     Particles& m_particles;
     Random m_random;
+    Blasts m_blasts;
     Eye m_eye;
     Quads m_quads;
     std::vector<Glint> m_glints;

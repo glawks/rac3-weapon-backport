@@ -116,7 +116,12 @@ public:
         return true;
     }
 
-    bool wall(Vec from, Vec to, Vec& normal) override { return m_session.world.wall(from, to, normal); }
+    bool wall(Vec from, Vec to, Vec& normal) override {
+        Contact contact;
+        if (!m_session.world.wall(from, to, contact)) return false;
+        normal = contact.normal;
+        return true;
+    }
 
     bool chase(Target target, Vec& aim) override {
         const std::uint32_t at = m_session.world.address(target.slot);
@@ -156,7 +161,15 @@ public:
 
     void burst(const Disc& disc) override {
         play(Noise::Burst, disc.position);
-        m_looks.burst(disc);
+        // What V4's ring of flame runs along: explosion_update asks its collision for all within 1.
+        Contact ground;
+        if (disc.level == 3) {
+            for (const Vec way : {Vec{0.0f, 0.0f, -1.0f}, unit(disc.velocity), Vec{1.0f, 0.0f, 0.0f}, Vec{-1.0f, 0.0f, 0.0f},
+                                  Vec{0.0f, 1.0f, 0.0f}, Vec{0.0f, -1.0f, 0.0f}}) {
+                if (m_session.world.wall(disc.position, disc.position + way, ground)) break;
+            }
+        }
+        m_looks.burst(disc, ground.point, ground.normal);
     }
 
     // ---- for the mod ----
@@ -192,6 +205,7 @@ public:
         m_discs.tick(m_session.hero.position(), m_session.hero.side(), aiming(), level, m_balance->damage[level], *this);
         // Without a camera nothing can face it.
         if (m_quads.ready() && length(view.up) > 0.5f) m_looks.draw(m_discs.all());
+        m_looks.tick_blasts();
         for (const Glint& g : m_looks.glints()) m_session.particles.add(g);
         m_quads.seen(m_looks.quads());
         show_discs();
