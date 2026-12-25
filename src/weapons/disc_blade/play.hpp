@@ -235,8 +235,12 @@ private:
     static constexpr std::uint32_t kCrateHit = 0x10000;  // RAC3's
     static constexpr std::size_t kMostHums = 6;          // the nearest: a V5 volley would take every voice
 
+    // Never a crate: disc_blade_update calls gun_target with 0 for its last argument, which leaves them out. A
+    // disc thrown up at one would not come down on it, as it homes in on enemies only.
     bool best(Vec from, Vec along, const Cone& cone, Candidate& found) const {
-        const std::vector<Candidate> all = pick_targets(from, along, cone, m_session.world.candidates(), 1,
+        std::vector<Candidate> near = m_session.world.candidates();
+        near.erase(std::remove_if(near.begin(), near.end(), [](const Candidate& c) { return c.breakable; }), near.end());
+        const std::vector<Candidate> all = pick_targets(from, along, cone, near, 1,
                                                         [&](const Candidate& c) { return m_session.world.sees(from, c); });
         if (all.empty()) return false;
         found = all.front();

@@ -1,6 +1,11 @@
 # Disc Blade Gun: results
 
-**State: built, checked outside the game, not seen in RAC2 yet.** Everything below was checked with tests and a stand-in, not in play.
+**State: built, and fired in RAC2 by the owner on 2026-12-25 (gun, icon and mark seen).** The rest was checked with tests and a stand-in.
+
+**Corrected in 0.25.3:** discs flew off high when a crate was marked. RAC3's `disc_blade_update` calls `gun_target` with 0 for its last argument,
+which leaves crates out; this mod marked them. The disc then got the steep throw meant for an enemy (60.5 degrees) without the homing that
+brings it down. In the stand-in it rose 18 units over its target; now it takes the throw without a target, 22.5 degrees and falling, which
+rises 2. With an enemy marked it goes up a little and curves down onto it, as before and as in RAC3.
 
 ## What there is
 - The Disc Blade Gun, the Multi-Disc Gun at V5, as a weapon of its own in `src/weapons/disc_blade/`, with its own switch, balance, ammo and XP.
