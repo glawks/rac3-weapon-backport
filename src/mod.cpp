@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Finds the Custom Weapon Framework, registers each weapon that is switched on, and runs them.
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -133,6 +134,10 @@ private:
 };
 std::unique_ptr<Mod> g_mod;
 
+// Framework 0.61.0's table, the oldest this mod runs on: all it calls is in there. The table of the service.h it
+// is built with is longer, so its size must not be asked for.
+constexpr std::size_t kTableBytes = offsetof(orw_service_v1, level_info);
+
 // The framework's table, or null (with the reason in the log) when this mod cannot use it.
 const orw_service_v1* find_framework(const openrac::Mod& mod) {
     std::uint32_t version = 0;
@@ -142,10 +147,10 @@ const orw_service_v1* find_framework(const openrac::Mod& mod) {
                   "Install Custom Weapon Framework 0.61.0 or later and switch it on.");
         return nullptr;
     }
-    if (version != ORW_SERVICE_VERSION || framework->size < sizeof(orw_service_v1)) {
+    if (version != ORW_SERVICE_VERSION || framework->size < kTableBytes) {
         mod.error("no weapons added: this Custom Weapon Framework offers service version " + std::to_string(version) +
                   " with a table of " + std::to_string(framework->size) + " bytes. This mod needs version " +
-                  std::to_string(ORW_SERVICE_VERSION) + " with at least " + std::to_string(sizeof(orw_service_v1)) +
+                  std::to_string(ORW_SERVICE_VERSION) + " with at least " + std::to_string(kTableBytes) +
                   " bytes (framework 0.61.0).");
         return nullptr;
     }
@@ -170,4 +175,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.21.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.22.0", load)

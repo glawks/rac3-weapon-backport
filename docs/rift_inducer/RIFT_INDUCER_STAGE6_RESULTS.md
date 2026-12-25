@@ -9,7 +9,7 @@ balance modes differ. Not run in RAC2 yet. Framework 0.61.0, unchanged.
 |---|---|---|
 | Price | 120,000 bolts. RAC2-adjusted: two thirds of RAC3's, as RAC2's Bouncer (100,000) is of RAC3's (150,000). RAC2's Hoverbomb Gun costs the same | 180,000. Authentic, weapon table row 95, +0x7C |
 | One round | 100 bolts, RAC3's own. The Bouncer and Plasma Coil cost the same a round in both games | 100. Authentic, +0x84 |
-| Sold from | the first visit to Todano (12), where RAC2 sells the Hoverbomb Gun. RAC2-adjusted | the first visit to Boldan (13). **Approximation**: RAC3 sells it from Holostar Studios, its level 13 |
+| Sold from (since framework 0.66.2 also from any later planet of the story) | the first visit to Todano (12), where RAC2 sells the Hoverbomb Gun. RAC2-adjusted | the first visit to Boldan (13). **Approximation**: RAC3 sells it from Holostar Studios, its level 13 |
 | A crate pickup | 1 round. RAC3's own | 1 round. Authentic, +0x88 |
 
 The other weapons' prices, and where each game sells what, are from the Ratchet & Clank wiki

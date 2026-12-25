@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "shared/page_group.hpp"
 #include "weapons/rift_inducer/balance_rac2.hpp"
 #include "weapons/rift_inducer/balance_rac3.hpp"
 
@@ -58,6 +59,7 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     orw_weapon_desc d{};
     d.size = sizeof d;
     d.owner = "rac3-weapons";
+    d.page_group = kPageGroup;
     d.id = kId;
     d.name = "Rift Inducer";
     d.level_name[kLevels - 1] = "Rift Ripper";

@@ -9,7 +9,7 @@ It needs framework 0.60.0, which is **not released**: commit 62e72a7 on the fram
 |---|---|---|
 | Price | 1,000,000 bolts. RAC2-adjusted: the RYNO II's | 3,000,000. Authentic: the weapon table's row 151, +0x7C |
 | One round | 400 bolts. RAC2-adjusted: a volley is eight missiles, and a RYNO II rocket costs 50 | 1,000. Authentic, +0x84 |
-| Sold from | the first visit to Barlow (4), where RAC2 sells the RYNO II. RAC2-adjusted | the first visit to Yeedil (20). **Approximation**, see below |
+| Sold from (since framework 0.66.2 also from any later planet of the story) | the first visit to Barlow (4), where RAC2 sells the RYNO II. RAC2-adjusted | the first visit to Yeedil (20). **Approximation**, see below |
 | A crate pickup | 1 round, as before | 1 round, as before (RAC3 gives none) |
 
 The RYNO II's values are from the Ratchet & Clank wiki, not from the game's data.

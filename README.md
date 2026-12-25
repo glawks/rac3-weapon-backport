@@ -12,8 +12,9 @@ The second is the Rift Inducer, whose fifth level is the Rift Ripper. It can be 
 off. Its shot opens a black hole that swallows crates and enemies whose health is within its power, as in RAC3. At
 V5 it also strikes enemies nearby with purple bolts until they are weak enough. It has RAC3's effects, sounds, guns and icon.
 
-- Needs Custom Weapon Framework 0.61.0, which is not released yet: build it from that repository's branch
-  `claude/project-thread-hcpq3o`.
+- Needs Custom Weapon Framework 0.61.0 or later, which is not released yet: build it from that repository's branch `dev`.
+  From 0.67.0 the icons are sharper, and from 0.68.0 (branch `claude/project-thread-tespan`) both weapons are on a page named
+  "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
 - No RAC3 file is included or needed. If Ratchet & Clank 3 is installed in OpenRAC too, the guns, the missiles, their
   glow, the black holes' pictures, the sounds, the icons and the vendor's texts are taken from it. Without it the Lancer is held and this mod's own

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "shared/page_group.hpp"
 #include "weapons/ry3no/balance_rac2.hpp"
 #include "weapons/ry3no/balance_rac3.hpp"
 #include "weapons/ry3no/volley.hpp"
@@ -111,6 +112,7 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     orw_weapon_desc d{};
     d.size = sizeof d;
     d.owner = "rac3-weapons";
+    d.page_group = kPageGroup;
     d.id = kId;
     d.name = "RY3NO";
     d.level_name[kLevels - 1] = "RYNOCIRATOR";

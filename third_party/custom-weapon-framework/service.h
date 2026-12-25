@@ -97,9 +97,9 @@ typedef struct orw_weapon_desc {
     /* The vendor. */
     int32_t price;            /* bolts for the weapon; 0 not sold */
     int32_t ammo_price;       /* bolts a round; 0 no ammo sold */
-    int32_t vendor_planet;    /* RaC2 level id: sold once the player has been there (the game's
-                                 visited flags), as the base game adds weapons planet by planet;
-                                 0 from the start */
+    int32_t vendor_planet;    /* RaC2 level id: sold once the player has been there or, since
+                                 0.66.2, on a later planet of the story (the game's visited
+                                 flags); 0 from the start */
 
     /* Its own model in hand (optional): a .glb in the prepared data of an installed game,
      * `model_game` ("rac1") and the path under port/<version>/ ("level_00/mobys/moby_168.glb").
@@ -158,6 +158,15 @@ typedef struct orw_weapon_desc {
      * `menu_picture` is. Null, or one that can't be read: `menu_picture`. Each is read the first time it is
      * shown, so its file must still be there. */
     const char* level_menu_picture[ORW_MAX_LEVELS];
+
+    /* Since 0.68.0: the page group (optional), such as "RaC3" or "My megapack": up to 24 printable
+     * ASCII characters. Weapons that give the same group share pages on the Weapons screen, in the
+     * Quick Select editor and at the vendor, whichever mods they come from, and the page line shows
+     * its name. Capitals, spaces, '-' and '_' make no difference. A group starts a new page, and
+     * takes more when it is full; nothing else is on its pages. Null or "": the weapon is on the
+     * pages after the groups', with the others that have none. A name that can't be used counts
+     * as none (the log says so). */
+    const char* page_group;
 } orw_weapon_desc;
 
 /* What the trigger callback is told each tick the weapon is in hand. */
@@ -208,6 +217,35 @@ typedef struct orw_catalog_entry {
     int32_t available;        /* owned and not switched off: it can be equipped */
     int32_t in_hand;
 } orw_catalog_entry;
+
+/* Since 0.63.0: how far a weapon has levelled (level_info). */
+typedef struct orw_level_info {
+    uint32_t size;            /* set to sizeof(orw_level_info) before the call */
+    uint32_t level;           /* 1 the first */
+    uint32_t level_count;     /* 1: it doesn't level up */
+    uint32_t xp_into;         /* XP since this level was reached */
+    uint32_t xp_span;         /* XP from this level to the next; 0 at the last */
+} orw_level_info;
+
+/* Since 0.63.0: the page the framework shows on the pause menu's weapon grid (menu_page). */
+#define ORW_SCREEN_NONE 0u
+#define ORW_SCREEN_WEAPONS 1u        /* the Weapons screen */
+#define ORW_SCREEN_QUICK_SELECT 2u   /* the Quick Select editor */
+#define ORW_PAGE_CELLS 24
+typedef struct orw_menu_page {
+    uint32_t size;            /* set to sizeof(orw_menu_page) before the call. Since 0.68.0 the
+                              * framework also takes the shorter one of an older copy of this file */
+    uint32_t screen;          /* ORW_SCREEN_*: the grid screen open now */
+    uint32_t page;            /* 1: the game's own weapons; from 2: custom weapons */
+    uint32_t page_count;      /* 1 while no custom weapon can be shown; grows by one for
+                              * every 24 owned (since 0.65.0; at most 2 before), and each page
+                              * group starts a page of its own (since 0.68.0) */
+    uint32_t weapon[ORW_PAGE_CELLS]; /* the custom weapon in each cell, by row, 4 a row (0: none) */
+    char prev_label[16];      /* the button to the page before and to the next, as the player's */
+    char next_label[16];      /* device names them ("LT", "R2", "V") */
+    char group[32];           /* since 0.68.0: the shown page's group, "" for none. An older
+                              * framework refuses this longer struct: give it a `size` up to here */
+} orw_menu_page;
 
 typedef struct orw_service_v1 {
     uint32_t size; /* sizeof(orw_service_v1) */
@@ -297,6 +335,16 @@ typedef struct orw_service_v1 {
      * custom fire weapon. `weapon` must be owned. ORW_E_INVALID for a bad weapon or hit,
      * ORW_E_UNAVAILABLE when the game refused the hit. */
     int32_t (*post_hit_ex)(uint32_t weapon, const orw_hit* hit);
+
+    /* Since 0.63.0 (check `size` first): for a mod that draws the game's menus its own way. */
+    /* The weapon's level, how many it has, and its XP towards the next. */
+    int32_t (*level_info)(uint32_t weapon, orw_level_info* out);
+    /* What the weapon grid shows now. While `page` is 2 or more the game draws its cells from the
+     * framework (every one is the catalog's `item`): nothing of page 1's belongs over them. */
+    int32_t (*menu_page)(orw_menu_page* out);
+    /* `on` nonzero: the caller shows the page and its buttons itself, so the framework stops
+     * drawing its "Page 1/2" line. 0 gives it back. Cheap: it may be called every tick. */
+    int32_t (*claim_page_label)(int32_t on);
 } orw_service_v1;
 
 #ifdef __cplusplus

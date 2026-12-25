@@ -80,8 +80,8 @@ def draw(name, width, height, paint, colour=colour):
                                 + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
 
-draw("ry3no_icon.png", 32, 32, GREY)
+draw("ry3no_icon.png", 256, 256, GREY)
 draw("ry3no_picture.png", 384, 256, PAINT)
-draw("rift_inducer_icon.png", 32, 32, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
+draw("rift_inducer_icon.png", 256, 256, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
 draw("rift_inducer_picture.png", 384, 256,
      {"middle": (18, 8, 30), "rim": (236, 214, 255), "arm": (164, 84, 240), "shade": (92, 38, 160)}, hole)

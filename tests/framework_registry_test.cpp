@@ -7,6 +7,10 @@
 #include <vector>
 
 #include "core/registry.hpp"
+#if __has_include("core/page_groups.hpp")  // framework 0.68.0
+#include "core/page_groups.hpp"
+#define HAS_PAGE_GROUPS
+#endif
 #include "weapons/rift_inducer/rift_inducer.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
@@ -35,6 +39,10 @@ orw::Handle add(orw::Registry& registry, const orw_weapon_desc& d) {
     def.price = d.price;
     def.ammo_price = d.ammo_price;
     def.vendor_planet = d.vendor_planet;
+#ifdef HAS_PAGE_GROUPS
+    CHECK(d.page_group != nullptr && orw::valid_page_group(d.page_group));
+    def.page_group = d.page_group;
+#endif
     for (std::uint32_t i = 0; i < d.level_count; ++i) def.level_name.push_back(d.level_name[i] != nullptr ? d.level_name[i] : "");
     orw::Handle h = orw::kNoWeapon;
     CHECK(registry.register_weapon(d.owner, def, &h) == orw::Result::Ok);
@@ -92,9 +100,32 @@ void check_rift_inducer() {
     CHECK(now.state(kept)->owned && now.state(kept)->ammo == 24 && !now.state(added)->owned);
 }
 
+#ifdef HAS_PAGE_GROUPS
+// Both weapons are on one page with its name, and a weapon without a group is on another.
+void check_page_group() {
+    orw::Registry registry;
+    orw::WeaponDef other;
+    other.id = "other-mod/blaster";
+    other.name = "Blaster";
+    other.max_ammo = 200;
+    orw::Handle loose = orw::kNoWeapon;
+    CHECK(registry.register_weapon("other-mod", other, &loose) == orw::Result::Ok);
+    add(registry, BalanceMode::Rac2);
+    add_rift(registry, BalanceMode::Rac2);
+    const std::vector<std::string_view> groups = registry.page_groups();
+    const std::vector<orw::GroupPage> pages = orw::pages_by_group(groups, groups, 24);
+    CHECK(pages.size() == 2);
+    CHECK(pages[0].group == "RaC3" && pages[0].items == std::vector<std::size_t>({1, 2}));
+    CHECK(pages[1].group.empty() && pages[1].items == std::vector<std::size_t>({0}));
+}
+#endif
+
 }  // namespace
 
 int main() {
+#ifdef HAS_PAGE_GROUPS
+    check_page_group();
+#endif
     Save at_v2;
     for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
         orw::Registry registry;
