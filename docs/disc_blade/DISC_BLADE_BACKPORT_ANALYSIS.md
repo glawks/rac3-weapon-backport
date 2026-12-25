@@ -4,7 +4,7 @@ Source: rac3-decomp at `fa43c1c5`. PAL is `src/levels/shared/weapons/shock_blast
 `src/us/levels/shared/weapons/`: `disc_blade_update.c`, `blade_disc_update.c`, `disc_blade_glance_sparks.c`, `disc_blade_smoke_trail.c`.
 At V5 it is the **Multi-Disc Gun**. "Tick" is a game tick: 60 a second on NTSC-U, 50 on PAL.
 
-**Read** means read in the code. **Unread** means the number is in the disc's data, which this thread has not been able to open yet.
+**Read** means read in the code. **Unread** means the number is in the disc's data, read later: DISC_BLADE_RAC3_VALUES.md has it.
 **Published** means from a wiki, and is not a read value.
 
 ## Functions
@@ -55,22 +55,10 @@ Item 0x4F (79), weapon table rows 79 to 83. Gun classes 6246 and 7236, disc clas
 - A bounce makes 15 glares (V1, V2), or 10 rays, 4 sparkles and 3 bursts (V3 on).
 - The end is `explosion_spawn` with other numbers at each level: orange, blue from V3, red at V5.
 
-## Numbers of the weapon table: unread
-| | V1 | V2 | V3 | V4 | V5 | Where from |
-|---|---|---|---|---|---|---|
-| Damage | 25 | 30 | 70 | 120 | 180 | published "power" 500, 600, 1400, 2400, 3600, divided by 20 |
-| Ammo | 25 | 25 | 25 | 25 | 25 | OpenRAC's save editor for RAC3 |
-
-The 20 is checked: it turns the published RY3NO and Rift Inducer figures into the ones read from the disc. Price 175,000 and 10 a round, sold from
-Obani Gemini: published ([wiki](https://ratchetandclank.fandom.com/wiki/Up_Your_Arsenal_vendors),
-[StrategyWiki](https://strategywiki.org/wiki/Ratchet_%26_Clank:_Up_Your_Arsenal/Weapons)).
+## Numbers of the weapon table
+Read since, with the sizes and offsets marked unread above: see DISC_BLADE_RAC3_VALUES.md.
 
 ## Open questions
-1. The weapon table's rows 79 to 83, XP steps and ammo in a crate among them.
-2. `disc_blade_muzzle_offset`, both barrel offsets, the sprite sizes, and the ribbon's texture places and blend.
-3. The models' scales, movements and extra parts, the sounds' volumes, and whether the gun has a glow.
-4. The switch D_L01_001DAFF0, which gives the gun another cone (0.349, 0.175, 50 units). Its meaning is not known, so it is not used.
-5. In which order a disc finds the enemies near it: `ball_damage` is not decompiled. Read literally, a disc could turn to the enemy it is
+1. The switch D_L01_001DAFF0, which gives the gun another cone (0.349, 0.175, 50 units). It is 0 in the data, and it is not used here.
+2. In which order a disc finds the enemies near it: `ball_damage` is not decompiled. Read literally, a disc could turn to the enemy it is
    in. This mod puts that one last.
-
-The first three can be read from the owner's RAC3 data on the laptop.

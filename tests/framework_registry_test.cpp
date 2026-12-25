@@ -11,6 +11,7 @@
 #include "core/page_groups.hpp"
 #define HAS_PAGE_GROUPS
 #endif
+#include "weapons/disc_blade/disc_blade.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
 #include "weapons/ry3no/ry3no.hpp"
 
@@ -52,6 +53,22 @@ orw::Handle add(orw::Registry& registry, BalanceMode mode) { return add(registry
 orw::Handle add_rift(orw::Registry& registry, BalanceMode mode) { return add(registry, rac3::rift_inducer::describe(mode, kRiftAssets)); }
 
 // The Rift Inducer's levels, and beside the RY3NO: each has its own ammo, XP and level, in one save.
+// The Disc Blade Gun, on its own and beside another weapon.
+void check_disc_blade() {
+    static const rac3::disc_blade::Assets assets = rac3::disc_blade::own_assets();
+    for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
+        orw::Registry registry;
+        const orw::Handle rift = add_rift(registry, mode), h = add(registry, rac3::disc_blade::describe(mode, assets));
+        CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
+        CHECK(registry.fire(h) == orw::Result::Ok && registry.state(h)->ammo == 24 && registry.state(rift)->ammo == 8);
+        const auto& points = rac3::disc_blade::balance(mode).xp_points;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
+            CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
+        }
+    }
+}
+
 void check_rift_inducer() {
     for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
         orw::Registry registry;
@@ -210,5 +227,6 @@ int main() {
         CHECK(both.state(mine)->ammo == 28 && both.state(mine)->level == 2 && both.state(theirs)->ammo == 99);
     }
     check_rift_inducer();
+    check_disc_blade();
     return report();
 }

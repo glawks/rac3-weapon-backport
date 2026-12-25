@@ -11,8 +11,8 @@ constexpr float kPi = 3.1415927f, kDegree = 0.017453292f;
 constexpr float kSeen = 96.0f;     // units: nothing is drawn further off
 constexpr float kNearest = 0.05f;  // units ahead of the eye
 constexpr int kSmoke = 0x17, kSpark = 0x35, kBlast = 0x5C;  // kinds of particle
-// approximation: disc_blade_sprite_glow_size, _core_size and _roll_degrees are in RAC3's data and not read yet.
-constexpr float kGlowSize = 0.6f, kCoreSize = 0.3f, kGlowTurn = 5.0f * kDegree;
+// disc_blade_sprite_glow_size, _core_size and _roll_degrees
+constexpr float kGlowSize = 0.5f, kCoreSize = 0.11f, kGlowTurn = 1.0f * kDegree;
 
 // Levels count from 0: V3 and V4 are blue where the others are orange.
 bool blue(std::size_t level) { return level == 2 || level == 3; }
@@ -128,13 +128,13 @@ void Looks::ribbon(const Disc& d) {
     for (std::size_t i = 1; i < r.count; ++i) {
         const std::uint32_t now = mixed(head, tail, along);
         along = std::min(along + step, 1.0f);
-        // approximation: which way its picture lies on it is in RAC3's data (trail_ribbon_uv_u) and not read yet.
+        // Only the middle column of its picture, all along it (trail_ribbon_uv_u and _v).
         Quad q;
         q.picture = static_cast<int>(art);
-        q.corners[0] = {r.places[i - 1] + r.across, before, {0.0f, 0.0f}};
-        q.corners[1] = {r.places[i - 1] - r.across, before, {0.0f, 1.0f}};
-        q.corners[2] = {r.places[i] + r.across, now, {1.0f, 0.0f}};
-        q.corners[3] = {r.places[i] - r.across, now, {1.0f, 1.0f}};
+        q.corners[0] = {r.places[i - 1] + r.across, before, {0.5f, 0.0f}};
+        q.corners[1] = {r.places[i - 1] - r.across, before, {0.5f, 1.0f}};
+        q.corners[2] = {r.places[i] + r.across, now, {0.5f, 0.0f}};
+        q.corners[3] = {r.places[i] - r.across, now, {0.5f, 1.0f}};
         add(q);
         before = now;
     }

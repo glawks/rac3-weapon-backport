@@ -150,10 +150,10 @@ int main() {
         CHECK(std::string(d.name) == "Disc Blade Gun" && std::string(d.level_name[4]) == "Multi-Disc Gun" && d.level_name[3] == nullptr);
         CHECK(d.look == 30 && d.flags == (ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE));
         CHECK(d.level_count == 5 && d.max_ammo == 25 && d.level_max_ammo[4] == 25 && d.starting_ammo == 25);
-        CHECK(d.level_xp[0] == 800 * 32 && d.level_xp[3] == 12400 * 32);
+        CHECK(d.level_xp[0] == 700 * 32 && d.level_xp[3] == 12100 * 32);
         const bool rac3_mode = mode == BalanceMode::Rac3;
         CHECK(d.price == (rac3_mode ? 175000 : 115000) && d.ammo_price == 10 && d.vendor_planet == 11);
-        const float damage[2][5] = {{8, 10, 23, 40, 60}, {25, 30, 70, 120, 180}};
+        const float damage[2][5] = {{8, 10, 12, 13, 15}, {25, 30, 35, 40, 45}};
         CHECK(std::equal(damage[rac3_mode], damage[rac3_mode] + 5, blade::balance(mode).damage.begin()));
         CHECK(std::string(d.description).size() < 240 && d.menu_model_source == nullptr && d.level_model_source[0] == nullptr);
         for (const char* file : {d.icon_picture, d.level_menu_picture[4]}) CHECK(std::filesystem::exists(file));
@@ -163,11 +163,11 @@ int main() {
     for (const float rate : {50.0f, 60.0f}) check_trigger(framework, rate);
 
     blade::Assets assets = blade::own_assets();
-    assets.guns[0] = {"v1", 0.5f, 0.0f, 0.0f}, assets.guns[4].model = "v5";
+    assets.guns[0] = {"v1", "", "whole", 0.5f, 0.0f, 0.0f}, assets.guns[4].model = "v5";
     const orw_weapon_desc d = blade::describe(BalanceMode::Rac2, assets);
-    CHECK(std::string(d.level_model_source[4]) == "v5" && d.level_model_scale[0] == 0.5f && std::string(d.menu_model_source) == "v1");
+    CHECK(std::string(d.level_model_source[4]) == "v5" && d.level_model_scale[0] == 0.5f && std::string(d.menu_model_source) == "whole");
 
-    const blade::Gun gun = {"", 1.0f, 0.25f, 0.5f};
+    const blade::Gun gun = {"", "", "", 1.0f, 0.25f, 0.5f};
     blade::GunMotion motion;
     CHECK(motion.tick(gun, 0.1f, 0.1f).clip == 0 && motion.tick(gun, 0.1f, 0.3f).clip == 1);
     motion.fired();
@@ -175,11 +175,17 @@ int main() {
     for (int i = 0; i < 5; ++i) motion.tick(gun, 0.1f, 1.0f);
     CHECK(motion.tick(gun, 0.1f, 1.0f).clip == 1);
 
+    blade::GunGlow glow(false);
+    CHECK(glow.tick(22) == 120.0f);
+    float low = 255.0f, high = 0.0f;
+    for (int i = 0; i < 200; ++i) low = std::min(low, glow.tick(30)), high = std::max(high, glow.tick(30));
+    CHECK(low > 46.9f && low < 48.0f && high < 175.1f && high > 174.0f);
+
     // Without RAC3's files everything is the mod's own.
     int parts = 0;
     const std::filesystem::path nowhere = std::filesystem::temp_directory_path() / "rac3-weapons-no-such-folder";
     const blade::Assets bare = blade::rac3_assets(nowhere, nowhere, [&](const std::string&) { ++parts; });
-    CHECK(parts == 7 && bare.disc.file == g_assets.disc.file && bare.guns[0].model.empty() && bare.icon == g_assets.icon);
+    CHECK(parts == 9 && bare.disc.file == g_assets.disc.file && bare.guns[0].model.empty() && bare.icon == g_assets.icon);
     CHECK(bare.menu_pictures == g_assets.menu_pictures && bare.noises[0].file == g_assets.noises[0].file);
 
     // Every level's disc ends in a blast of its own that runs out, V4's the largest by far.

@@ -22,5 +22,5 @@ Compares [the analysis](DISC_BLADE_BACKPORT_ANALYSIS.md) with framework 0.68.0 (
    disc really met count there.
 2. **Bounces.** They need the wall's normal from RAC2's collision, which the Rift Inducer uses already. How a disc behaves in narrow places has
    to be seen in the game.
-3. **Balance.** The damage is not read from the disc yet.
+3. **Balance.** RAC2 mode's damage has not been tried in play.
 4. **Props.** Discs are props: at most about 28 at once, within the mod's own limit of 48.

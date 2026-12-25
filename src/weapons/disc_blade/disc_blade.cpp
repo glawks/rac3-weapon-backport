@@ -20,10 +20,9 @@ constexpr float kUpAtTarget = 1.05592418f, kUpAhead = 0.392699093f;  // radians
 // In first person the target is what his sight is on: within the 0.98 RAC3 asks for (a cosine), up to 150 off.
 constexpr Cone kSight = {150.0f, 0.200334842f, 0.200334842f};
 
-// approximation: RAC3's own offsets (disc_blade_muzzle_offset and disc_blade_barrel_offset_a and _b) are in
-// its data and not read yet. The first is the Rift Inducer's.
-constexpr Vec kMuzzle = {0.0f, -0.7f, 0.0f};
-constexpr Vec kBarrels[] = {{0.0f, -0.9f, 0.12f}, {0.0f, -0.9f, -0.12f}};
+// disc_blade_muzzle_offset, and disc_blade_barrel_offset_b and _a in the order they fire.
+constexpr Vec kMuzzle = {0.35f, -1.1f, 0.0f};
+constexpr Vec kBarrels[] = {{0.4f, -1.2f, 0.2f}, {0.4f, -1.2f, -0.2f}};
 
 struct State {
     const orw_service_v1* framework = nullptr;
@@ -116,8 +115,8 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     d.ammo_price = b.ammo_price;
     d.vendor_planet = b.vendor_planet;
     // The vendor's preview, turned as the other guns' are: RAC3's guns share their axes.
-    if (!assets.guns.empty() && !assets.guns[0].model.empty()) {
-        d.menu_model_source = assets.guns[0].model.c_str();
+    if (!assets.guns.empty() && !assets.guns[0].whole.empty()) {
+        d.menu_model_source = assets.guns[0].whole.c_str();
         d.menu_model_scale = assets.guns[0].scale;
         d.menu_model_rotation[0] = -45.0f;
         d.menu_model_rotation[1] = -90.0f;

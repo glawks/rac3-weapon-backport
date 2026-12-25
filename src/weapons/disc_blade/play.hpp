@@ -12,6 +12,7 @@
 
 #include "shared/damage.hpp"
 #include "shared/game_quads.hpp"
+#include "shared/held_prop.hpp"
 #include "shared/markers.hpp"
 #include "shared/props.hpp"
 #include "shared/session.hpp"
@@ -29,7 +30,7 @@ namespace rac3::disc_blade {
 class Play final : public Game, public Arena, public Weapon {
 public:
     explicit Play(Session& session)
-        : m_session(session), m_discs(session.pal() ? kPal : kNtsc), m_quads(session.mod), m_looks(session.particles) {}
+        : m_session(session), m_discs(session.pal() ? kPal : kNtsc), m_quads(session.mod), m_looks(session.particles), m_glow(session.pal()) {}
 
     // Registers it with the framework, drawn and heard with `assets`. Returns ORW_OK or ORW_E_*.
     std::int32_t add(BalanceMode mode, const Assets& assets) {
@@ -181,6 +182,7 @@ public:
         m_marked.clear();
         hush();
         m_motion.put_away();
+        m_glow_prop.restart();
     }
     void enter_level() override {
         m_props->restart(m_session.mod);
@@ -189,6 +191,8 @@ public:
     }
 
     void idle() override {
+        float frame[16];
+        if (m_session.framework->model_frame(m_weapon, frame) != ORW_OK) m_glow_prop.hide(m_session.mod);
         if (m_session.mod.play_status().phase != OPENRAC_PLAY_MENU) hush();
     }
 
@@ -294,14 +298,23 @@ private:
         m_hums.clear();
     }
 
-    // The gun's movements.
+    // The gun's movements and its glow.
     void tick_gun(bool held, std::size_t level) {
         if (!held || level >= m_guns.size() || m_guns[level].model.empty()) {
             m_motion.put_away();
+            m_glow_prop.hide(m_session.mod);
             return;
         }
-        const auto pose = m_motion.tick(m_guns[level], m_session.seconds, static_cast<float>(m_session.hero.drawn()) * m_session.seconds);
-        m_session.framework->model_animate(m_weapon, pose.clip, pose.seconds, 0);
+        const Gun& gun = m_guns[level];
+        const std::int32_t drawn = m_session.hero.drawn();
+        const auto pose = m_motion.tick(gun, m_session.seconds, static_cast<float>(drawn) * m_session.seconds);
+        const float glow = m_glow.tick(drawn);
+        if (m_session.framework->model_animate(m_weapon, pose.clip, pose.seconds, 0) == ORW_OK) {
+            // Its model is as bright as OpenRAC goes, 255.
+            m_glow_prop.show(m_session.mod, gun.glow, gun.scale, glow / 255.0f, pose.clip, pose.seconds);
+        } else {
+            m_glow_prop.hide(m_session.mod);
+        }
     }
 
     Session& m_session;
@@ -319,6 +332,8 @@ private:
     std::list<Hum> m_hums;
     std::vector<Gun> m_guns;
     GunMotion m_motion;
+    GunGlow m_glow;
+    HeldProp m_glow_prop;
 };
 
 }  // namespace rac3::disc_blade

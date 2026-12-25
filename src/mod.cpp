@@ -17,6 +17,7 @@
 #include "shared/hero.hpp"
 #include "shared/session.hpp"
 #include "shared/weapon.hpp"
+#include "weapons/disc_blade/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
 #include "weapons/ry3no/play.hpp"
 
@@ -43,6 +44,9 @@ public:
         });
         add<rac3::rift_inducer::Play>("Rift Inducer", "rift_inducer", [this](rac3::rift_inducer::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, rift_inducer_assets());
+        });
+        add<rac3::disc_blade::Play>("Disc Blade Gun", "disc_blade", [this](rac3::disc_blade::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, disc_blade_assets());
         });
     }
 
@@ -127,6 +131,12 @@ private:
         return rac3::rift_inducer::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::disc_blade::Assets disc_blade_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Disc Blade Gun", data, folder)) return rac3::disc_blade::own_assets();
+        return rac3::disc_blade::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -175,4 +185,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.22.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.23.0", load)

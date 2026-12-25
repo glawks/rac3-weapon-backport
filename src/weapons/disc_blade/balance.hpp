@@ -2,8 +2,7 @@
 // The values that differ between the Disc Blade Gun's balance modes. V5 is the Multi-Disc Gun.
 //
 // In balance_rac2.hpp and balance_rac3.hpp every value is labelled:
-//   authentic      read from RAC3's own data or code (docs/disc_blade/DISC_BLADE_BACKPORT_ANALYSIS.md)
-//   published      from a wiki, not read from the data yet
+//   authentic      read from RAC3's own data or code (docs/disc_blade/DISC_BLADE_RAC3_VALUES.md)
 //   approximation  not known, or as close as the framework allows, with the reason
 //   RAC2-adjusted  chosen for RAC2, with the reason
 #pragma once

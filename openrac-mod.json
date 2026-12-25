@@ -2,9 +2,9 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "author": "glawks",
-  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell both weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
+  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
   "license": "GPL-3.0-or-later",
   "api": "1.42",
   "multiplayer": "solo",
@@ -53,6 +53,26 @@
       ],
       "description": "RAC2: adjusted for this game. RAC3: the original game's values. Both share one XP total, so the level shown can change. Applies at the next start.",
       "section": "Rift Inducer"
+    },
+    {
+      "key": "disc_blade_enabled",
+      "name": "Disc Blade Gun",
+      "type": "bool",
+      "default": true,
+      "description": "Adds the Disc Blade Gun, which becomes the Multi-Disc Gun at V5. Its blades bounce off walls, from V3 on go from enemy to enemy, and at V5 split. Off keeps its saved ammo and XP. Applies at the next start.",
+      "section": "Disc Blade Gun"
+    },
+    {
+      "key": "disc_blade_balance",
+      "name": "Disc Blade Gun balance",
+      "type": "choice",
+      "default": "rac2",
+      "choices": [
+        { "value": "rac2", "name": "RAC2" },
+        { "value": "rac3", "name": "RAC3" }
+      ],
+      "description": "RAC2: adjusted for this game. RAC3: the original game's values, as far as they are known. Both share one XP total, so the level shown can change. Applies at the next start.",
+      "section": "Disc Blade Gun"
     }
   ]
 }

@@ -12,8 +12,11 @@ The second is the Rift Inducer, whose fifth level is the Rift Ripper. It can be 
 off. Its shot opens a black hole that swallows crates and enemies whose health is within its power, as in RAC3. At
 V5 it also strikes enemies nearby with purple bolts until they are weak enough. It has RAC3's effects, sounds, guns and icon.
 
+The third is the Disc Blade Gun, whose fifth level is the Multi-Disc Gun. Its blades bounce off walls, from V3 on they go from
+enemy to enemy, and at V5 they split. It has not been seen in the game yet.
+
 - Needs Custom Weapon Framework 0.61.0 or later, which is not released yet: build it from that repository's branch `dev`.
-  From 0.67.0 the icons are sharper, and from 0.68.0 (branch `claude/project-thread-tespan`) both weapons are on a page named
+  From 0.67.0 the icons are sharper, and from 0.68.0 (branch `claude/project-thread-tespan`) the weapons are on a page named
   "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
 - No RAC3 file is included or needed. If Ratchet & Clank 3 is installed in OpenRAC too, the guns, the missiles, their
@@ -27,8 +30,8 @@ V5 it also strikes enemies nearby with purple bolts until they are weak enough. 
     python3 .sdk/openrac-mod-sdk-*/tools/package_mod.py build/package/rac3_weapons -o dist
 
 `-DORW_FRAMEWORK_DIR=<a checkout of custom-weapon-framework>` also tests against the framework's own registry. The
-plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.md) and
-[`docs/rift_inducer/`](docs/rift_inducer/RIFT_INDUCER_IMPLEMENTATION_PLAN.md).
+plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.md),
+[`docs/rift_inducer/`](docs/rift_inducer/RIFT_INDUCER_IMPLEMENTATION_PLAN.md) and [`docs/disc_blade/`](docs/disc_blade/DISC_BLADE_RESULTS.md).
 
 `src/mod.cpp` finds the framework and runs the weapons. `src/shared/` is what they all use, and each weapon has its own
 folder in `src/weapons/`, whose `play.hpp` is its side of the running game.
