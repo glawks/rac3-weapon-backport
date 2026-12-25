@@ -17,6 +17,7 @@
 #include "shared/hero.hpp"
 #include "shared/session.hpp"
 #include "shared/weapon.hpp"
+#include "weapons/annihilator/play.hpp"
 #include "weapons/disc_blade/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
 #include "weapons/ry3no/play.hpp"
@@ -47,6 +48,9 @@ public:
         });
         add<rac3::disc_blade::Play>("Disc Blade Gun", "disc_blade", [this](rac3::disc_blade::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, disc_blade_assets());
+        });
+        add<rac3::annihilator::Play>("Annihilator", "annihilator", [this](rac3::annihilator::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, annihilator_assets());
         });
     }
 
@@ -137,6 +141,12 @@ private:
         return rac3::disc_blade::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::annihilator::Assets annihilator_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Annihilator", data, folder)) return rac3::annihilator::own_assets();
+        return rac3::annihilator::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -176,7 +186,7 @@ void load(openrac::Mod& mod) {
     // Has OpenRAC's menu show the player's rumble settings for it.
     if (!mod.set_motors(0, 0, 0)) mod.info("no rumble: this OpenRAC has no controller motors for mods here");
     if (!mod.on_overlay([](void*, const openrac_overlay* overlay) { g_mod->draw_over(*overlay); })) {
-        mod.error("the RYNOCIRATOR's white flash will be missing: this OpenRAC draws nothing over the level");
+        mod.error("the white flashes of the big blasts will be missing: this OpenRAC draws nothing over the level");
     }
     mod.on_mods_loaded([&mod] {
         if (const orw_service_v1* framework = find_framework(mod)) g_mod->add_weapons(*framework);
@@ -185,4 +195,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.23.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.24.0", load)

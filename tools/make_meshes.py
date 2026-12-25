@@ -97,6 +97,31 @@ def missile():
     write("missile.glb", [{"points": points, "faces": faces, "colour": [1.0, 0.45, 0.1, 1.0]}])
 
 
+def mine():
+    """A ball of radius 0.8 with a spike on each of its six sides out to 1."""
+    points, faces = [], []
+    for k in range(5):
+        tilt = math.radians(-90 + 45 * k)
+        points += [(0.8 * math.cos(tilt) * math.cos(math.radians(45 * i)), 0.8 * math.cos(tilt) * math.sin(math.radians(45 * i)),
+                    0.8 * math.sin(tilt)) for i in range(8)]
+    for k in range(4):
+        for i in range(8):
+            a, b, c, d = k * 8 + i, k * 8 + (i + 1) % 8, k * 8 + 8 + i, k * 8 + 8 + (i + 1) % 8
+            faces += [(a, b, d), (a, d, c)]
+    tips, sides = [], []
+    for axis in range(3):
+        for way in (-1, 1):
+            def at(out, u, v):
+                p = [0.0, 0.0, 0.0]
+                p[axis], p[(axis + 1) % 3], p[(axis + 2) % 3] = way * out, u, v
+                return tuple(p)
+            first = len(tips)
+            tips += [at(1.0, 0.0, 0.0), at(0.7, 0.2, 0.2), at(0.7, -0.2, 0.2), at(0.7, -0.2, -0.2), at(0.7, 0.2, -0.2)]
+            sides += [(first, first + 1 + i, first + 1 + (i + 1) % 4) for i in range(4)]
+    write("mine.glb", [{"points": points, "faces": faces, "colour": [0.25, 0.27, 0.32, 1.0]},
+                       {"points": tips, "faces": sides, "colour": [1.0, 0.35, 0.05, 1.0]}])
+
+
 def marker():
     """Two rings across +X, the outer of radius 0.8, with a pair of ticks out to 1 on each side."""
     points, faces = [], []
@@ -163,6 +188,7 @@ def pictures():
 
 
 missile()
+mine()
 marker()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's
 glow("glow_orange.glb", (2.0, 0.5, 0.25))  # 0x2040FF, from V2 on

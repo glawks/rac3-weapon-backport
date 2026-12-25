@@ -2,9 +2,9 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "author": "glawks",
-  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
+  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. The Annihilator fires fast rockets that fly straight and throw mines from V2 on; at V5 it becomes the Decimator, whose rockets split into small ones that home in. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
   "license": "GPL-3.0-or-later",
   "api": "1.42",
   "multiplayer": "solo",
@@ -73,6 +73,26 @@
       ],
       "description": "RAC2: adjusted for this game. RAC3: the original game's values, as far as they are known. Both share one XP total, so the level shown can change. Applies at the next start.",
       "section": "Disc Blade Gun"
+    },
+    {
+      "key": "annihilator_enabled",
+      "name": "Annihilator",
+      "type": "bool",
+      "default": true,
+      "description": "Adds the Annihilator, which becomes the Decimator at V5. Its rockets throw mines from V2 on, and at V5 small rockets that home in on enemies. Off keeps its saved ammo and XP. Applies at the next start.",
+      "section": "Annihilator"
+    },
+    {
+      "key": "annihilator_balance",
+      "name": "Annihilator balance",
+      "type": "choice",
+      "default": "rac2",
+      "choices": [
+        { "value": "rac2", "name": "RAC2" },
+        { "value": "rac3", "name": "RAC3" }
+      ],
+      "description": "RAC2: adjusted for this game. RAC3: the original game's values. Both share one XP total, so the level shown can change. Applies at the next start.",
+      "section": "Annihilator"
     }
   ]
 }

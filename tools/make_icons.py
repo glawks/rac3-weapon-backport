@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws our own icons and Weapons screen pictures into assets/, for players without RAC3: three missiles for
-the RY3NO, a black hole for the Rift Inducer."""
+the RY3NO, a black hole for the Rift Inducer, a missile and a mine for the Annihilator."""
 import math
 import struct
 import zlib
@@ -61,6 +61,24 @@ def hole(x, y, paint):
     return None
 
 
+def rocket(x, y, paint):
+    """One missile above, and a mine it has thrown."""
+    dx, dy = x - 0.5, y - 0.55
+    distance = math.hypot(dx, dy)
+    if distance < 0.27:
+        return paint["mine"] if distance < 0.23 else paint["edge"]
+    spikes = abs(math.remainder(math.atan2(dy, dx), math.pi / 3))
+    if distance < 0.42 and spikes * distance < (0.42 - distance) * 0.6:
+        return paint["nose"]
+    c = s = math.sqrt(0.5)
+    dx, dy = (x + 0.12) / 1.75, (y + 0.12) / 1.75
+    along, across = dx * c - dy * s, dy * c + dx * s
+    here = part(along, across)
+    if here:
+        return paint[here]
+    return paint["edge"] if any(part(along + a, across + b) for a, b in ((0.02, 0), (-0.02, 0), (0, 0.02), (0, -0.02))) else None
+
+
 def draw(name, width, height, paint, colour=colour):
     rows = b""
     for j in range(height):
@@ -85,3 +103,5 @@ draw("ry3no_picture.png", 384, 256, PAINT)
 draw("rift_inducer_icon.png", 256, 256, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
 draw("rift_inducer_picture.png", 384, 256,
      {"middle": (18, 8, 30), "rim": (236, 214, 255), "arm": (164, 84, 240), "shade": (92, 38, 160)}, hole)
+draw("annihilator_icon.png", 256, 256, GREY | {"mine": (190,) * 3}, rocket)
+draw("annihilator_picture.png", 384, 256, PAINT | {"mine": (70, 76, 92)}, rocket)

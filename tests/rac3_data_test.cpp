@@ -12,6 +12,7 @@
 
 #include "shared/picture.hpp"
 #include "shared/rac3_data.hpp"
+#include "weapons/annihilator/assets.hpp"
 #include "weapons/rift_inducer/assets.hpp"
 #include "weapons/rift_inducer/pictures.hpp"
 #include "weapons/ry3no/assets.hpp"
@@ -252,6 +253,18 @@ int main() {
         write_file(folder / "data/port/ntsc/level_01/mobys/moby_6250.glb", {});  // made once
     }
 
+    // The Annihilator's, and what it fires.
+    for (const int c : {6244, 199904, 199905, 199906, 6279, 6292, 6295}) give(c);
+    const annihilator::Assets fired = annihilator::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    for (const annihilator::Gun& g : fired.guns) {
+        CHECK(fs::exists(folder / "guns" / g.model) && fs::exists(folder / "guns" / g.glow) && fs::exists(folder / "guns" / g.whole));
+        CHECK(g.recoil == 0.5f && g.recoil_speed == (&g == &fired.guns[4] ? 2.0f : 1.0f));
+    }
+    CHECK(fired.guns[0].scale == 0.0612540f && fired.guns[4].scale == 0.0508839f && fired.guns[3].model != fired.guns[0].model);
+    CHECK(fs::exists(folder / "guns" / fired.rocket.mesh) && fired.rocket.mesh == fired.last_rocket.mesh && fired.last_rocket.scale == 1.6f * fired.rocket.scale);
+    CHECK(fs::exists(folder / "guns" / fired.mine.mesh) && fired.heavy_mine.scale == 2.0f * fired.mine.scale);
+    CHECK(fired.seeker.mesh == "assets/missile.glb");  // it was not among them
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -275,6 +288,9 @@ int main() {
             CHECK(p.valid());
         }
         for (const rift_inducer::Clip& c : rift.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        const annihilator::Assets rockets = annihilator::rac3_assets(real, folder / "mod", say);
+        for (const annihilator::Clip& c : rockets.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        CHECK(read_png(read_file(folder / "mod" / rockets.icon)).width == 32 && !rockets.guns[4].model.empty());
         for (const rift_inducer::Gun& g : rift.guns) {
             std::printf("%s: %.3f and %.3f seconds\n", g.model.c_str(), static_cast<double>(g.unfold), static_cast<double>(g.recoil));
         }
