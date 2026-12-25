@@ -43,7 +43,7 @@ endfunction()
 
 # What every weapon may use. It never uses a weapon.
 add_library(rac3_shared STATIC src/shared/missiles.cpp src/shared/damage.cpp src/shared/targeting.cpp src/shared/enemy_fades.cpp
-  src/shared/rac3_data.cpp src/shared/gltf.cpp src/shared/picture.cpp)
+  src/shared/rac3_data.cpp src/shared/gltf.cpp src/shared/picture.cpp src/shared/blast.cpp)
 target_include_directories(rac3_shared PUBLIC
   ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/third_party)
 rac3_target(rac3_shared)
@@ -109,6 +109,10 @@ if(BUILD_TESTING)
   target_link_libraries(targeting_test PRIVATE rac3_shared)
   rac3_target(targeting_test)
   add_test(NAME targeting COMMAND targeting_test)
+  add_executable(blast_test tests/blast_test.cpp)
+  target_link_libraries(blast_test PRIVATE rac3_shared)
+  rac3_target(blast_test)
+  add_test(NAME blast COMMAND blast_test)
   add_executable(effects_test tests/effects_test.cpp)
   target_link_libraries(effects_test PRIVATE rac3_ry3no)
   rac3_target(effects_test)

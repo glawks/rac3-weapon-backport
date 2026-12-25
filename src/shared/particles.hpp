@@ -85,6 +85,7 @@ struct Glint {
     int opacity = 0x80;
     int spin = 0;
     float size = 0.0f, size_end = 0.0f;
+    bool any_angle = false;    // starts turned at random, and stays with what the hero stands on
 };
 
 // A line of light from `tail` to `head` that flies on: func_L01_004660F8 (type 0x13).
@@ -112,6 +113,44 @@ struct Dome {
     float scale = 1.0f;
 };
 
+// A turning puff of smoke or light that swells and drifts: func_L01_00463B28 (type 0x17).
+struct Puff {
+    enum class Life { Fades = 2, ComesAndFades = 3 };  // the routine's own numbers
+    Vec at, velocity;
+    int ticks = 0;
+    std::uint32_t colour = 0;  // with the opacity on top
+    int opacity = 0x7F;        // the most it has on its way
+    Life life = Life::Fades;
+    int come_ticks = 0;        // for ComesAndFades
+    int spin = 0;
+    float jitter = 0.0f;       // units: `at` is this much off, at random
+    float growth_min = 1.0f, growth_max = 1.0f;  // its size is multiplied by this each tick
+    float size = 0.0f;         // units
+    int angle = -1;            // 0 to 255, -1 for any
+    int nearer = -1;           // drawn this much nearer to the eye, -1 for its routine's own
+};
+
+// A glowing splinter that flies off and falls: func_L01_00469F38 (type 0x5A).
+struct Glare {
+    Vec at, velocity;
+    int ticks = 0;
+    float gravity = 0.0f;      // units a tick a tick
+};
+
+// A puff that rises from behind a small missile: func_L01_00473268 (type 0x6E).
+struct Rising {
+    Vec at;
+    int ticks_min = 0, ticks_max = 0;
+    float size = 0.0f;         // units
+    bool smoke = false;        // covers what is behind it instead of adding light
+};
+
+// A piece of wreckage that flies off, turning, and falls.
+struct Debris {
+    Vec at, velocity;
+    int ticks = 0;
+};
+
 class Particles {
 public:
     virtual ~Particles() = default;
@@ -122,6 +161,11 @@ public:
     virtual void add(const Streak&) = 0;
     virtual void add(const Spark&) {}
     virtual void add(const Dome&) = 0;
+    virtual void add(const Glint&) {}
+    virtual void add(const Puff&) {}
+    virtual void add(const Glare&) {}
+    virtual void add(const Rising&) {}
+    virtual void add(const Debris&) {}
 };
 
 }  // namespace rac3
