@@ -145,7 +145,7 @@ public:
         if (m_spark == nullptr) return;
         const Room room(*this, s.at, per_tick(s.velocity));
         const int p = m_spark(s.size * kSize, room.at(0), room.at(1), static_cast<int>(s.colour), static_cast<int>(s.colour_end),
-                              ticks(s.ticks), 0, -1, -1, 0);
+                              ticks(s.ticks), s.trail ? 1 : 0, -1, -1, 0);
         if (finish(p, s.picture, kAdd)) write<float>(p + 0x2C, pal() ? s.gravity * 1.44f : s.gravity);
     }
 

@@ -32,6 +32,8 @@ struct Quad {
     std::array<Corner, 4> corners;  // two along one side, then the two across from them
     int picture = kBehind;
     Blend blend = Blend::Add;
+    // Whether what is drawn later and further off is hidden where this is strong: from 0x60 of opacity on.
+    bool hides = true;
 };
 using Quads = std::vector<Quad>;
 

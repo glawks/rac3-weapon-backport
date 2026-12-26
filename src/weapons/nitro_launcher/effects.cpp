@@ -115,7 +115,8 @@ void Effects::burned(const Blast& b) {
         s.colour = b.level >= 2 ? 0x28204080 : 0x28323232;
         s.colour_end = 0x08101010;
         s.size = m_random.between(0.65f, 0.85f);
-        s.gravity = 0.0002f;
+        s.gravity = 0.5f * 0.000277778f;
+        s.trail = true;
         s.picture = {kSpark, b.level >= 2 ? 3 : 1, false};
         m_particles.add(s);
     }

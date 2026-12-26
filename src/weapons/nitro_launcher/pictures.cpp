@@ -87,4 +87,8 @@ std::vector<EffectPicture> own_pictures() {
     return all;
 }
 
+EffectPicture shadow_picture() {
+    return made(true, [](float x, float y) { return smooth(1.0f, 0.45f, std::hypot(x, y)); });
+}
+
 }  // namespace rac3::nitro_launcher

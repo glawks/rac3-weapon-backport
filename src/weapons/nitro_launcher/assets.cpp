@@ -118,8 +118,14 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
 
     // The charge is a quarter larger than its class.
     part("Nitro Launcher charge", [&] {
-        once(folder, "charge", [&] { copy_model(data, model_of(kCharge), folder / fs::u8path(kMade + "models")); });
-        a.charge = {kMade + "models/" + model_of(kCharge), kChargeScale * 1.25f};
+        const std::string file = kMade + "models/level_01/mobys/nitro_launcher_charge.glb";
+        once(folder, "charge_lit", [&] {
+            // Its stripes glow. They would be black as OpenRAC exports it: Model::light says why.
+            Model charge(read_file(copy_model(data, model_of(kCharge), folder / fs::u8path(kMade + "models"))));
+            charge.light(1.0f);
+            write_file(folder / fs::u8path(file), charge.glb());
+        });
+        a.charge = {file, kChargeScale * 1.25f};
     });
 
     // V2 to V4 add a part each (+0x7C, a bit for each: 1, 3 and 7). OpenRAC exports them as classes 100000 + 16

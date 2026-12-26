@@ -204,6 +204,8 @@ private:
         m_shapes->end(mod);
     }
 
+    static constexpr float kShadowReach = 40.0f;  // units: what is further below a charge has no shadow of it
+
     void make_looks() {
         const View& view = m_session.view;
         Eye eye;
@@ -211,6 +213,11 @@ private:
         eye.level_up = m_session.hero.up();
         eye.hero = m_session.hero.position(), eye.hero_forward = m_session.hero.forward();
         m_looks.begin(eye, [this](Vec at) { return m_quads.on_screen(at); });
+        for (const Charge& c : m_charges.charges()) {
+            const Vec at = c.at + c.velocity * m_steps.ahead();
+            Contact below;
+            if (m_session.world.wall(at + eye.level_up * 0.5f, at - eye.level_up * kShadowReach, below)) m_looks.shadow(at, below.point, below.normal);
+        }
         m_looks.draw(m_charges, m_steps.ahead());
         if (m_marked) m_looks.landing(m_mark, m_mark_normal);
         m_quads.seen(m_looks.quads());

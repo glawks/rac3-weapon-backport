@@ -99,6 +99,7 @@ const std::vector<EffectPicture>& Looks::use(std::vector<EffectPicture> pictures
     m_ring_steps = bends([&](float r) { return around(picture(Art::Ring), r); });
     m_disc_steps = bends([&](float r) { return around(picture(Art::DiscMask), r); });
     m_lens_steps = bends([&](float v) { return picture(Art::LensMask).opacity(0.5f, v); });
+    m_pictures.push_back(shadow_picture());
     return m_pictures;
 }
 
@@ -324,19 +325,20 @@ void Looks::lens(const Blast& b, Vec at) {
     constexpr int kWedges = 32;
     if (length(at - m_eye.at) <= 6.0f) return;
     const float bent = (1.0f - std::cos(b.pull * kPi)) * 0.5f * 0.6f;
-    const Vec back = unit(at - m_eye.at) * (b.pull + 2.0f);
-    const Vec side = unit(cross(back, m_eye.level_up), {0.0f, 1.0f, 0.0f}), wide = side * (b.pull + 2.0f);
-    const Vec tall = unit(cross(wide, back)) * (b.pull + 1.0f);
-    const Vec edge_middle = at - side * 0.5f + back * 0.5f, middle = at - side * 0.5f + back;
+    // It stands flat between the blast and the eye.
+    const Vec nearer = unit(m_eye.at - at) * (b.pull + 2.0f);
+    const Vec side = unit(cross(m_eye.level_up, nearer), {0.0f, 1.0f, 0.0f}), wide = side * (b.pull + 2.0f);
+    const Vec tall = unit(cross(wide, nearer)) * (b.pull + 1.0f);
+    const Vec middle = at - side * 0.5f + nearer;
     const auto ahead = [&](Vec p) { return dot(p - m_eye.at, m_eye.forward) >= kNearest; };
     if (!ahead(middle)) return;
     const Uv apex = m_on_screen(middle);
     const auto rim = [&](int i) {
         const float a = b.lens_turn + static_cast<float>(i % kWedges) * 2.0f * kPi / kWedges;
-        return edge_middle + wide * std::cos(a) + tall * std::sin(a);
+        return middle + wide * std::cos(a) + tall * std::sin(a);
     };
     Quad q;
-    q.blend = Quad::Blend::Cover;
+    q.blend = Quad::Blend::Cover, q.hides = false;
     const EffectPicture& mask = picture(Art::LensMask);
     for (int i = 0; i < kWedges; ++i) {
         const Vec from = rim(i), to = rim(i + 1);
@@ -347,7 +349,7 @@ void Looks::lens(const Blast& b, Vec at) {
         const auto corner = [&](Vec edge, float v) {
             const Vec p = edge + (middle - edge) * v;
             const Uv own = m_on_screen(p);
-            return Quad::Corner{p, with_opacity(0x808080, std::min(mask.opacity(0.5f, v), kHides)), {own.u + pull.u * v, own.v + pull.v * v}};
+            return Quad::Corner{p, with_opacity(0x808080, mask.opacity(0.5f, v)), {own.u + pull.u * v, own.v + pull.v * v}};
         };
         for (std::size_t s = 0; s + 1 < m_lens_steps.size(); ++s) {
             const float outer = m_lens_steps[s], inner = m_lens_steps[s + 1];
@@ -362,16 +364,13 @@ void Looks::lens(const Blast& b, Vec at) {
 void Looks::gather(const Blast& b, Vec at) {
     const float size = b.scale * (b.last() ? 1.0f : 2.0f);
     std::uint32_t dark = 0x7F400505, darker = 0x7F200505;
-    std::array<std::uint32_t, 3> discs = {0x35FF0032, 0x35804020, 0x357F2020};
-    if (b.last()) {
-        discs = {0x353200FF, 0x35204080, 0x3520207F};
-    } else if (b.level == 2) {
+    if (b.level == 2) {
         dark = 0x7F050510, darker = 0x7F050520;
-        discs = {0x35104080, 0x35204080, 0x354080FF};
     } else if (b.level == 3) {
         dark = 0x7F050540, darker = 0x7F050520;
-        discs = {0x3532007F, 0x35204080, 0x3520207F};
     }
+    // RAC3 has it last, over a copy of the picture that has the swirls. The copy here is from before them.
+    if (!b.last()) lens(b, at);
     const Quad::Blend cover = Quad::Blend::Cover;
     if (size > 0.0f) {
         for (const auto& [art, way] : {std::pair{Art::SwirlFirst, 1.0f}, std::pair{Art::SwirlSecond, -1.0f}}) {
@@ -381,15 +380,12 @@ void Looks::gather(const Blast& b, Vec at) {
             sprite(at, art, darker, size, 0.01f, -way * m_spin[3], cover);
         }
     }
-    // The Eruptor's cover what is behind them, the others add their light to it.
-    const Quad::Blend blend = b.last() ? cover : Quad::Blend::Add;
-    disc(at, discs[0], size * 1.4f, m_spin[0], -m_spin[3], 0.0f, blend);
-    disc(at, discs[1], size * 1.4f, -m_spin[1], m_spin[4], 0.05f, blend);
-    disc(at, discs[2], size * 1.4f, m_spin[2], -m_spin[5], 0.1f, blend);
-    if (!b.last()) {
-        lens(b, at);
-        return;
-    }
+    // nitro_blast_implosion_draw asks for three discs of light here as well, by a blend with the opacity already
+    // in the picture. In RAC3 as OpenRAC runs it none of them is to be seen, so they are left out.
+    if (!b.last()) return;
+    disc(at, 0x353200FF, size * 1.4f, m_spin[0], -m_spin[3], 0.0f, cover);
+    disc(at, 0x35204080, size * 1.4f, -m_spin[1], m_spin[4], 0.05f, cover);
+    disc(at, 0x3520207F, size * 1.4f, m_spin[2], -m_spin[5], 0.1f, cover);
     ring(at, size * 2.1f, m_spin[4], 0.8f);
     ring(at, size * 2.1f, -m_spin[4], 0.8f);
     bands(b, Art::GatherBand, at_strength(0x204080, b.burns * 6), size, 180.0f, kFast);
@@ -607,6 +603,19 @@ void Looks::landing(Vec at, Vec normal) {
     };
     square(Art::MarkFirst, 0x70F0F0B0, angle);
     square(Art::MarkSecond, 0x50F0F0B0, -angle);
+}
+
+void Looks::shadow(Vec at, Vec ground, Vec normal) {
+    if (!in_sight(ground, 1.0f)) return;
+    const Vec up = unit(normal, kUp), middle = ground + m_eye.level_up * 0.025f;
+    const float half = 0.75f * std::max(0.25f, (8.0f - length(at - ground)) / 8.0f);
+    const Vec x = unit(cross(up, std::fabs(up.x) < 0.9f ? Vec{1.0f, 0.0f, 0.0f} : Vec{0.0f, 1.0f, 0.0f})) * half, y = cross(up, x);
+    constexpr std::uint32_t kDark = 0x38000000;  // as dark as it is in a film of RAC3
+    Quad q;
+    q.picture = static_cast<int>(kArts), q.blend = Quad::Blend::Cover;
+    q.corners = {{{middle - x + y, kDark, {0.0f, 0.0f}}, {middle - x - y, kDark, {0.0f, 1.0f}},
+                  {middle + x + y, kDark, {1.0f, 0.0f}}, {middle + x - y, kDark, {1.0f, 1.0f}}}};
+    add(q);
 }
 
 void Looks::draw(const Charges& charges, float ahead) {

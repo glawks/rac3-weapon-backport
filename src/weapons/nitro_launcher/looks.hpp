@@ -36,7 +36,7 @@ public:
         for (float& a : m_bands) a = any_angle();
     }
 
-    // All of Art. Returns them as they are to be drawn with.
+    // All of Art. Returns them as they are to be drawn with, and the shadow's.
     const std::vector<EffectPicture>& use(std::vector<EffectPicture> pictures);
 
     // ---- what happens in a step ----
@@ -51,6 +51,8 @@ public:
     // `ahead`: the part of a step since the last one.
     void draw(const Charges& charges, float ahead);
     void landing(Vec at, Vec normal);
+    // blob_shadow_add: the shadow of a charge at `at` on the ground below it.
+    void shadow(Vec at, Vec ground, Vec normal);
     const Quads& quads() const { return m_quads; }
 
     void clear();

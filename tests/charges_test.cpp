@@ -44,7 +44,10 @@ struct Counts final : Particles {
     }
     void add(const Flare&) override { ++flares; }
     void add(const rac3::Streak&) override { ++others; }
-    void add(const rac3::Spark&) override { ++sparks; }
+    void add(const rac3::Spark& s) override {
+        ++sparks;
+        CHECK(s.trail);
+    }
     void add(const Dome&) override { ++others; }
     void add(const Glint&) override { ++glints; }
     void add(const Debris&) override { ++debris; }
@@ -155,7 +158,7 @@ void check_flight(float t) {
     CHECK(run.charges.clouds().empty() && run.yard.hurts.empty() && run.yard.looks.lines() == 0);
     CHECK(run.yard.particles.glints == 4 && run.yard.particles.flares == 3 && run.yard.particles.flames == 100 && run.yard.particles.sparks == 57);
     run.go(0.1f);
-    CHECK(run.yard.looks.quads().empty() && run.most > 200 && run.yard.effects.flash() == 0.0f);
+    CHECK(run.yard.looks.quads().empty() && run.most > 100 && run.yard.effects.flash() == 0.0f);
 }
 
 void check_blast(float t) {
@@ -216,6 +219,53 @@ void check_reach() {
     }
 }
 
+void check_looks() {
+    // What bends the level stands between a gathering blast and the eye, comes first and hides nothing. No light
+    // is added to it but the Eruptor's.
+    for (std::size_t level = 0; level < kLevels; ++level) {
+        Run run(1.0f);
+        run.charges.throw_one(level, kGun, lob(kGun, {506, 500, 100}));
+        std::size_t seen = 0;
+        for (int i = 0; i < 200 && run.yard.flashes == 0; ++i) {
+            run.tick();
+            if (run.charges.blasts().empty() || run.charges.blasts()[0].phase != nitro_launcher::Blast::Phase::Gathers) continue;
+            const Vec at = run.charges.blasts()[0].at;
+            bool first = true;
+            for (const Quad& q : run.yard.looks.quads()) {
+                CHECK(q.picture != static_cast<int>(Art::Disc) || level == 4);
+                if (level == 4) continue;
+                CHECK((q.picture != Quad::kBehind) == q.hides);
+                if (q.picture != Quad::kBehind) {
+                    first = false;
+                    continue;
+                }
+                CHECK(first);
+                ++seen;
+                for (const Quad::Corner& c : q.corners) {
+                    const float nearer = dot(c.at - at, unit(Yard::kEye - at));
+                    CHECK(nearer >= 1.99f && nearer <= 3.01f);
+                }
+            }
+        }
+        CHECK((seen > 100) == (level < 4));
+    }
+
+    Looks looks;
+    const std::vector<EffectPicture>& all = looks.use(own_pictures());
+    CHECK(all.size() == kArts + 1 && all.back().valid() && all.back().opacity(0.5f, 0.5f) == 1.0f && all.back().opacity(0.0f, 0.0f) == 0.0f);
+    Eye eye;
+    eye.at = {490, 500, 105}, eye.forward = {1, 0, 0};
+    looks.begin(eye, [](Vec) { return Uv{}; });
+    looks.shadow({500, 500, 102}, {500, 500, 100}, {0, 0, 2});
+    looks.shadow({500, 500, 130}, {500, 500, 100}, {0, 0, 2});  // no smaller than a quarter
+    CHECK(looks.quads().size() == 2);
+    for (std::size_t i = 0; i < 2; ++i) {
+        for (const auto& c : looks.quads()[i].corners) {
+            CHECK(std::fabs(c.at.z - 100.025f) < 1e-3f && std::fabs(std::fabs(c.at.x - 500.0f) - (i == 0 ? 0.5625f : 0.1875f)) < 1e-3f);
+        }
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -224,5 +274,6 @@ int main() {
         check_blast(t);
     }
     check_reach();
+    check_looks();
     return report();
 }

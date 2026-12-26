@@ -32,6 +32,7 @@ public:
         m_draw = find_function<Draw>(mod, "func_00280B90", "func_00281540", "00281450");         // draw_world_quad
         m_set_up = find_function<SetUp>(mod, "func_00281DE8", "func_00282798", "002826A8");      // gfx_init_quad_packet_state
         m_to_screen = find_function<ToScreen>(mod, "func_0027C768", "func_0027CDC8", "0027CC50");  // gfx_world_to_screen_unit
+        m_setting = find_function<Setting>(mod, "func_002FC560", "func_002FD3F0", "002FD5B8");   // VU1_addGSregister
         const bool second = mod.version() == "ntsc2";
         m_uploads = second ? 0x001B157C : 0x001B15FC;
         m_records = second ? 0x001B92C0 : 0x001B9340;
@@ -124,8 +125,15 @@ public:
             p.tex0 = behind ? kFrameCopy : name(static_cast<std::size_t>(q.picture));
             p.tex1 = kSmooth;
             p.alpha = q.blend == Quad::Blend::Cover ? kCover : q.blend == Quad::Blend::Add ? kAdd : m_third;
+            const bool open = !q.hides && m_setting != nullptr;
+            if (!q.hides && !open) {
+                for (std::uint32_t& c : p.colour) c = (c & 0xFFFFFF) | std::min(c >> 24, kMostOpen) << 24;
+            }
             m_mod.memory().write(frame.address(), p);
+            // As the game's own weapons do it, which also put the usual test back.
+            if (open) m_setting(kTest, kNoDepth);
             m_draw(static_cast<int>(frame.address()), 0, 0);
+            if (open) m_setting(kTest, kUsualTest);
         }
     }
 
@@ -133,11 +141,16 @@ private:
     using Draw = void (*)(int packet, int matrix, int);
     using SetUp = void (*)(int packet, int picture, int blend, int opacity);
     using ToScreen = void (*)(int point, int x, int y);
+    using Setting = void (*)(unsigned name, unsigned long long word);
 
     static constexpr std::uint32_t kMemory = 0x02000000;                     // the console's 32 MB
     static constexpr std::uint32_t kRoom = 0x00300000, kRoomEnd = 0x00340000;  // code in every level of each disc
     static constexpr std::size_t kMostRecords = 64;
     static constexpr std::uint64_t kCover = 0x8000000044, kAdd = 0x8000000048;
+    // The console's TEST: the usual one writes the depth from 0x60 of opacity on, the other never.
+    static constexpr unsigned kTest = 0x47;
+    static constexpr unsigned long long kUsualTest = 0x5360B, kNoDepth = 0x53001;
+    static constexpr std::uint32_t kMostOpen = 0x5F;
     static constexpr std::uint64_t kSmooth = 0xFF9000000260;    // as gfx_init_quad_packet_state has it
     static constexpr std::uint64_t kFrameCopy = 0x620210000;    // GetEffectTextureDescriptor(-1)'s, but for the block
 
@@ -214,6 +227,7 @@ private:
     Draw m_draw = nullptr;
     SetUp m_set_up = nullptr;
     ToScreen m_to_screen = nullptr;
+    Setting m_setting = nullptr;
     openrac::gaddr m_uploads = 0, m_records = 0;
     std::vector<Parked> m_parked;
     std::vector<Uv> m_seen;  // of each corner of the quads that show the level behind them

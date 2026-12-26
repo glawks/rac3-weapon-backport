@@ -23,5 +23,7 @@ constexpr std::size_t kFirstParticle = static_cast<std::size_t>(Art::Streak);
 
 // This mod's own, drawn here: nothing in them is RAC3's.
 std::vector<EffectPicture> own_pictures();
+// The shadow under a charge, whichever pictures are used: RAC3's is not among those of its effects.
+EffectPicture shadow_picture();
 
 }  // namespace rac3::nitro_launcher

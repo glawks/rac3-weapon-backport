@@ -1,6 +1,6 @@
 # Nitro Launcher: results
 
-**State: built as 0.25.0. Fired in RAC2 by the owner, who then had a crash on Grelbin (see below). The fix is in 0.25.2 and is not confirmed in RAC2 yet.** The
+**State: built as 0.25.0, seen working in RAC2 by the owner. The crash on Grelbin (see below) was fixed in 0.25.2. 0.25.4 brings V1's looks closer to RAC3's, and those changes have not been seen in RAC2 yet.** The
 checks below were made with tests and a stand-in, not in play.
 
 | | V1 | V2 | V3 | V4 | V5 |
@@ -32,6 +32,19 @@ mode for 7,500 (adjusted).
 - Why the checks missed it: the stand-in called the trigger in play only. It now does so in every phase, changes level with shots in the air, and counts
   collision calls outside of play: 0 for all five weapons on three discs.
 
+## Compared with films of both games (0.25.4)
+The owner filmed V1 in RAC3 and in RAC2, both in OpenRAC. V2 to V5 have not been compared.
+
+| Seen in RAC2 | Why | Now |
+|---|---|---|
+| A large blue ball while a blast gathers, with dark and bright shards | The three discs of light `nitro_blast_implosion_draw` asks for (`fx_masked_disc`). RAC3's film has none of them. The shards were the discs hiding parts of the bent light | V1 to V4: left out, to look like the film. RAC3's code does ask for them, so a console may show them. V5's stay |
+| The level bends little | It stood behind the blast and at most 3/4 strong. RAC3's stands 2 to 3 units nearer to the eye (its `vec_sub_ba(d, a, b)` is a - b) and at full strength | As RAC3's code. It hides nothing, by the game's own `VU1_addGSregister` |
+| The charge's stripes are black | OpenRAC marks what glows, and paints a mod's marked parts black | Drawn as bright as its picture (approximation: RAC3's own level was not found) |
+| No shadow below the charge | It was missed | `blob_shadow_add`'s size and place. Its picture and darkness are approximations, measured in the film |
+| The glow after a blast ends too soon and does not reach down | The sparks had no trails (`particle_spawn_glow_us`), and PAL's gravity | Trails, and NTSC-U's gravity: 0.5 / 3600 a tick |
+
+The grey flash is the same in both: 128 is added to the whole picture. It looks greyer over a dark level.
+
 ## Differences from RAC3
 1. No lock-on by hand and no distance set with L1: RAC2 has neither. The gun picks the enemy ahead by itself, as RAC3's does without a lock.
 2. Price and place, RAC2 mode's damage, and the XP a kill gives (times 10) are chosen for RAC2.
@@ -44,6 +57,8 @@ mode for 7,500 (adjusted).
 9. A charge keeps the upgrade level the gun had when it left.
 10. On PAL it all runs with NTSC-U's numbers, at the same speed in seconds.
 11. RAC3's special cases for two of its own levels are left out.
+12. RAC3 bends a picture that has the dark swirls in it. Here they are drawn over the bent level, unbent.
+13. RAC2's sparks shrink as they fade. RAC3's keep their size.
 
 ## To look at in RAC2
 Whether the mark on the ground is where the charge lands. Where charges leave the barrel, and how the gun sits in the hand. The blast's size and look at V1,

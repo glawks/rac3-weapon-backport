@@ -102,6 +102,7 @@ struct Spark {
     float size = 0.0f;
     float gravity = 0.0f;      // units a tick a tick
     Picture picture;
+    bool trail = false;        // it leaves smaller ones behind, one every other tick
 };
 
 // A shell that grows around a blast: func_L01_002F9578 (moby class 0x70).
