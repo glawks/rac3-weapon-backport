@@ -124,8 +124,14 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
 
     const auto shape = [&](const char* name, int moby_class, const std::function<void(const std::string&)>& use) {
         part(name, [&] {
-            once(folder, name, [&] { copy_model(data, model_of(moby_class), folder / fs::u8path(kMade + "models")); });
-            use(kMade + "models/" + model_of(moby_class));
+            const std::string file = kMade + "models/level_01/mobys/annihilator_shot_" + std::to_string(moby_class) + ".glb";
+            once(folder, name + std::string(" lit"), [&] {
+                // Whatever glows on it would be black as OpenRAC exports it: Model::light says why.
+                Model body(read_file(copy_model(data, model_of(moby_class), folder / fs::u8path(kMade + "models"))));
+                body.light(1.0f);
+                write_file(folder / fs::u8path(file), body.glb());
+            });
+            use(file);
         });
     };
     // annihilator_missile_spawn, bouncer_bomblet_spawn and small_missile_spawn scale them so.
