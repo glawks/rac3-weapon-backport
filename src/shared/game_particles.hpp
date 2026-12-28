@@ -99,6 +99,7 @@ public:
         write(p + 0x0A, life);
         if (f.angle >= 0) write(p + 0x08, static_cast<std::uint8_t>(f.angle));
         if (f.nearer >= 0) write(p + 0x09, static_cast<std::uint8_t>(0x40 + f.nearer));
+        if (f.smoke) write(p + 0x03, kCover);
         write(p + 0x24, static_cast<std::int32_t>(f.life));
         if (f.life == Puff::Life::ComesAndFades) write(p + 0x3C, static_cast<float>(ticks(f.come_ticks)));
         write(p + 0x2A, static_cast<std::uint8_t>(f.opacity));

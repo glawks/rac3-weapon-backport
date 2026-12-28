@@ -22,6 +22,7 @@
 #include "weapons/nitro_launcher/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
 #include "weapons/ry3no/play.hpp"
+#include "weapons/spitting_hydra/play.hpp"
 
 namespace {
 
@@ -55,6 +56,9 @@ public:
         });
         add<rac3::nitro_launcher::Play>("Nitro Launcher", "nitro_launcher", [this](rac3::nitro_launcher::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, nitro_launcher_assets());
+        });
+        add<rac3::spitting_hydra::Play>("Spitting Hydra", "spitting_hydra", [this](rac3::spitting_hydra::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, spitting_hydra_assets());
         });
     }
 
@@ -157,6 +161,12 @@ private:
         return rac3::nitro_launcher::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::spitting_hydra::Assets spitting_hydra_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Spitting Hydra", data, folder)) return rac3::spitting_hydra::own_assets();
+        return rac3::spitting_hydra::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -204,4 +214,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.25.5", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.26.0", load)

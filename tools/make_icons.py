@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws our own icons and Weapons screen pictures into assets/, for players without RAC3: three missiles for
 the RY3NO, a black hole for the Rift Inducer, a missile and a mine for the Annihilator,
-and a charge that goes off for the Nitro Launcher."""
+a charge that goes off for the Nitro Launcher, and three bolts for the Spitting Hydra."""
 import math
 import struct
 import zlib
@@ -95,6 +95,27 @@ def charge(x, y, paint):
     return None
 
 
+def bolts(x, y, paint):
+    """Three bolts of lightning that leave one place."""
+    if math.hypot(x, y - 0.8) < 0.14:
+        return paint["body"]
+    found = None
+    for lean in (-0.95, 0.0, 0.95):
+        way = math.hypot(lean, 1.65)
+        ahead, side = (lean / way, -1.65 / way), (1.65 / way, lean / way)
+        corners = [(ahead[0] * d + side[0] * o, 0.8 + ahead[1] * d + side[1] * o)
+                   for d, o in ((0.0, 0.0), (0.6, 0.13), (0.5, -0.1), (1.12, 0.1), (1.02, -0.1), (1.62, 0.0))]
+        for i, ((ax, ay), (bx, by)) in enumerate(zip(corners, corners[1:])):
+            dx, dy = bx - ax, by - ay
+            t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+            off, wide = math.hypot(x - ax - t * dx, y - ay - t * dy), 0.06 - 0.01 * (i + t)
+            if off < wide:
+                return paint["body"]
+            if off < wide + 0.045:
+                found = paint["bolt"]
+    return found
+
+
 def draw(name, width, height, paint, colour=colour):
     rows = b""
     for j in range(height):
@@ -123,3 +144,5 @@ draw("annihilator_icon.png", 256, 256, GREY | {"mine": (190,) * 3}, rocket)
 draw("annihilator_picture.png", 384, 256, PAINT | {"mine": (70, 76, 92)}, rocket)
 draw("nitro_launcher_icon.png", 256, 256, GREY, charge)
 draw("nitro_launcher_picture.png", 384, 256, PAINT, charge)
+draw("spitting_hydra_icon.png", 256, 256, GREY | {"bolt": (140,) * 3}, bolts)
+draw("spitting_hydra_picture.png", 384, 256, PAINT | {"bolt": (60, 110, 240)}, bolts)

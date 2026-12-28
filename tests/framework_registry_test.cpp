@@ -16,6 +16,7 @@
 #include "weapons/nitro_launcher/nitro_launcher.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
 #include "weapons/ry3no/ry3no.hpp"
+#include "weapons/spitting_hydra/spitting_hydra.hpp"
 
 using rac3::BalanceMode;
 using Save = std::vector<std::uint8_t>;
@@ -64,6 +65,22 @@ void check_disc_blade() {
         CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
         CHECK(registry.fire(h) == orw::Result::Ok && registry.state(h)->ammo == 24 && registry.state(rift)->ammo == 8);
         const auto& points = rac3::disc_blade::balance(mode).xp_points;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
+            CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
+        }
+    }
+}
+
+// The Spitting Hydra, on its own and beside another weapon.
+void check_spitting_hydra() {
+    static const rac3::spitting_hydra::Assets assets = rac3::spitting_hydra::own_assets();
+    for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
+        orw::Registry registry;
+        const orw::Handle rift = add_rift(registry, mode), h = add(registry, rac3::spitting_hydra::describe(mode, assets));
+        CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
+        CHECK(registry.fire(h) == orw::Result::Ok && registry.state(h)->ammo == 14 && registry.state(rift)->ammo == 8);
+        const auto& points = rac3::spitting_hydra::balance(mode).xp_points;
         for (std::size_t i = 0; i < points.size(); ++i) {
             registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
             CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
@@ -264,5 +281,6 @@ int main() {
     check_disc_blade();
     check_annihilator();
     check_nitro_launcher();
+    check_spitting_hydra();
     return report();
 }

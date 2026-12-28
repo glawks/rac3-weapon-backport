@@ -113,3 +113,26 @@ def thump(name, seed, seconds):
 
 
 thump("nitro_shot.wav", 61, 0.7)
+
+
+def crackle(name, seed, seconds, every, fade, loud):
+    """Sparks: short bursts of noise at uneven times, over a low buzz of 100 turns a second."""
+    source, hiss = random.Random(seed), noise(seed, lambda t: 0.3)
+    times, at = [], 0.0
+    while at < seconds:
+        times.append((at, source.uniform(0.4, 1.0)))
+        at += source.uniform(0.3, 1.7) * every
+
+    def value(t):
+        sparks = sum(size * math.exp(-(t - start) * 160.0) for start, size in times if 0.0 <= t - start < 0.05)
+        buzz = 0.18 * math.copysign(1.0, math.sin(2 * math.pi * 100 * t))
+        return (hiss(t) * sparks + buzz) * math.exp(-t * fade) * loud
+
+    write(name, seconds, value)
+
+
+# The Spitting Hydra.
+crackle("hydra_shot.wav", 71, 0.9, 0.012, 3.5, 1.0)
+crackle("hydra_charge.wav", 72, 1.0, 0.03, 0.0, 0.5)
+sweep("hydra_take.wav", 73, 0.12, 700, 1100, 0.6)
+sweep("hydra_fizzle.wav", 74, 0.3, 300, 80, 0.5)

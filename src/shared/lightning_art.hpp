@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Draws the bolts with RAC2's own lightning, which RAC3's comes from: the same moby class, 0x1195, the
+// Draws RAC3's lightning with RAC2's own. RAC3's was made from it: the same moby class, 0x1195, the
 // same two lines and the same ribbon. The game's own always starts at the hero, so only its ribbon is
 // used: wave_line_draw_ribbon, as wave_line_draw_effect calls it (rac2-decomp). It takes its widths and
 // the colour of its core from RAC2's level data, which has RAC3's for the length of a call.
@@ -9,20 +9,23 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "openrac/mod.hpp"
 
 #include "shared/game_function.hpp"
-#include "weapons/rift_inducer/bolts.hpp"
+#include "shared/lightning.hpp"
 
-namespace rac3::rift_inducer {
+namespace rac3 {
 
-class BoltArt {
+class LightningArt {
 public:
-    explicit BoltArt(const openrac::Mod& mod) : m_mod(mod) {
+    // `bolts` is what it says in the log when they cannot be seen, such as "the Rift Ripper's bolts".
+    LightningArt(const openrac::Mod& mod, std::string bolts) : m_mod(mod), m_name(std::move(bolts)) {
         m_ribbon = find_function<Ribbon>(mod, "func_L00_00413918", "func_L00_00414E18", "L00_00418820");
-        if (m_ribbon == nullptr) mod.error("the Rift Ripper's bolts will not be seen: this OpenRAC has no wave_line_draw_ribbon");
+        if (m_ribbon == nullptr) mod.error(m_name + " will not be seen: this OpenRAC has no wave_line_draw_ribbon");
         // g_wave_line_color and what follows it, moved as OpenRAC's data_moves.tsv has it for each disc.
         m_numbers = mod.version() == "pal" ? 0x001B1390 : mod.version() == "ntsc2" ? 0x001B1320 : 0x001B1380;
     }
@@ -39,7 +42,7 @@ public:
         for (const std::uint32_t at : {kFirstCore, kSecondCore, kFirstGlow, kSecondGlow}) m_good = m_good && read<std::uint32_t>(at) <= 0xFF;
         const int life = read<std::uint16_t>(kLife);
         m_good = m_good && life > 0 && life < 200;
-        if (!m_good) m_mod.error("the Rift Ripper's bolts will not be seen: the game's lightning is not where this mod expects it");
+        if (!m_good) m_mod.error(m_name + " will not be seen: the game's lightning is not where this mod expects it");
     }
 
     // The texture runs along all of them together. RAC3 has a place for each.
@@ -49,6 +52,7 @@ public:
     }
 
     // Only while the game draws its effects.
+    template <class Bolt>
     void draw(const std::vector<Bolt>& bolts) {
         if (!m_good || m_ribbon == nullptr || bolts.empty()) return;
         const openrac::Memory memory = m_mod.memory();
@@ -63,13 +67,13 @@ public:
         memory.write(numbers, ours);
         const openrac::StackFrame room(m_mod, sizeof(Fake));
         const std::uint32_t at = room.address();
-        for (const Bolt& b : bolts) {
+        for (const Lightning& b : bolts) {
             Fake f{};
             put(f.moby + 0x10, b.from);
             put(f.moby + 0xE0, {0.0f, 0.0f, 1.0f});
             put(f.moby + 0x68, at + static_cast<std::uint32_t>(offsetof(Fake, state)));
             put(f.state + 0x14, m_scroll);
-            put(f.state + 0x24, kBoltColour);
+            put(f.state + 0x24, b.colour);
             put(f.state + 0x30, b.to);
             for (std::size_t i = 0; i < b.first.size(); ++i) put(f.first + i * 16, b.first[i]);
             for (std::size_t i = 0; i < b.second.size(); ++i) put(f.second + i * 16, b.second[i]);
@@ -118,10 +122,11 @@ private:
     }
 
     const openrac::Mod& m_mod;
+    std::string m_name;
     Ribbon m_ribbon = nullptr;
     openrac::gaddr m_numbers = 0;
     float m_scroll = 0.0f;
     bool m_good = false;
 };
 
-}  // namespace rac3::rift_inducer
+}  // namespace rac3

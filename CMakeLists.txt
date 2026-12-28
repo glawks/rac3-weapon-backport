@@ -43,7 +43,7 @@ endfunction()
 
 # What every weapon may use. It never uses a weapon.
 add_library(rac3_shared STATIC src/shared/missiles.cpp src/shared/damage.cpp src/shared/targeting.cpp src/shared/enemy_fades.cpp
-  src/shared/rac3_data.cpp src/shared/gltf.cpp src/shared/picture.cpp src/shared/blast.cpp)
+  src/shared/rac3_data.cpp src/shared/gltf.cpp src/shared/picture.cpp src/shared/blast.cpp src/shared/lightning.cpp)
 target_include_directories(rac3_shared PUBLIC
   ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/third_party)
 rac3_target(rac3_shared)
@@ -75,8 +75,14 @@ add_library(rac3_nitro_launcher STATIC src/weapons/nitro_launcher/nitro_launcher
 target_link_libraries(rac3_nitro_launcher PUBLIC rac3_shared)
 rac3_target(rac3_nitro_launcher)
 
+add_library(rac3_spitting_hydra STATIC src/weapons/spitting_hydra/spitting_hydra.cpp src/weapons/spitting_hydra/storm.cpp
+  src/weapons/spitting_hydra/looks.cpp src/weapons/spitting_hydra/pictures.cpp src/weapons/spitting_hydra/assets.cpp)
+target_link_libraries(rac3_spitting_hydra PUBLIC rac3_shared)
+rac3_target(rac3_spitting_hydra)
+
 openrac_add_mod(rac3_weapons MANIFEST openrac-mod.json SOURCES src/mod.cpp)
-target_link_libraries(rac3_weapons PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator rac3_nitro_launcher)
+target_link_libraries(rac3_weapons PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator rac3_nitro_launcher
+                      rac3_spitting_hydra)
 rac3_target(rac3_weapons)
 if(MINGW)
   target_link_options(rac3_weapons PRIVATE -static)
@@ -136,6 +142,14 @@ if(BUILD_TESTING)
   target_link_libraries(charges_test PRIVATE rac3_nitro_launcher)
   rac3_target(charges_test)
   add_test(NAME charges COMMAND charges_test)
+  add_executable(spitting_hydra_test tests/spitting_hydra_test.cpp)
+  target_link_libraries(spitting_hydra_test PRIVATE rac3_spitting_hydra)
+  rac3_target(spitting_hydra_test)
+  add_test(NAME spitting_hydra COMMAND spitting_hydra_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+  add_executable(storm_test tests/storm_test.cpp)
+  target_link_libraries(storm_test PRIVATE rac3_spitting_hydra)
+  rac3_target(storm_test)
+  add_test(NAME storm COMMAND storm_test)
   add_executable(missiles_test tests/missiles_test.cpp)
   target_link_libraries(missiles_test PRIVATE rac3_shared)
   rac3_target(missiles_test)
@@ -161,7 +175,8 @@ if(BUILD_TESTING)
   rac3_target(deaths_test)
   add_test(NAME deaths COMMAND deaths_test)
   add_executable(rac3_data_test tests/rac3_data_test.cpp)
-  target_link_libraries(rac3_data_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_annihilator rac3_nitro_launcher)
+  target_link_libraries(rac3_data_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_annihilator rac3_nitro_launcher
+                        rac3_spitting_hydra)
   rac3_target(rac3_data_test)
   add_test(NAME rac3_data COMMAND rac3_data_test)
   add_executable(gun_test tests/gun_test.cpp)
@@ -175,7 +190,7 @@ if(BUILD_TESTING)
                    ${ORW_FRAMEWORK_DIR}/src/core/registry.cpp)
     target_include_directories(framework_registry_test PRIVATE ${ORW_FRAMEWORK_DIR}/src)
     target_link_libraries(framework_registry_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator
-                          rac3_nitro_launcher)
+                          rac3_nitro_launcher rac3_spitting_hydra)
     rac3_target(framework_registry_test)
     add_test(NAME framework_registry COMMAND framework_registry_test)
   endif()

@@ -18,6 +18,8 @@
 #include "weapons/rift_inducer/assets.hpp"
 #include "weapons/rift_inducer/pictures.hpp"
 #include "weapons/ry3no/assets.hpp"
+#include "weapons/spitting_hydra/assets.hpp"
+#include "weapons/spitting_hydra/pictures.hpp"
 
 using namespace rac3;
 namespace fs = std::filesystem;
@@ -278,6 +280,15 @@ int main() {
     CHECK(fs::exists(folder / "guns" / lobbed.charge.mesh) && lobbed.charge.scale == 0.00789418f * 1.25f);
     CHECK(lobbed.pictures.size() == nitro_launcher::kArts);
 
+    // The Spitting Hydra's.
+    for (const int c : {6222, 199552, 199553, 199554, 6991}) give(c);
+    const spitting_hydra::Assets storm = spitting_hydra::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    for (const spitting_hydra::Gun& g : storm.guns) {
+        CHECK(fs::exists(folder / "guns" / g.model) && fs::exists(folder / "guns" / g.glow) && fs::exists(folder / "guns" / g.whole));
+        CHECK(g.unfold == 0.25f && g.charge == 0.5f && g.rest == 0.0f);
+    }
+    CHECK(storm.pictures.size() == spitting_hydra::kArts);
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -304,6 +315,11 @@ int main() {
         const annihilator::Assets rockets = annihilator::rac3_assets(real, folder / "mod", say);
         for (const annihilator::Clip& c : rockets.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / rockets.icon)).width == 32 && !rockets.guns[4].model.empty());
+        const spitting_hydra::Assets hydra = spitting_hydra::rac3_assets(real, folder / "mod", say);
+        for (const spitting_hydra::Clip& c : hydra.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        CHECK(read_png(read_file(folder / "mod" / hydra.icon)).width == 32);
+        for (const EffectPicture& p : hydra.pictures) CHECK(p.valid() && p.width == 64);
+        std::printf("%s\n", hydra.description.c_str());
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

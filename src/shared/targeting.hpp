@@ -24,6 +24,7 @@ struct Cone {
     float range;       // units
     float near, far;   // half angles in radians, sideways and up or down: at the gun, and at the range's end
     bool all_round = false;  // no limit sideways
+    float near_up = 0.0f, far_up = 0.0f;  // up or down, where that is another: 0 for the same
 };
 
 // The candidates in the cone, the best first, at most `most`. The best is the first in `sees` (nothing

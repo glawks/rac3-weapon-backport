@@ -8,6 +8,7 @@
 
 #include "weapons/rift_inducer/bolts.hpp"
 
+using rac3::BoltShape;
 using rac3::Glint;
 using rac3::Target;
 using rac3::Vec;

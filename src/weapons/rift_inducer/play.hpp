@@ -16,11 +16,11 @@
 #include "shared/game_light.hpp"
 #include "shared/game_quads.hpp"
 #include "shared/held_prop.hpp"
+#include "shared/lightning_art.hpp"
 #include "shared/session.hpp"
 #include "shared/sounds.hpp"
 #include "shared/weapon.hpp"
 #include "weapons/rift_inducer/assets.hpp"
-#include "weapons/rift_inducer/bolt_art.hpp"
 #include "weapons/rift_inducer/bolts.hpp"
 #include "weapons/rift_inducer/crates.hpp"
 #include "weapons/rift_inducer/gun.hpp"
@@ -34,7 +34,7 @@ class Play final : public Game, public Victims, public Struck, public Weapon {
 public:
     explicit Play(Session& session)
         : m_session(session), m_rifts(session.pal() ? kPal : kNtsc), m_crates(session.mod, session.world),
-          m_bolts(session.pal() ? kPal : kNtsc), m_bolt_art(session.mod), m_quads(session.mod),
+          m_bolts(session.pal() ? kPal : kNtsc), m_bolt_art(session.mod, "the Rift Ripper's bolts"), m_quads(session.mod),
           m_looks(session.pal() ? kPal : kNtsc, session.particles), m_glow(session.pal()) {}
 
     // Registers it with the framework, drawn and heard with `assets`. Returns ORW_OK or ORW_E_*.
@@ -363,7 +363,7 @@ private:
     Crates m_crates;
     std::vector<Swallowed> m_swallowed;
     Bolts m_bolts;
-    BoltArt m_bolt_art;
+    LightningArt m_bolt_art;
     GameQuads m_quads;
     Looks m_looks;
     Sounds m_sounds;

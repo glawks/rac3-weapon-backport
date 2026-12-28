@@ -129,6 +129,7 @@ struct Puff {
     float size = 0.0f;         // units
     int angle = -1;            // 0 to 255, -1 for any
     int nearer = -1;           // drawn this much nearer to the eye, -1 for its routine's own
+    bool smoke = false;        // covers what is behind it instead of adding light
 };
 
 // A glowing splinter that flies off and falls: func_L01_00469F38 (type 0x5A).
