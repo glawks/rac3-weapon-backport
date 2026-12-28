@@ -21,7 +21,7 @@ namespace fs = std::filesystem;
 
 namespace {
 // In the mod's folder. The number goes up when what is made there changes.
-const std::string kMade = "rac3/spitting-hydra-1/";
+const std::string kMade = "rac3/spitting-hydra-2/";
 // V1 to V4's and V5's, with their classes' own scales (+0x24).
 constexpr int kGun = 6222, kLastGun = 6991;
 constexpr float kGunScale = 0.0404901691f, kLastGunScale = 0.0575591400f;
@@ -106,13 +106,17 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
 
     // All or none: they are made for each other.
     part("Spitting Hydra effects", [&] {
-        const auto file = [&](int number) { return folder / fs::u8path(kMade + "effect_" + std::to_string(number) + ".bin"); };
+        const auto file = [&](std::size_t art) {
+            return folder / fs::u8path(kMade + (art < kFirstParticle ? "effect_" : "particle_") + std::to_string(kArtNumbers[art]) + ".bin");
+        };
         once(folder, "effects", [&] {
             const Rac3Level rac3(level);
-            for (const int number : kArtNumbers) write_file(file(number), rac3.effect(number).file());
+            for (std::size_t i = 0; i < kArts; ++i) {
+                write_file(file(i), (i < kFirstParticle ? rac3.effect(kArtNumbers[i]) : rac3.particle(kArtNumbers[i])).file());
+            }
         });
         std::vector<EffectPicture> all;
-        for (const int number : kArtNumbers) all.push_back(EffectPicture::from_file(read_file(file(number))));
+        for (std::size_t i = 0; i < kArts; ++i) all.push_back(EffectPicture::from_file(read_file(file(i))));
         a.pictures = std::move(all);
     });
 

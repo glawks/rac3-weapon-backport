@@ -10,7 +10,7 @@ namespace rac3::spitting_hydra {
 namespace {
 constexpr float kPi = 3.1415927f;
 constexpr float kNearest = 0.05f;  // units ahead of the eye
-constexpr int kBlast = 0x5C;       // the kind of particle its glows have the pictures of
+constexpr float kGlowHalf = 0.70710678f;  // half a glow's side, of its size: its corners are that far out
 constexpr std::uint32_t kCore = 0x7F7F7F, kGlow = 0xFF2020;  // 0xBBGGRR: white, and blue
 
 std::uint32_t with_strength(std::uint32_t colour, int strength) {
@@ -20,6 +20,7 @@ std::uint32_t with_strength(std::uint32_t colour, int strength) {
 
 void Looks::clear() {
     m_quads.clear();
+    m_glows.clear();
     m_rays.clear();
 }
 
@@ -35,7 +36,10 @@ void Looks::tick(const Storm& storm, bool in_hand, const Eye& eye) {
     m_quads.clear();
     for (Ray& r : m_rays) r.at = r.at + r.velocity, --r.ticks;
     m_rays.erase(std::remove_if(m_rays.begin(), m_rays.end(), [](const Ray& r) { return r.ticks <= 0; }), m_rays.end());
+    for (Glow& g : m_glows) g.size += m_pal ? 600.0f / 210000.0f : 500.0f / 210000.0f, --g.ticks;
+    m_glows.erase(std::remove_if(m_glows.begin(), m_glows.end(), [](const Glow& g) { return g.ticks <= 0; }), m_glows.end());
     if (in_hand && storm.glow() > 0.0f) muzzle(storm.stance().muzzle, storm.glow());
+    glows();
     rays();
     if (!in_hand) return;
 
@@ -127,44 +131,53 @@ void Looks::mark(Vec at, bool full) {
 
 // hydra_muzzle_glows and hydra_glare_spawn.
 void Looks::muzzle(Vec at, float charge) {
-    Ember e;
-    e.ticks = 15;
-    e.growth = 500.0f;
-    e.w = 2.0f;
+    Glow g;
+    g.ticks = life();
     if (m_random.coin()) {
-        e.at = at;
-        e.opacity = 6;
-        e.colour = 0x904020;
-        e.size = charge * 6.0f;
-        e.picture = {kBlast, 1, false};
-        m_particles.add(e);
+        g.at = at, g.art = Art::Disc, g.colour = 0x904020, g.opacity = 6, g.size = charge * 6.0f;
+        g.angle = m_random.between(-kPi, kPi), g.blend = Quad::Blend::Add;
+        m_glows.push_back(g);
     }
     if (m_random.coin()) {
         const auto off = [&] { return m_random.either_way(0.0f, 0.04f); };
-        e.at = at + Vec{off(), off(), off()};
-        e.opacity = 0x7F;
-        e.colour = 0x804020;
-        e.size = charge * 2.4f;
-        e.picture = {kBlast, 0, false};
-        e.smoke = !m_random.coin();
-        m_particles.add(e);
+        g.at = at + Vec{off(), off(), off()}, g.art = Art::Cloud, g.colour = 0x804020, g.opacity = 0x7F, g.size = charge * 2.4f;
+        g.angle = m_random.between(-kPi, kPi), g.blend = m_random.coin() ? Quad::Blend::Add : Quad::Blend::Cover;
+        m_glows.push_back(g);
     }
     if (charge < 0.45f) return;
     const float z = m_random.between(-1.0f, 1.0f), a = m_random.between(-kPi, kPi), flat = std::sqrt(std::max(0.0f, 1.0f - z * z));
     const Vec way = {flat * std::cos(a), flat * std::sin(a), z};
-    m_rays.push_back({at + way * m_random.between(0.025f, 0.15f), way * -0.0125f, 15});
+    m_rays.push_back({at + way * m_random.between(0.025f, 0.15f), way * (m_pal ? -0.015f : -0.0125f), life()});
 }
 
-// particle_update_ray: a thin white line behind its head, which fades in its last three ticks.
+// particle_update_ember: they stay, grow a little and fade. Flat to the screen, as all such particles are.
+// Two things are not in RAC3's readable code (particle_draw_all) and were measured in a picture of the charge
+// there: how large a particle's size makes it, and that those which cover come after those which add light.
+void Looks::glows() {
+    const Vec right = unit(cross(m_eye.forward, m_eye.up), {0.0f, 1.0f, 0.0f});
+    std::stable_partition(m_glows.begin(), m_glows.end(), [](const Glow& g) { return g.blend == Quad::Blend::Add; });
+    for (const Glow& g : m_glows) {
+        const std::uint32_t colour = with_strength(g.colour, g.opacity * g.ticks / life());
+        const Vec side = turned(right, m_eye.forward, g.angle) * (g.size * kGlowHalf), up = cross(side, m_eye.forward);
+        Quad q;
+        q.picture = static_cast<int>(g.art), q.blend = g.blend, q.hides = false;
+        q.corners = {{{g.at - side + up, colour, {0.0f, 0.0f}}, {g.at - side - up, colour, {0.0f, 1.0f}},
+                      {g.at + side + up, colour, {1.0f, 0.0f}}, {g.at + side - up, colour, {1.0f, 1.0f}}}};
+        add(q);
+    }
+}
+
+// particle_update_ray: a thin line from its head, near the muzzle, out to a red tip.
 void Looks::rays() {
     for (const Ray& r : m_rays) {
-        const Vec tail = r.at - unit(r.velocity) * 1.35f;
-        const Vec side = unit(cross(m_eye.at - r.at, r.at - tail), {0.0f, 0.0f, 1.0f}) * 0.013f;
-        const std::uint32_t colour = with_strength(0xFFFFFF, r.ticks < 3 ? r.ticks * 127 / 3 : 0x64);
+        const Vec tip = r.at - unit(r.velocity) * 1.35f;
+        const Vec side = unit(cross(m_eye.at - r.at, r.at - tip), {0.0f, 0.0f, 1.0f}) * 0.013f;
+        // NTSC-U's fade in their last three ticks, PAL's do not.
+        const std::uint32_t colour = with_strength(0xFFFFFF, !m_pal && r.ticks < 3 ? r.ticks * 127 / 3 : 0x64);
         Quad q;
-        q.picture = static_cast<int>(Art::Band), q.hides = false;
-        q.corners = {{{r.at + side, colour, {0.0f, 0.0f}}, {r.at - side, colour, {0.0f, 1.0f}},
-                      {tail + side, colour & 0xFFFFFF, {1.0f, 0.0f}}, {tail - side, colour & 0xFFFFFF, {1.0f, 1.0f}}}};
+        q.picture = static_cast<int>(Art::Ray), q.hides = false;
+        q.corners = {{{r.at - side, colour, {0.0f, 0.0f}}, {tip - side, colour, {0.0f, 1.0f}},
+                      {r.at + side, colour, {1.0f, 0.0f}}, {tip + side, colour, {1.0f, 1.0f}}}};
         add(q);
     }
 }

@@ -57,6 +57,24 @@ std::vector<EffectPicture> own_pictures() {
         return smooth(1.0f, 0.88f, r) * smooth(0.7f, 0.88f, r);
     }));
     put(Art::Halo, made(true, soft));
+    // Its near end is on top: bright a third of the way down, with a long thin tip, which is red.
+    EffectPicture ray = made(false, [](float x, float y) {
+        const float wide = smooth(-1.0f, -0.6f, y) * (1.0f - 0.85f * smooth(-0.4f, 1.0f, y));
+        return wide <= 0.0f ? 0.0f : smooth(wide, 0.0f, std::fabs(x)) * smooth(-1.0f, -0.4f, y) * smooth(1.0f, -0.4f, y);
+    });
+    for (std::size_t i = 0; i < 256; ++i) {
+        std::uint8_t* const colour = &ray.palette[EffectPicture::console_order(i) * 4];
+        const float light = static_cast<float>(i) / 255.0f;
+        colour[0] = static_cast<std::uint8_t>(255.0f * std::sqrt(light));
+        colour[1] = colour[2] = static_cast<std::uint8_t>(255.0f * light * light);
+    }
+    put(Art::Ray, std::move(ray));
+    // Uneven, so that a few of them turned at random look like a cloud.
+    put(Art::Cloud, made(true, [&](float x, float y) {
+        const float r = std::hypot(x, y), a = std::atan2(y, x);
+        return soft(x, y) * soft(x, y) * (0.75f + 0.25f * std::sin(5.0f * a + 4.0f * r) * std::cos(3.0f * a - 7.0f * r));
+    }));
+    put(Art::Disc, made(true, [](float x, float y) { return smooth(0.6f, 0.25f, std::hypot(x, y)); }));
     return all;
 }
 

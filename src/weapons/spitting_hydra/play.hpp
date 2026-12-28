@@ -28,7 +28,7 @@ namespace rac3::spitting_hydra {
 class Play final : public Game, public Field, public Weapon {
 public:
     explicit Play(Session& session)
-        : m_session(session), m_storm(session.pal()), m_looks(session.particles), m_quads(session.mod),
+        : m_session(session), m_storm(session.pal()), m_looks(session.pal()), m_quads(session.mod),
           m_bolt_art(session.mod, "the Spitting Hydra's bolts"), m_light(session.mod), m_glow(session.pal()) {}
 
     // Registers it with the framework, drawn and heard with `assets`. Returns ORW_OK or ORW_E_*.
@@ -147,7 +147,11 @@ public:
         info.size = sizeof info;
         const bool known = m_session.framework->info(m_weapon, &info) == ORW_OK, held = known && info.in_hand != 0;
         const std::size_t level = std::clamp<std::size_t>(known ? info.level : 1, 1, kLevels) - 1;
-        if (!held) m_storm.put_away();
+        if (held) {
+            m_session.hero.hold_in_both_hands();
+        } else {
+            m_storm.put_away();
+        }
         m_storm.step(level, m_session.hero.position(), m_session.hero.up(), *m_balance, *this, m_session.particles);
 
         const View& view = m_session.view;

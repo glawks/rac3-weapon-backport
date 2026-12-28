@@ -123,11 +123,12 @@ const Stance kStance = {{501, 500, 101}, {500.2f, 500, 101}, {500.1f, 500, 101},
 const Eye kEye = {{494, 500, 103}, {1, 0, 0}, kUp};
 
 struct Run {
-    Run(bool pal, std::size_t l) : storm(pal), level(l) {}
+    Run(bool pal, std::size_t l) : storm(pal), looks(pal), level(l) {}
     Yard yard;
     Storm storm;
-    Counts particles, light;
-    Looks looks{light};
+    Counts particles;
+    Looks looks;
+    std::array<int, kArts> drawn{};
     std::size_t level, most_quads = 0;
     bool was = false;
     Stance stance = kStance;
@@ -141,6 +142,7 @@ struct Run {
         most_quads = std::max(most_quads, looks.quads().size());
         for (const Quad& q : looks.quads()) {
             CHECK(q.picture >= 0 && q.picture < static_cast<int>(kArts));
+            ++drawn[static_cast<std::size_t>(q.picture)];
             for (const Quad::Corner& c : q.corners) CHECK(std::isfinite(c.at.x) && std::isfinite(c.at.y) && std::isfinite(c.at.z));
         }
     }
@@ -177,7 +179,8 @@ void check_holding(bool pal) {
         int ticks = 1;
         for (; r.storm.firing() && ticks < 100; ++ticks) r.tick(false);
         CHECK(ticks == lasts[level] && !r.storm.fired() && r.storm.held() == 0 && r.storm.charge() == 0);
-        CHECK(r.most_quads > 100 && r.particles.puffs >= 20 && r.light.embers > 0);
+        CHECK(r.most_quads > 100 && r.particles.puffs >= 20);
+        for (const Art art : {Art::Ray, Art::Cloud, Art::Disc}) CHECK(r.drawn[static_cast<std::size_t>(art)] > 0);
         std::size_t struck = 0;
         for (const Foe& f : r.yard.foes) {
             CHECK(f.hits.size() <= 1 && (f.hits.empty() || f.hits[0] == kRac3Balance.damage[level]));

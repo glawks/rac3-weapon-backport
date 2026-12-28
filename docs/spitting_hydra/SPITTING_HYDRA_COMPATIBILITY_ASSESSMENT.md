@@ -15,6 +15,6 @@ Compares [the analysis](SPITTING_HYDRA_BACKPORT_ANALYSIS.md) with framework 0.68
 | Charge, holding, arcs, strike | 5 | plain logic in `storm.cpp`, testable without the game |
 
 ## Risks
-1. **Room for pictures.** Five of RAC3's take 25.6 KB of the 50 KB left for all weapons.
+1. **Room for pictures.** Five of RAC3's take 25.6 KB of the 50 KB left for all weapons (eight since 0.26.1: 34.8 KB).
 2. **Collision.** V5 asks for up to 105 short lines a tick during a shot, as RAC3 does. The frame rate has to be seen.
 3. **Balance.** RAC2 mode's numbers have not been tried in play.

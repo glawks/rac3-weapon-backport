@@ -334,6 +334,13 @@ void check_hero() {
     put(kHero + 0x1D8, 3);
     hero.hold_firing_pose();
     CHECK(age() == 3);
+
+    // His other hand joins the first, but only while that one holds something.
+    hero.hold_in_both_hands();
+    CHECK(memory[kHero + 0x22BB] == 0);
+    memory[kHero + 0x22BB] = 1;
+    hero.hold_in_both_hands();
+    CHECK(memory[kHero + 0x22BB] == 2);
 }
 
 }  // namespace

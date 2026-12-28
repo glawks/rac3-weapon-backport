@@ -98,6 +98,14 @@ public:
         }
     }
 
+    // Puts his other hand on the gun as well, for guns RAC3 has him hold so. RAC2 has that pose for its own,
+    // and takes it from this number (item_hands): 0 with nothing in hand, 1 or 2 as the gun's row says when it is
+    // drawn, which for a borrowed look is the Lancer's 1. Drawing any gun sets it again.
+    void hold_in_both_hands() {
+        std::uint8_t& hands = m_memory[m_hero + 0x22BB];
+        if (hands == 1) hands = 2;
+    }
+
     // Stops a held Lancer, borrowed for its look, from picking and marking a target of its own, for
     // another tick. lancer_update looks for one only while the short at +6 of its state, which it
     // counts down, is 0, and marks the one at +0.
