@@ -35,7 +35,7 @@ throw mines that bounce, go for enemies and go off beside them, and at V5 small 
 
 The fifth is the Nitro Launcher, whose fifth level is the Nitro Eruptor. It lobs charges a short way, to the enemy ahead or
 where a mark on the ground shows, and their blast is wide. From V2 to V4 it leaves an acid cloud, and at V5 it throws out small
-shots all around. It has been fired in the game, but its newest looks have not been seen there yet.
+shots all around. It has been tried in the game.
 
 - Needs the Custom Weapon Framework. Use [0.68.0](https://github.com/glawks/custom-weapon-framework/releases) or later: it puts the weapons
   on a page named "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.

@@ -1,6 +1,6 @@
 # Nitro Launcher: results
 
-**State: built as 0.25.0, seen working in RAC2 by the owner. The crash on Grelbin (see below) was fixed in 0.25.2. 0.25.4 brings V1's looks closer to RAC3's, and those changes have not been seen in RAC2 yet.** The
+**State: built as 0.25.0, seen working in RAC2 by the owner. The crash on Grelbin (see below) was fixed in 0.25.2. 0.25.4 brings V1's looks closer to RAC3's, and the owner has seen both work in RAC2 (2026-12-28; which build and upgrade levels was not said).** The
 checks below were made with tests and a stand-in, not in play.
 
 | | V1 | V2 | V3 | V4 | V5 |
