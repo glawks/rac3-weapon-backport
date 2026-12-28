@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Writes our own sounds into assets/, for players without RAC3: plain filtered noise and tones."""
+import array
+import math
+import random
+import sys
+import wave
+from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+RATE = 22050
+
+
+def write(name, seconds, value):
+    """`value(t)` is the sound at t seconds, about -1 to 1."""
+    samples = array.array("h", (int(max(-1.0, min(1.0, value(i / RATE))) * 32000) for i in range(int(seconds * RATE))))
+    if sys.byteorder == "big":
+        samples.byteswap()
+    with wave.open(str(ASSETS / name), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(RATE)
+        out.writeframes(samples.tobytes())
+
+
+def noise(seed, dullness):
+    """Noise with its high part taken out: `dullness(t)` from 0, all of it, to 1, none."""
+    source, last = random.Random(seed), 0.0
+
+    def at(t):
+        nonlocal last
+        last += (source.uniform(-1.0, 1.0) - last) * (1.0 - dullness(t))
+        return last
+
+    return at
+
+
+def launch(name, seed, shots, gap, loud):
+    hiss = [noise(seed + i, lambda t: 0.55 + 0.35 * min(t, 1.0)) for i in range(shots)]
+
+    def value(t):
+        total = 0.0
+        for i, h in enumerate(hiss):
+            since = t - i * gap
+            if since >= 0.0:
+                total += h(since) * min(since / 0.02, 1.0) * math.exp(-since * 4.0)
+        return total * loud
+
+    write(name, 1.2, value)
+
+
+def burst(name, seed, seconds, fade, loud):
+    rumble = noise(seed, lambda t: min(0.75 + 0.2 * t / seconds, 0.97))
+    write(name, seconds, lambda t: rumble(t) * math.exp(-t * fade) * loud
+          + 0.5 * math.sin(2 * math.pi * 70 * math.exp(-t * 3) * t) * math.exp(-t * fade * 1.5))
+
+
+launch("launch1.wav", 1, 4, 0.06, 0.8)
+launch("launch2.wav", 11, 6, 0.08, 0.9)
+burst("blast.wav", 21, 0.9, 6.0, 1.6)
+# A tone that climbs until the strike, 1.6 seconds in.
+write("charge.wav", 1.6, lambda t: 0.35 * math.sin(2 * math.pi * (120 * t + 170 * t * t)) * min(t, 1.0))
+burst("strike.wav", 31, 1.8, 2.5, 2.2)
+write("empty.wav", 0.08, lambda t: 0.5 * math.sin(2 * math.pi * 1900 * t) * math.exp(-t * 90.0))
+
+
+def hum(name):
+    """The open hole, over and over: every tone has whole turns in it, and the noise goes over into itself."""
+    seconds, blend = 3.0, 0.5
+    hiss = noise(51, lambda t: 0.93)
+    count, extra = int(RATE * seconds), int(RATE * blend)
+    air = [hiss(i / RATE) for i in range(count + extra)]
+    for i in range(extra):
+        k = i / extra
+        air[i] = air[i] * math.sqrt(k) + air[count + i] * math.sqrt(1.0 - k)
+    turn = 2 * math.pi
+
+    def value(t):
+        slow = 0.75 + 0.25 * math.sin(turn * t * 4 / 3)
+        tones = 0.22 * math.sin(turn * 56 * t) + 0.14 * math.sin(turn * 84 * t + math.sin(turn * t * 2 / 3))
+        return tones * slow + air[min(int(t * RATE + 0.5), count - 1)] * 0.9
+
+    write(name, seconds, value)
+
+
+def sweep(name, seed, seconds, low, high, loud):
+    """A tone from `low` to `high` turns a second in a breath of noise, fading at both ends."""
+    air = noise(seed, lambda t: 0.85)
+
+    def value(t):
+        part = t / seconds
+        fade = min(part / 0.08, 1.0) * (1.0 - part) ** 1.5
+        return (0.5 * math.sin(2 * math.pi * (low * t + (high - low) * t * part / 2)) + air(t)) * fade * loud
+
+    write(name, seconds, value)
+
+
+# The Rift Inducer.
+sweep("rift_shot.wav", 41, 0.6, 520, 90, 0.8)
+sweep("rift_swallow.wav", 42, 0.8, 70, 380, 0.7)
+sweep("rift_close.wav", 43, 0.5, 260, 40, 0.8)
+hum("rift_open.wav")
+launch("annihilator_shot.wav", 51, 1, 0.0, 0.9)
+launch("decimator_shot.wav", 52, 2, 0.05, 0.9)
+sweep("mine_bounce.wav", 53, 0.15, 900, 500, 0.4)
+
+
+def thump(name, seed, seconds):
+    """A deep note that falls away under a puff of air: a charge leaving its tube."""
+    air = noise(seed, lambda t: min(0.7 + 0.8 * t, 0.96))
+    write(name, seconds, lambda t: 0.7 * math.sin(2 * math.pi * (60 * t + 9 * (1.0 - math.exp(-t * 14.0)))) * math.exp(-t * 9.0)
+          + air(t) * math.exp(-t * 7.0) * 0.8)
+
+
+thump("nitro_shot.wav", 61, 0.7)

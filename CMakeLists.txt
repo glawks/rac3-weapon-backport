@@ -1,0 +1,182 @@
+# RAC3 weapons for Ratchet & Clank: Going Commando, on the Custom Weapon Framework.
+#
+#   python3 tools/fetch_sdk.py          # the SDK sdk.lock pins, into .sdk/
+#   cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build
+#   python3 .sdk/openrac-mod-sdk-*/tools/package_mod.py build/package/rac3_weapons -o dist
+#
+# -DORW_FRAMEWORK_DIR=<a checkout of custom-weapon-framework> also tests against its registry.
+cmake_minimum_required(VERSION 3.20)
+project(rac3_weapons LANGUAGES C CXX)
+
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
+
+# The framework's header, framework.lock and the manifest must agree, now and at every build.
+set(ROOT "${PROJECT_SOURCE_DIR}")
+include(tools/check_framework_lock.cmake)
+add_custom_target(framework_lock ALL
+  COMMAND ${CMAKE_COMMAND} "-DROOT=${PROJECT_SOURCE_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/check_framework_lock.cmake"
+  VERBATIM)
+
+if(NOT OpenRACMod_DIR)
+  if(DEFINED OPENRAC_SDK)
+    set(OpenRACMod_DIR "${OPENRAC_SDK}/cmake")
+  else()
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/sdk.lock" lock)
+    string(JSON sdk_version GET "${lock}" version)
+    set(OpenRACMod_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.sdk/openrac-mod-sdk-${sdk_version}/cmake")
+    if(NOT EXISTS "${OpenRACMod_DIR}/OpenRACModConfig.cmake")
+      message(FATAL_ERROR "No OpenRAC mod SDK ${sdk_version}: run python3 tools/fetch_sdk.py first")
+    endif()
+  endif()
+endif()
+find_package(OpenRACMod 1.42 REQUIRED)
+
+function(rac3_target name)
+  set_target_properties(${name} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON POSITION_INDEPENDENT_CODE ON)
+  add_dependencies(${name} framework_lock)
+  if(NOT MSVC)
+    target_compile_options(${name} PRIVATE -Wall -Wextra)
+  endif()
+endfunction()
+
+# What every weapon may use. It never uses a weapon.
+add_library(rac3_shared STATIC src/shared/missiles.cpp src/shared/damage.cpp src/shared/targeting.cpp src/shared/enemy_fades.cpp
+  src/shared/rac3_data.cpp src/shared/gltf.cpp src/shared/picture.cpp src/shared/blast.cpp)
+target_include_directories(rac3_shared PUBLIC
+  ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/third_party)
+rac3_target(rac3_shared)
+
+# One library for each weapon, which never uses another weapon (tests/check_boundaries.cmake).
+add_library(rac3_ry3no STATIC src/weapons/ry3no/ry3no.cpp src/weapons/ry3no/rynocirator.cpp
+  src/weapons/ry3no/effects.cpp src/weapons/ry3no/deaths.cpp src/weapons/ry3no/assets.cpp)
+target_link_libraries(rac3_ry3no PUBLIC rac3_shared)
+rac3_target(rac3_ry3no)
+
+add_library(rac3_rift_inducer STATIC src/weapons/rift_inducer/rift_inducer.cpp
+  src/weapons/rift_inducer/rifts.cpp src/weapons/rift_inducer/bolts.cpp
+  src/weapons/rift_inducer/pictures.cpp src/weapons/rift_inducer/looks.cpp src/weapons/rift_inducer/assets.cpp)
+target_link_libraries(rac3_rift_inducer PUBLIC rac3_shared)
+rac3_target(rac3_rift_inducer)
+
+add_library(rac3_disc_blade STATIC src/weapons/disc_blade/disc_blade.cpp src/weapons/disc_blade/discs.cpp
+  src/weapons/disc_blade/pictures.cpp src/weapons/disc_blade/looks.cpp src/weapons/disc_blade/assets.cpp)
+target_link_libraries(rac3_disc_blade PUBLIC rac3_shared)
+rac3_target(rac3_disc_blade)
+
+add_library(rac3_annihilator STATIC src/weapons/annihilator/annihilator.cpp src/weapons/annihilator/shots.cpp
+  src/weapons/annihilator/effects.cpp src/weapons/annihilator/pictures.cpp src/weapons/annihilator/assets.cpp)
+target_link_libraries(rac3_annihilator PUBLIC rac3_shared)
+rac3_target(rac3_annihilator)
+add_library(rac3_nitro_launcher STATIC src/weapons/nitro_launcher/nitro_launcher.cpp src/weapons/nitro_launcher/charges.cpp
+  src/weapons/nitro_launcher/effects.cpp src/weapons/nitro_launcher/looks.cpp src/weapons/nitro_launcher/pictures.cpp
+  src/weapons/nitro_launcher/assets.cpp)
+target_link_libraries(rac3_nitro_launcher PUBLIC rac3_shared)
+rac3_target(rac3_nitro_launcher)
+
+openrac_add_mod(rac3_weapons MANIFEST openrac-mod.json SOURCES src/mod.cpp)
+target_link_libraries(rac3_weapons PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator rac3_nitro_launcher)
+rac3_target(rac3_weapons)
+if(MINGW)
+  target_link_options(rac3_weapons PRIVATE -static)
+endif()
+
+add_custom_command(TARGET rac3_weapons POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/assets
+          ${CMAKE_BINARY_DIR}/package/rac3_weapons/assets)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(ry3no_test tests/ry3no_test.cpp)
+  target_link_libraries(ry3no_test PRIVATE rac3_ry3no)
+  rac3_target(ry3no_test)
+  add_test(NAME ry3no COMMAND ry3no_test)
+  add_executable(rynocirator_test tests/rynocirator_test.cpp)
+  target_link_libraries(rynocirator_test PRIVATE rac3_ry3no)
+  rac3_target(rynocirator_test)
+  add_test(NAME rynocirator COMMAND rynocirator_test)
+  add_executable(rift_inducer_test tests/rift_inducer_test.cpp)
+  target_link_libraries(rift_inducer_test PRIVATE rac3_rift_inducer)
+  rac3_target(rift_inducer_test)
+  add_test(NAME rift_inducer COMMAND rift_inducer_test)
+  add_executable(rifts_test tests/rifts_test.cpp)
+  target_link_libraries(rifts_test PRIVATE rac3_rift_inducer)
+  rac3_target(rifts_test)
+  add_test(NAME rifts COMMAND rifts_test)
+  add_executable(bolts_test tests/bolts_test.cpp)
+  target_link_libraries(bolts_test PRIVATE rac3_rift_inducer)
+  rac3_target(bolts_test)
+  add_test(NAME bolts COMMAND bolts_test)
+  add_executable(looks_test tests/looks_test.cpp)
+  target_link_libraries(looks_test PRIVATE rac3_rift_inducer)
+  rac3_target(looks_test)
+  add_test(NAME looks COMMAND looks_test)
+  add_executable(disc_blade_test tests/disc_blade_test.cpp)
+  target_link_libraries(disc_blade_test PRIVATE rac3_disc_blade)
+  rac3_target(disc_blade_test)
+  add_test(NAME disc_blade COMMAND disc_blade_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+  add_executable(discs_test tests/discs_test.cpp)
+  target_link_libraries(discs_test PRIVATE rac3_disc_blade)
+  rac3_target(discs_test)
+  add_test(NAME discs COMMAND discs_test)
+  add_executable(annihilator_test tests/annihilator_test.cpp)
+  target_link_libraries(annihilator_test PRIVATE rac3_annihilator)
+  rac3_target(annihilator_test)
+  add_test(NAME annihilator COMMAND annihilator_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+  add_executable(shots_test tests/shots_test.cpp)
+  target_link_libraries(shots_test PRIVATE rac3_annihilator)
+  rac3_target(shots_test)
+  add_test(NAME shots COMMAND shots_test)
+  add_executable(nitro_launcher_test tests/nitro_launcher_test.cpp)
+  target_link_libraries(nitro_launcher_test PRIVATE rac3_nitro_launcher)
+  rac3_target(nitro_launcher_test)
+  add_test(NAME nitro_launcher COMMAND nitro_launcher_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+  add_executable(charges_test tests/charges_test.cpp)
+  target_link_libraries(charges_test PRIVATE rac3_nitro_launcher)
+  rac3_target(charges_test)
+  add_test(NAME charges COMMAND charges_test)
+  add_executable(missiles_test tests/missiles_test.cpp)
+  target_link_libraries(missiles_test PRIVATE rac3_shared)
+  rac3_target(missiles_test)
+  add_test(NAME missiles COMMAND missiles_test)
+  add_executable(damage_test tests/damage_test.cpp)
+  target_link_libraries(damage_test PRIVATE rac3_shared)
+  rac3_target(damage_test)
+  add_test(NAME damage COMMAND damage_test)
+  add_executable(targeting_test tests/targeting_test.cpp)
+  target_link_libraries(targeting_test PRIVATE rac3_shared)
+  rac3_target(targeting_test)
+  add_test(NAME targeting COMMAND targeting_test)
+  add_executable(blast_test tests/blast_test.cpp)
+  target_link_libraries(blast_test PRIVATE rac3_shared)
+  rac3_target(blast_test)
+  add_test(NAME blast COMMAND blast_test)
+  add_executable(effects_test tests/effects_test.cpp)
+  target_link_libraries(effects_test PRIVATE rac3_ry3no)
+  rac3_target(effects_test)
+  add_test(NAME effects COMMAND effects_test)
+  add_executable(deaths_test tests/deaths_test.cpp)
+  target_link_libraries(deaths_test PRIVATE rac3_ry3no)
+  rac3_target(deaths_test)
+  add_test(NAME deaths COMMAND deaths_test)
+  add_executable(rac3_data_test tests/rac3_data_test.cpp)
+  target_link_libraries(rac3_data_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_annihilator rac3_nitro_launcher)
+  rac3_target(rac3_data_test)
+  add_test(NAME rac3_data COMMAND rac3_data_test)
+  add_executable(gun_test tests/gun_test.cpp)
+  target_link_libraries(gun_test PRIVATE rac3_ry3no)
+  rac3_target(gun_test)
+  add_test(NAME gun COMMAND gun_test)
+  add_test(NAME boundaries COMMAND ${CMAKE_COMMAND} "-DROOT=${PROJECT_SOURCE_DIR}" -P
+           "${PROJECT_SOURCE_DIR}/tests/check_boundaries.cmake")
+  if(ORW_FRAMEWORK_DIR)
+    add_executable(framework_registry_test tests/framework_registry_test.cpp
+                   ${ORW_FRAMEWORK_DIR}/src/core/registry.cpp)
+    target_include_directories(framework_registry_test PRIVATE ${ORW_FRAMEWORK_DIR}/src)
+    target_link_libraries(framework_registry_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator
+                          rac3_nitro_launcher)
+    rac3_target(framework_registry_test)
+    add_test(NAME framework_registry COMMAND framework_registry_test)
+  endif()
+endif()

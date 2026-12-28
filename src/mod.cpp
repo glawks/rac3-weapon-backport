@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Finds the Custom Weapon Framework, registers each weapon that is switched on, and runs them.
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "openrac/mod.hpp"
+
+#include "custom-weapon-framework/service.h"
+#include "shared/balance_mode.hpp"
+#include "shared/draw_time.hpp"
+#include "shared/hero.hpp"
+#include "shared/session.hpp"
+#include "shared/weapon.hpp"
+#include "weapons/annihilator/play.hpp"
+#include "weapons/disc_blade/play.hpp"
+#include "weapons/nitro_launcher/play.hpp"
+#include "weapons/rift_inducer/play.hpp"
+#include "weapons/ry3no/play.hpp"
+
+namespace {
+
+using rac3::BalanceMode;
+
+constexpr const char* kModId = "rac3-weapons";
+
+// The game, and the weapons that are switched on.
+class Mod {
+public:
+    Mod(openrac::Mod& mod, std::uint32_t hero)
+        : m_session(mod, hero), m_draw_time(
+              mod, [this] { return std::any_of(m_weapons.begin(), m_weapons.end(), [](const auto& w) { return w->drawing(); }); },
+              [this] {
+                  for (const auto& w : m_weapons) w->draw();
+              }) {}
+
+    void add_weapons(const orw_service_v1& framework) {
+        m_session.framework = &framework;
+        add<rac3::ry3no::Play>("RY3NO", "ry3no", [this](rac3::ry3no::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, ry3no_assets());
+        });
+        add<rac3::rift_inducer::Play>("Rift Inducer", "rift_inducer", [this](rac3::rift_inducer::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, rift_inducer_assets());
+        });
+        add<rac3::disc_blade::Play>("Disc Blade Gun", "disc_blade", [this](rac3::disc_blade::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, disc_blade_assets());
+        });
+        add<rac3::annihilator::Play>("Annihilator", "annihilator", [this](rac3::annihilator::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, annihilator_assets());
+        });
+        add<rac3::nitro_launcher::Play>("Nitro Launcher", "nitro_launcher", [this](rac3::nitro_launcher::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, nitro_launcher_assets());
+        });
+    }
+
+    // After each game tick.
+    void tick() {
+        const openrac_play_status status = m_session.mod.play_status();
+        const bool new_level = status.loads != m_session.loads;
+        // A menu lies over the level as it was, so its effects stay too.
+        const bool playing = status.phase == OPENRAC_PLAY_PLAYING;
+        m_draw_time.allow(playing || (!new_level && status.phase == OPENRAC_PLAY_MENU));
+        if (new_level) {
+            for (const auto& w : m_weapons) w->leave_level();
+            m_session.enemies.clear();
+            m_session.rumble.stop();
+        }
+        if (!playing) {
+            for (const auto& w : m_weapons) w->idle();
+            m_session.rumble.stop();
+            m_session.tick_rumble();
+            return;
+        }
+        if (new_level) {
+            m_session.loads = status.loads;
+            m_draw_time.enter_level();
+            for (const auto& w : m_weapons) w->enter_level();
+        }
+        m_session.look();
+        for (const auto& w : m_weapons) w->tick();
+        m_session.tick_rumble();
+    }
+
+    void draw_over(const openrac_overlay& overlay) const {
+        for (const auto& w : m_weapons) w->draw_over(overlay);
+    }
+
+private:
+    // `key` starts the names of its settings. `register_with` returns the framework's ORW_OK or ORW_E_*.
+    template <class Weapon, class Register>
+    void add(const std::string& name, const std::string& key, Register register_with) {
+        const openrac::Mod& mod = m_session.mod;
+        if (!mod.setting<bool>((key + "_enabled").c_str())) {
+            mod.info(name + ": switched off in the settings. Its saved ammo and XP are kept.");
+            return;
+        }
+        const bool rac3_mode = mod.setting<std::string>((key + "_balance").c_str()) == "rac3";
+        auto weapon = std::make_unique<Weapon>(m_session);
+        const std::int32_t result = register_with(*weapon, rac3_mode ? BalanceMode::Rac3 : BalanceMode::Rac2);
+        if (result != ORW_OK) {
+            mod.error(name + ": the framework refused it (" + std::to_string(result) + "). Its own log line says why.");
+            return;
+        }
+        m_weapons.push_back(std::move(weapon));
+        mod.info(name + ": registered with " + (rac3_mode ? "RAC3" : "RAC2") + " balance");
+    }
+
+    // Where RAC3's own data and this mod's folder are. False, with the reason in the log, for a player
+    // without that game: the weapon has this mod's own looks and sounds then.
+    bool find_rac3(const std::string& weapon, std::filesystem::path& data, std::filesystem::path& folder) const {
+        namespace fs = std::filesystem;
+        const openrac::Mod& mod = m_session.mod;
+        std::string place;
+        const int found = mod.game_data_dir("rac3", place);
+        folder = fs::u8path(mod.plugins_folder()) / kModId;
+        data = fs::u8path(place);
+        std::error_code ignored;
+        if (found > 0 && fs::exists(folder / "openrac-mod.json", ignored)) return true;
+        mod.info(weapon + (found == 0  ? ": Ratchet & Clank 3 is not installed in OpenRAC, so this mod's own looks and sounds are used"
+                           : found < 0 ? ": this OpenRAC cannot say where Ratchet & Clank 3's data is, so this mod's own looks are used"
+                                       : ": cannot find this mod's own folder, so its own looks and sounds are used"));
+        return false;
+    }
+
+    rac3::ry3no::Assets ry3no_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("RY3NO", data, folder)) return rac3::ry3no::own_assets();
+        return rac3::ry3no::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
+    rac3::rift_inducer::Assets rift_inducer_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Rift Inducer", data, folder)) return rac3::rift_inducer::own_assets();
+        return rac3::rift_inducer::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
+    rac3::disc_blade::Assets disc_blade_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Disc Blade Gun", data, folder)) return rac3::disc_blade::own_assets();
+        return rac3::disc_blade::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
+    rac3::annihilator::Assets annihilator_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Annihilator", data, folder)) return rac3::annihilator::own_assets();
+        return rac3::annihilator::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
+    rac3::nitro_launcher::Assets nitro_launcher_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Nitro Launcher", data, folder)) return rac3::nitro_launcher::own_assets();
+        return rac3::nitro_launcher::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
+    rac3::Session m_session;
+    std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
+    rac3::DrawTime m_draw_time;
+};
+std::unique_ptr<Mod> g_mod;
+
+// Framework 0.61.0's table, the oldest this mod runs on: all it calls is in there. The table of the service.h it
+// is built with is longer, so its size must not be asked for.
+constexpr std::size_t kTableBytes = offsetof(orw_service_v1, level_info);
+
+// The framework's table, or null (with the reason in the log) when this mod cannot use it.
+const orw_service_v1* find_framework(const openrac::Mod& mod) {
+    std::uint32_t version = 0;
+    const auto* framework = mod.service<orw_service_v1>(ORW_SERVICE_NAME, ORW_SERVICE_VERSION, &version);
+    if (framework == nullptr) {
+        mod.error("no weapons added: the Custom Weapon Framework's service was not found. "
+                  "Install Custom Weapon Framework 0.61.0 or later and switch it on.");
+        return nullptr;
+    }
+    if (version != ORW_SERVICE_VERSION || framework->size < kTableBytes) {
+        mod.error("no weapons added: this Custom Weapon Framework offers service version " + std::to_string(version) +
+                  " with a table of " + std::to_string(framework->size) + " bytes. This mod needs version " +
+                  std::to_string(ORW_SERVICE_VERSION) + " with at least " + std::to_string(kTableBytes) +
+                  " bytes (framework 0.61.0).");
+        return nullptr;
+    }
+    return framework;
+}
+
+void load(openrac::Mod& mod) {
+    if (!mod.has_services()) throw openrac::Error("this OpenRAC has no services between mods (interface 1.42)");
+    const std::uint32_t hero = rac3::hero_address(mod.version());
+    if (hero == 0) throw openrac::Error("unknown Going Commando disc: " + std::string(mod.version()));
+    g_mod = std::make_unique<Mod>(mod, hero);
+    mod.on_frame([] { g_mod->tick(); });
+    // Has OpenRAC's menu show the player's rumble settings for it.
+    if (!mod.set_motors(0, 0, 0)) mod.info("no rumble: this OpenRAC has no controller motors for mods here");
+    if (!mod.on_overlay([](void*, const openrac_overlay* overlay) { g_mod->draw_over(*overlay); })) {
+        mod.error("the white flashes of the big blasts will be missing: this OpenRAC draws nothing over the level");
+    }
+    mod.on_mods_loaded([&mod] {
+        if (const orw_service_v1* framework = find_framework(mod)) g_mod->add_weapons(*framework);
+    });
+}
+
+}  // namespace
+
+OPENRAC_MOD_CPP("rac3-weapons", "0.25.5", load)

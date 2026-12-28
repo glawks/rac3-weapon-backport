@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Draws our own icons and Weapons screen pictures into assets/, for players without RAC3: three missiles for
+the RY3NO, a black hole for the Rift Inducer, a missile and a mine for the Annihilator,
+and a charge that goes off for the Nitro Launcher."""
+import math
+import struct
+import zlib
+from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+FINE = 4  # points across a pixel
+
+# Each missile: where it is, its angle in degrees and its length. The picture is 2 high, y down.
+MISSILES = [(-0.42, 0.18, -68, 0.95), (0.42, 0.18, -22, 0.95), (0.05, -0.12, -45, 1.25)]
+PAINT = {"body": (226, 228, 232), "shade": (150, 156, 168), "nose": (240, 110, 30), "fin": (205, 85, 25),
+         "flame": (255, 205, 90), "edge": (24, 26, 34)}
+GREY = {"body": (235,) * 3, "shade": (175,) * 3, "nose": (255,) * 3, "fin": (150,) * 3, "flame": (205,) * 3,
+        "edge": (30,) * 3}
+
+
+def part(along, across):
+    """Which part of a missile of length 1 is there, its middle at 0 and its nose at 0.5. None outside."""
+    side = abs(across)
+    if 0.2 <= along <= 0.5 and side <= 0.13 * math.sqrt(max(0.0, 1 - ((along - 0.2) / 0.3) ** 2)):
+        return "nose"
+    if -0.3 <= along < 0.2 and side <= 0.13:
+        return "body" if across < 0.04 else "shade"
+    if -0.36 <= along < -0.08 and side <= 0.13 + (-0.08 - along) * 0.55:
+        return "fin"
+    if -0.62 <= along < -0.3 and side <= 0.09 * (along + 0.62) / 0.32:
+        return "flame"
+    return None
+
+
+def colour(x, y, paint):
+    found = None
+    for px, py, angle, length in MISSILES:
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        dx, dy = (x - px) / length, (y - py) / length
+        along, across = dx * c + dy * s, dy * c - dx * s
+        here = part(along, across)
+        if here:
+            found = paint[here]
+        elif any(part(along + a, across + b) for a, b in ((0.03, 0), (-0.03, 0), (0, 0.03), (0, -0.03))):
+            found = paint["edge"]
+    return found
+
+
+def hole(x, y, paint):
+    """A dark middle with a bright rim, and arms that wind into it."""
+    distance, angle = math.hypot(x, y), math.atan2(y, x)
+    if distance < 0.36:
+        return paint["middle"]
+    if distance < 0.46:
+        return paint["rim"]
+    if distance < 0.94:
+        # Three arms, thinner further out.
+        turn = (angle * 3 / (2 * math.pi) + 1.1 * math.log(distance / 0.46) * 3 / 2) % 1
+        width = 0.62 * (0.94 - distance) / 0.48 + 0.12
+        if turn < width:
+            return paint["arm"] if turn < width * 0.6 else paint["shade"]
+    return None
+
+
+def rocket(x, y, paint):
+    """One missile above, and a mine it has thrown."""
+    dx, dy = x - 0.5, y - 0.55
+    distance = math.hypot(dx, dy)
+    if distance < 0.27:
+        return paint["mine"] if distance < 0.23 else paint["edge"]
+    spikes = abs(math.remainder(math.atan2(dy, dx), math.pi / 3))
+    if distance < 0.42 and spikes * distance < (0.42 - distance) * 0.6:
+        return paint["nose"]
+    c = s = math.sqrt(0.5)
+    dx, dy = (x + 0.12) / 1.75, (y + 0.12) / 1.75
+    along, across = dx * c - dy * s, dy * c + dx * s
+    here = part(along, across)
+    if here:
+        return paint[here]
+    return paint["edge"] if any(part(along + a, across + b) for a, b in ((0.02, 0), (-0.02, 0), (0, 0.02), (0, -0.02))) else None
+
+
+def charge(x, y, paint):
+    """A ball with a band around it, on its way up from a trail, in the points of a burst."""
+    distance = math.hypot(x, y)
+    if distance < 0.44:
+        if abs(y + x * 0.35) < 0.1:
+            return paint["nose"]
+        return paint["body"] if x + y < 0.12 else paint["shade"]
+    if distance < 0.5:
+        return paint["edge"]
+    point = abs(math.remainder(math.atan2(y, x), math.pi / 5)) / (math.pi / 10)
+    if distance < 0.94 - 0.36 * point:
+        return paint["flame"] if distance < 0.78 - 0.24 * point else paint["fin"]
+    return None
+
+
+def draw(name, width, height, paint, colour=colour):
+    rows = b""
+    for j in range(height):
+        row = bytearray([0])
+        for i in range(width):
+            hits = [colour(((i + (a + 0.5) / FINE) * 2 - width) / height, (j + (b + 0.5) / FINE) * 2 / height - 1, paint)
+                    for a in range(FINE) for b in range(FINE)]
+            hits = [h for h in hits if h]
+            row += bytes(sum(h[k] for h in hits) // len(hits) for k in range(3)) if hits else bytes(3)
+            row.append(255 * len(hits) // FINE ** 2)
+        rows += bytes(row)
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    (ASSETS / name).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 6, 0, 0, 0))
+                                + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+draw("ry3no_icon.png", 256, 256, GREY)
+draw("ry3no_picture.png", 384, 256, PAINT)
+draw("rift_inducer_icon.png", 256, 256, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
+draw("rift_inducer_picture.png", 384, 256,
+     {"middle": (18, 8, 30), "rim": (236, 214, 255), "arm": (164, 84, 240), "shade": (92, 38, 160)}, hole)
+draw("annihilator_icon.png", 256, 256, GREY | {"mine": (190,) * 3}, rocket)
+draw("annihilator_picture.png", 384, 256, PAINT | {"mine": (70, 76, 92)}, rocket)
+draw("nitro_launcher_icon.png", 256, 256, GREY, charge)
+draw("nitro_launcher_picture.png", 384, 256, PAINT, charge)
