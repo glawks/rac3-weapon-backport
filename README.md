@@ -4,7 +4,22 @@ Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on
 [OpenRAC](https://github.com/OpenRAC/OpenRAC) with the
 [Custom Weapon Framework](https://github.com/glawks/custom-weapon-framework).
 
-**In development.** The first weapon is the RY3NO, whose fifth level is the RYNOCIRATOR. So far it can be bought, held,
+**In development: this is a test version.** Back up your saves before you use it.
+
+## Installing
+
+1. In OpenRAC's launcher, open **Mods**, choose **Add from a link** and paste
+   `https://github.com/glawks/custom-weapon-framework`. Install version 0.68.0 or later.
+2. Do the same with `https://github.com/glawks/rac3-weapon-backport`.
+3. Turn both on and start Going Commando. The vendors sell the weapons.
+
+What to look at, and what is not tried yet, is on the [release's page](https://github.com/glawks/rac3-weapon-backport/releases).
+Please report problems as [issues](https://github.com/glawks/rac3-weapon-backport/issues), with your disc (PAL, NTSC-U or NTSC-U v2.00),
+the weapon and its level, and OpenRAC's log or crash report.
+
+## The weapons
+
+The first weapon is the RY3NO, whose fifth level is the RYNOCIRATOR. So far it can be bought, held,
 levelled up, saved and switched off, and it fires volleys of missiles that hit walls and
 enemies. They home in on what is ahead, and at V5 they gather for one strike at every enemy around. V2 to V4 burn away what they kill, and V5 turns it to dust. It has RAC3's effects, sounds, guns and icon.
 
@@ -13,18 +28,17 @@ off. Its shot opens a black hole that swallows crates and enemies whose health i
 V5 it also strikes enemies nearby with purple bolts until they are weak enough. It has RAC3's effects, sounds, guns and icon.
 
 The third is the Disc Blade Gun, whose fifth level is the Multi-Disc Gun. Its blades bounce off walls, from V3 on they go from
-enemy to enemy, and at V5 they split. It has not been seen in the game yet.
+enemy to enemy, and at V5 they split. In the game, only V1's throw is confirmed so far.
 
 The fourth is the Annihilator, whose fifth level is the Decimator. It fires fast rockets that fly straight. From V2 to V4 they
-throw mines that bounce, go for enemies and go off beside them, and at V5 small rockets that home in. It has not been seen in the game yet.
+throw mines that bounce, go for enemies and go off beside them, and at V5 small rockets that home in. It has been fired in the game, but its newest fixes have not been seen there yet.
 
 The fifth is the Nitro Launcher, whose fifth level is the Nitro Eruptor. It lobs charges a short way, to the enemy ahead or
 where a mark on the ground shows, and their blast is wide. From V2 to V4 it leaves an acid cloud, and at V5 it throws out small
-shots all around. It has not been seen in the game yet.
+shots all around. It has been fired in the game, but its newest looks have not been seen there yet.
 
-- Needs Custom Weapon Framework 0.61.0 or later, which is not released yet: build it from that repository's branch `dev`.
-  From 0.67.0 the icons are sharper, and from 0.68.0 (branch `claude/project-thread-tespan`) the weapons are on a page named
-  "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
+- Needs the Custom Weapon Framework. Use [0.68.0](https://github.com/glawks/custom-weapon-framework/releases) or later: it puts the weapons
+  on a page named "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
 - No RAC3 file is included or needed. If Ratchet & Clank 3 is installed in OpenRAC too, the guns, the missiles, the mines, the charges, their
   glow, the black holes' pictures, the sounds, the icons and the vendor's texts are taken from it. Without it the Lancer is held and this mod's own
@@ -44,3 +58,6 @@ plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.m
 
 `src/mod.cpp` finds the framework and runs the weapons. `src/shared/` is what they all use, and each weapon has its own
 folder in `src/weapons/`, whose `play.hpp` is its side of the running game.
+
+A release is made by a commit on `main` named `release: publish vX.Y.Z`, with that version in `openrac-mod.json` and `src/mod.cpp` and notes in
+`docs/releases/vX.Y.Z.md`. The Windows build uses [`tools/windows.cmake`](tools/windows.cmake).
