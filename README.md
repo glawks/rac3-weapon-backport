@@ -60,4 +60,4 @@ plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.m
 folder in `src/weapons/`, whose `play.hpp` is its side of the running game.
 
 A release is made by a commit on `main` named `release: publish vX.Y.Z`, with that version in `openrac-mod.json` and `src/mod.cpp` and notes in
-`docs/releases/vX.Y.Z.md`. The Windows build uses [`tools/windows.cmake`](tools/windows.cmake).
+`docs/releases/vX.Y.Z.md`. The Windows and macOS builds use [`tools/zig.cmake`](tools/zig.cmake).
