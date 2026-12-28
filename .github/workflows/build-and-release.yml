@@ -28,10 +28,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Built on Linux with the compiler of every build tried in the game (tools/windows.cmake).
+          # Windows and macOS are built on Linux with zig (tools/zig.cmake): on Windows it made every build tried in
+          # the game, and GitHub can be short of macOS machines for longer than a job may wait.
           - platform: windows-x86_64
             os: ubuntu-24.04
-            configure: -DCMAKE_TOOLCHAIN_FILE=tools/windows.cmake
+            configure: -DCMAKE_TOOLCHAIN_FILE=tools/zig.cmake -DZIG_TARGET=x86_64-windows-gnu
             skip_tests: true
             zig: true
           - platform: linux-x86_64
@@ -39,12 +40,15 @@ jobs:
           - platform: linux-aarch64
             os: ubuntu-24.04-arm
           - platform: macos-arm64
-            os: macos-15
-            configure: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-          - platform: macos-x86_64
-            os: macos-15
-            configure: -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+            os: ubuntu-24.04
+            configure: -DCMAKE_TOOLCHAIN_FILE=tools/zig.cmake -DZIG_TARGET=aarch64-macos.11.0
             skip_tests: true
+            zig: true
+          - platform: macos-x86_64
+            os: ubuntu-24.04
+            configure: -DCMAKE_TOOLCHAIN_FILE=tools/zig.cmake -DZIG_TARGET=x86_64-macos.11.0
+            skip_tests: true
+            zig: true
           # Android ARM64 via NDK API 28.
           - platform: android-arm64
             os: ubuntu-24.04
@@ -64,7 +68,7 @@ jobs:
           python-version: "3.12"
       - name: Install build dependencies
         run: python -m pip install ninja
-      - name: Install the Windows compiler
+      - name: Install zig
         if: ${{ matrix.zig }}
         run: python -m pip install ziglang==0.13.0
       - name: Fetch and verify official OpenRAC Mod SDK
@@ -101,6 +105,25 @@ jobs:
           name: rac3-weapons-${{ matrix.platform }}-test
           path: dist/*.zip
           if-no-files-found: error
+
+  # The tests on a real Mac. No release waits for them.
+  macos-tests:
+    name: Tests on macOS
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ninja
+      - run: python tools/fetch_sdk.py
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure --no-tests=error
 
   merge:
     name: Assemble combined six-platform mod ZIP
