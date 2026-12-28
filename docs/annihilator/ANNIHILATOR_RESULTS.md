@@ -1,6 +1,8 @@
 # Annihilator: results
 
-**State: built as 0.24.0. The owner has fired V5 in RAC2; its homing is corrected in 0.25.1, which has not been seen there yet.** Everything below was checked with tests and a stand-in, not in play.
+**State: built as 0.24.0. The owner has fired V5 in RAC2; its homing is corrected in 0.25.1, which has not been seen there yet.** In 0.25.5 the glowing parts of the
+rockets, mines and small rockets are no longer drawn black where RAC3's models are used; that has not been seen in RAC2 either, and whether those
+models have such parts was not checked. Everything below was checked with tests and a stand-in, not in play.
 
 | | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|
