@@ -329,6 +329,30 @@ def shields():
     write("holo_shield.glb", [spun([(-0.02, 0.0), (-0.02, 1.0), (0.0, 1.06), (0.02, 1.0), (0.02, 0.0)], [0.6, 0.8, 1.6, 1.0], 0, 24)])
 
 
+def ducks():
+    """The Qwack-O-Ray's: its ducks, V4's with a red band on its head and V5's burning one, an egg, and a feather that lies
+    flat. All face +X and are in units. The ducks stand on the ground at 0."""
+    dark = [0.05, 0.05, 0.06, 1.0]
+
+    def duck(body, wing, bill, more=()):
+        return [spun([(-0.36, 0.0), (-0.33, 0.05), (-0.2, 0.17), (0.0, 0.22), (0.14, 0.17), (0.2, 0.0)], body, 0, 12, (0.0, 0.0, 0.27)),
+                spun([(0.34, 0.08), (0.42, 0.1), (0.48, 0.15), (0.57, 0.16), (0.65, 0.12), (0.69, 0.0)], body, 2, 12, (0.14, 0.0, 0.0)),
+                box((0.27, -0.07, 0.5), (0.41, 0.07, 0.55), bill), box((-0.18, -0.245, 0.24), (0.1, -0.19, 0.36), wing), box((-0.18, 0.19, 0.24), (0.1, 0.245, 0.36), wing),
+                box((0.24, -0.12, 0.57), (0.29, -0.07, 0.62), dark), box((0.24, 0.07, 0.57), (0.29, 0.12, 0.62), dark),
+                box((-0.04, -0.13, 0.0), (0.14, -0.03, 0.03), bill), box((-0.04, 0.03, 0.0), (0.14, 0.13, 0.03), bill),
+                box((-0.01, -0.095, 0.03), (0.02, -0.065, 0.12), bill), box((-0.01, 0.065, 0.03), (0.02, 0.095, 0.12), bill), *more]
+
+    yellow, orange = [1.0, 0.82, 0.12, 1.0], [1.0, 0.45, 0.05, 1.0]
+    write("qwack_duck.glb", duck(yellow, [0.9, 0.66, 0.06, 1.0], orange))
+    write("qwack_duck_v4.glb", duck(yellow, [0.9, 0.66, 0.06, 1.0], orange, [spun([(0.6, 0.145), (0.6, 0.16), (0.64, 0.14), (0.64, 0.12)], [0.85, 0.06, 0.05, 1.0], 2, 12, (0.14, 0.0, 0.0))]))
+    write("qwack_duck_v5.glb", duck([1.5, 0.4, 0.06, 1.0], [1.8, 0.9, 0.15, 1.0], [0.3, 0.06, 0.03, 1.0]))
+    write("qwack_egg.glb", [spun([(-0.1, 0.0), (-0.085, 0.045), (-0.03, 0.075), (0.03, 0.065), (0.09, 0.035), (0.11, 0.0)], [0.95, 0.93, 0.85, 1.0], 2, 10)])
+    outline = [(-0.1, 0.03), (-0.05, 0.045), (0.03, 0.045), (0.09, 0.03), (0.13, 0.0)]
+    points = [(-0.17, 0.0, 0.0)] + [(x, side * y, 0.012 if y else 0.0) for x, y in outline for side in (-1, 1)]
+    write("qwack_feather.glb", [{"points": points, "colour": [0.9, 0.9, 0.9, 1.0],
+                                 "faces": [(0, 1, 2)] + [f for i in range(1, 8, 2) for f in ((i, i + 2, i + 3), (i, i + 3, i + 1))]}])
+
+
 def pictures():
     picture("glow.png", 32, lambda x, y: max(0.0, 1.0 - math.hypot(x, y)) ** 1.5)
     picture("band.png", 32, lambda x, y: max(0.0, 1.0 - abs(y)) ** 1.5)
@@ -343,6 +367,7 @@ charge()
 crate()
 agents()
 shields()
+ducks()
 marker()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's
 glow("glow_orange.glb", (2.0, 0.5, 0.25))  # 0x2040FF, from V2 on

@@ -69,6 +69,10 @@ The fourteenth is the Holo Shield Glove, whose fifth level is the Ultrashield La
 yours through. From V2 they give you health while you are hurt, and later they strike back at whoever hits them. It is new
 and has not been seen in the game yet.
 
+The fifteenth is the Qwack-O-Ray, whose fifth level is the Qwack-O-Blitzer. Hold its ray on an enemy until the bar at the right is empty, and the
+enemy turns into a duck. It needs no ammo. From V2 on the ducks lay eggs that blow up, V4's run at enemies and blow up themselves, and V5 has one
+burning duck that flies beside you and attacks. Bosses cannot be turned. It is new and has not been seen in the game yet.
+
 - Needs the Custom Weapon Framework. Use [0.68.0](https://github.com/glawks/custom-weapon-framework/releases) or later: it puts the weapons
   on a page named "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
@@ -89,8 +93,8 @@ plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.m
 [`docs/spitting_hydra/`](docs/spitting_hydra/SPITTING_HYDRA_RESULTS.md), [`docs/shock_blaster/`](docs/shock_blaster/SHOCK_BLASTER_RESULTS.md),
 [`docs/n60_storm/`](docs/n60_storm/N60_STORM_RESULTS.md), [`docs/infector/`](docs/infector/INFECTOR_RESULTS.md),
 [`docs/plasma_whip/`](docs/plasma_whip/PLASMA_WHIP_RESULTS.md), [`docs/suck_cannon/`](docs/suck_cannon/SUCK_CANNON_RESULTS.md),
-[`docs/agents_of_doom/`](docs/agents_of_doom/AGENTS_OF_DOOM_RESULTS.md), [`docs/flux_rifle/`](docs/flux_rifle/FLUX_RIFLE_RESULTS.md) and
-[`docs/holo_shield/`](docs/holo_shield/HOLO_SHIELD_RESULTS.md).
+[`docs/agents_of_doom/`](docs/agents_of_doom/AGENTS_OF_DOOM_RESULTS.md), [`docs/flux_rifle/`](docs/flux_rifle/FLUX_RIFLE_RESULTS.md),
+[`docs/holo_shield/`](docs/holo_shield/HOLO_SHIELD_RESULTS.md) and [`docs/qwack_o_ray/`](docs/qwack_o_ray/QWACK_O_RAY_RESULTS.md).
 
 `src/mod.cpp` finds the framework and runs the weapons. `src/shared/` is what they all use, and each weapon has its own
 folder in `src/weapons/`, whose `play.hpp` is its side of the running game.

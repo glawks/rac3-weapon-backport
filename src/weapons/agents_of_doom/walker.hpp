@@ -3,17 +3,12 @@
 // collision_material_is_hazard.c in rac3-decomp), on RAC2's ground. No engine calls here.
 #pragma once
 
+#include "shared/approach.hpp"
 #include "shared/vec.hpp"
 #include "weapons/agents_of_doom/field.hpp"
 #include "weapons/agents_of_doom/pace.hpp"
 
 namespace rac3::agents_of_doom {
-
-// The games' approach_eased: `value` goes to `goal` with a speed that grows by `gain` a tick, is at most `most`, and falls
-// by `brake` in time to stop there.
-void ease(float& value, float& speed, float goal, float gain, float brake, float most);
-// angle_approach: the same the shorter way round, in radians.
-void turn_to(float& angle, float& speed, float goal, float gain, float brake, float most);
 
 class Walker {
 public:

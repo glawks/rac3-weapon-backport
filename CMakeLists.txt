@@ -124,10 +124,17 @@ add_library(rac3_holo_shield STATIC src/weapons/holo_shield/holo_shield.cpp src/
 target_link_libraries(rac3_holo_shield PUBLIC rac3_shared)
 rac3_target(rac3_holo_shield)
 
+add_library(rac3_qwack_o_ray STATIC src/weapons/qwack_o_ray/qwack_o_ray.cpp src/weapons/qwack_o_ray/beam.cpp
+  src/weapons/qwack_o_ray/ray.cpp src/weapons/qwack_o_ray/flock.cpp src/weapons/qwack_o_ray/parts.cpp
+  src/weapons/qwack_o_ray/looks.cpp src/weapons/qwack_o_ray/pictures.cpp src/weapons/qwack_o_ray/assets.cpp)
+target_link_libraries(rac3_qwack_o_ray PUBLIC rac3_shared)
+rac3_target(rac3_qwack_o_ray)
+
 openrac_add_mod(rac3_weapons MANIFEST openrac-mod.json SOURCES src/mod.cpp)
 target_link_libraries(rac3_weapons PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator rac3_nitro_launcher
                       rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
-                      rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle rac3_holo_shield)
+                      rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle rac3_holo_shield
+                      rac3_qwack_o_ray)
 rac3_target(rac3_weapons)
 if(MINGW)
   target_link_options(rac3_weapons PRIVATE -static)
@@ -255,6 +262,14 @@ if(BUILD_TESTING)
   target_link_libraries(shields_test PRIVATE rac3_holo_shield)
   rac3_target(shields_test)
   add_test(NAME shields COMMAND shields_test)
+  add_executable(qwack_o_ray_test tests/qwack_o_ray_test.cpp)
+  target_link_libraries(qwack_o_ray_test PRIVATE rac3_qwack_o_ray)
+  rac3_target(qwack_o_ray_test)
+  add_test(NAME qwack_o_ray COMMAND qwack_o_ray_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+  add_executable(flock_test tests/flock_test.cpp)
+  target_link_libraries(flock_test PRIVATE rac3_qwack_o_ray)
+  rac3_target(flock_test)
+  add_test(NAME flock COMMAND flock_test)
   add_executable(rifle_test tests/rifle_test.cpp)
   target_link_libraries(rifle_test PRIVATE rac3_flux_rifle)
   rac3_target(rifle_test)
@@ -286,7 +301,8 @@ if(BUILD_TESTING)
   add_executable(rac3_data_test tests/rac3_data_test.cpp)
   target_link_libraries(rac3_data_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_annihilator rac3_nitro_launcher
                         rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
-                        rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle rac3_holo_shield)
+                        rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle rac3_holo_shield
+                      rac3_qwack_o_ray)
   rac3_target(rac3_data_test)
   add_test(NAME rac3_data COMMAND rac3_data_test)
   add_executable(gun_test tests/gun_test.cpp)
@@ -301,7 +317,8 @@ if(BUILD_TESTING)
     target_include_directories(framework_registry_test PRIVATE ${ORW_FRAMEWORK_DIR}/src)
     target_link_libraries(framework_registry_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator
                           rac3_nitro_launcher rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
-                          rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle rac3_holo_shield)
+                          rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle rac3_holo_shield
+                      rac3_qwack_o_ray)
     rac3_target(framework_registry_test)
     add_test(NAME framework_registry COMMAND framework_registry_test)
   endif()

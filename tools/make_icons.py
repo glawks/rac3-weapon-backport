@@ -2,7 +2,7 @@
 """Draws our own icons and Weapons screen pictures into assets/, for players without RAC3: three missiles for
 the RY3NO, a black hole for the Rift Inducer, a missile and a mine for the Annihilator,
 a charge that goes off for the Nitro Launcher, three bolts for the Spitting Hydra, a shotgun's blast for the Shock Blaster, bullets off a wall
-for the N60 Storm, and a scope for the Flux Rifle."""
+for the N60 Storm, a scope for the Flux Rifle and a duck for the Qwack-O-Ray."""
 import math
 import struct
 import zlib
@@ -261,6 +261,28 @@ def shield(x, y, paint):
     return None
 
 
+def duck(x, y, paint):
+    """A duck that looks to the right, with a spiral of the ray behind its back."""
+    def oval(cx, cy, wide, high, grow=0.0):
+        return ((x - cx) / (wide + grow)) ** 2 + ((y - cy) / (high + grow)) ** 2 < 1.0
+
+    if math.hypot(x - 0.42, y + 0.42) < 0.06:
+        return paint["edge"]
+    for name, shape in (("bolt", (0.72, -0.28, 0.24, 0.09)), ("shade", (-0.14, 0.22, 0.34, 0.17)), ("body", (0.32, -0.36, 0.29, 0.29)), ("body", (-0.08, 0.28, 0.6, 0.38))):
+        if oval(*shape):
+            return paint[name]
+    if -0.92 < x < -0.5 and abs(y - 0.02 - (x + 0.5) * 0.55) < 0.17 * (x + 0.95) / 0.45:
+        return paint["body"]
+    if any(oval(*shape, 0.05) for shape in ((0.72, -0.28, 0.24, 0.09), (0.32, -0.36, 0.29, 0.29), (-0.08, 0.28, 0.6, 0.38))):
+        return paint["edge"]
+    if 0.62 < y < 0.84 and (abs(x + 0.2) < 0.05 or abs(x - 0.1) < 0.05) or 0.78 < y < 0.88 and (-0.25 < x < 0.0 or 0.05 < x < 0.3):
+        return paint["bolt"]
+    distance = math.hypot(x, y)
+    if 0.5 < distance < 0.98 and math.cos(3 * math.atan2(y, x) + 9.0 * distance) > 0.72:
+        return paint["shine"]
+    return None
+
+
 draw("ry3no_icon.png", 256, 256, GREY)
 draw("ry3no_picture.png", 384, 256, PAINT)
 draw("rift_inducer_icon.png", 256, 256, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
@@ -288,3 +310,5 @@ draw("flux_rifle_icon.png", 256, 256, {"body": (225,) * 3, "shade": (150,) * 3, 
 draw("flux_rifle_picture.png", 384, 256, {"body": (186, 194, 208), "shade": (96, 104, 122), "bolt": (60, 200, 70), "shine": (225, 255, 215)}, sight)
 draw("holo_shield_icon.png", 256, 256, {"body": (225,) * 3, "edge": (150,) * 3, "bolt": (235,) * 3, "shine": (255,) * 3, "shade": (70,) * 3}, shield)
 draw("holo_shield_picture.png", 384, 256, {"body": (70, 130, 255), "edge": (30, 60, 160), "bolt": (120, 180, 255), "shine": (235, 245, 255), "shade": (20, 30, 74)}, shield)
+draw("qwack_icon.png", 256, 256, {"body": (235,) * 3, "shade": (190,) * 3, "bolt": (150,) * 3, "edge": (30,) * 3, "shine": (120,) * 3}, duck)
+draw("qwack_picture.png", 384, 256, {"body": (255, 214, 50), "shade": (226, 170, 26), "bolt": (250, 130, 26), "edge": (40, 26, 20), "shine": (70, 110, 255)}, duck)

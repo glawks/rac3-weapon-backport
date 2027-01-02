@@ -262,3 +262,37 @@ crack("holo_refused.wav", 152, 0.15, 170, 30.0)
 squelch("holo_unfold.wav", 153, 0.6, 140, 620, 23, 0.7)
 crackle("holo_hit.wav", 154, 0.4, 0.02, 8.0, 1.0)
 plasma("holo_hum.wav")
+
+
+def warble(name):
+    """The Qwack-O-Ray's ray: two notes that wobble against each other, over and over with whole turns in its two seconds."""
+    turn = 2 * math.pi
+    write(name, 2.0, lambda t: (0.24 * math.sin(turn * 220 * t + 9.0 * math.sin(turn * 5 * t)) + 0.16 * math.sin(turn * 331 * t + 6.0 * math.sin(turn * 7.5 * t))
+                                + 0.08 * math.sin(turn * 110 * t)) * (0.85 + 0.15 * math.sin(turn * 10 * t)))
+
+
+def quack(name, seed, calls, high, loud):
+    """`calls` quacks one after the other: a reedy buzz that falls, each a little lower."""
+    hiss = noise(seed, lambda t: 0.5)
+    each, gap = 0.16, 0.05
+
+    def value(t):
+        call = int(t / (each + gap))
+        part = (t - call * (each + gap)) / each
+        if call >= calls or part >= 1.0:
+            return 0.0
+        pitch = (high - 25 * call) * (1.1 - 0.35 * part)
+        reed = sum(math.sin(2 * math.pi * pitch * n * t) / n * (1.6 if n in (4, 5, 6) else 1.0) for n in range(1, 11))
+        return (0.33 * reed + 0.25 * hiss(t)) * math.sin(math.pi * min(part * 3.0, 0.5 + part / 2)) * loud
+
+    write(name, calls * (each + gap), value)
+
+
+# The Qwack-O-Ray.
+warble("qwack_ray.wav")
+squelch("qwack_turn.wav", 161, 0.6, 180, 900, 19, 0.9)
+quack("qwack_quack.wav", 162, 2, 265, 0.9)
+quack("qwack_ends.wav", 163, 1, 330, 1.0)
+squelch("qwack_bounce.wav", 164, 0.14, 520, 380, 20, 0.5)
+crack("qwack_burst.wav", 165, 0.45, 95, 12.0)
+crack("qwack_peck.wav", 166, 0.7, 60, 8.0)

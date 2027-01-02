@@ -23,6 +23,8 @@
 #include "weapons/flux_rifle/pictures.hpp"
 #include "weapons/holo_shield/assets.hpp"
 #include "weapons/holo_shield/pictures.hpp"
+#include "weapons/qwack_o_ray/assets.hpp"
+#include "weapons/qwack_o_ray/pictures.hpp"
 #include "weapons/suck_cannon/assets.hpp"
 #include "weapons/suck_cannon/pictures.hpp"
 #include "weapons/n60_storm/assets.hpp"
@@ -368,6 +370,16 @@ int main() {
     CHECK(worn(1) > worn(0) && worn(2) > worn(1) && worn(3) > worn(2) && worn(4) < worn(3) && shields.shield.mesh.rfind("rac3/holo_shield-1/", 0) == 0);
     CHECK(shields.pictures.size() == holo_shield::kArts && fs::exists(folder / "guns" / shields.shield.mesh));
 
+    // The Qwack-O-Ray's, which gets a part more at V2, V3 and V4. The made-up duck has too few joints and movements for V5's.
+    for (const int c : {6256, 200096, 200097, 200098, 7267, 7107, 213712, 6299, 7486, 7257, 428}) give(c);
+    const qwack_o_ray::Assets ducks = qwack_o_ray::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    const auto built = [&](std::size_t at) { return fs::file_size(folder / "guns" / ducks.guns[at].model); };
+    for (const qwack_o_ray::Gun& g : ducks.guns) CHECK(fs::exists(folder / "guns" / g.glow) && fs::exists(folder / "guns" / g.whole) && g.unfold == 0.25f);
+    CHECK(built(1) > built(0) && built(2) > built(1) && built(3) > built(2) && ducks.pictures.size() == qwack_o_ray::kArts);
+    for (const qwack_o_ray::Shape* s : {&ducks.ducks[0], &ducks.ducks[1], &ducks.ducks[2], &ducks.egg, &ducks.feather}) CHECK(s->mesh.rfind("rac3/qwack_o_ray-1/", 0) == 0 && fs::exists(folder / "guns" / s->mesh));
+    CHECK(ducks.ducks[0].moves && !ducks.ducks[3].moves && ducks.ducks[3].mesh == qwack_o_ray::own_assets().ducks[3].mesh);
+    CHECK(fs::file_size(folder / "guns" / ducks.ducks[1].mesh) > fs::file_size(folder / "guns" / ducks.ducks[0].mesh));
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -473,6 +485,15 @@ int main() {
         CHECK(read_png(read_file(folder / "mod" / holo.icon)).width == 32 && holo.pictures.size() == holo_shield::kArts);
         for (const EffectPicture& p : holo.pictures) CHECK(p.valid());
         std::printf("%s\n", holo.description.c_str());
+        const qwack_o_ray::Assets qwack = qwack_o_ray::rac3_assets(real, folder / "mod", say);
+        for (const qwack_o_ray::Sound& c : qwack.sounds) {
+            std::printf("%s: %zu bytes\n", c.file.c_str(), static_cast<std::size_t>(fs::file_size(folder / "mod" / c.file)));
+            CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        }
+        CHECK(read_png(read_file(folder / "mod" / qwack.icon)).width == 32 && qwack.pictures.size() == qwack_o_ray::kArts);
+        for (const EffectPicture& p : qwack.pictures) CHECK(p.valid());
+        CHECK(qwack.ducks[3].moves && qwack.points[1][14].size() > 80 && qwack.points[3][14].size() > 9);
+        std::printf("%s\n%f %f %f\n", qwack.description.c_str(), static_cast<double>(qwack.guns[0].unfold), static_cast<double>(qwack.guns[0].rest), static_cast<double>(qwack.guns[0].shines));
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

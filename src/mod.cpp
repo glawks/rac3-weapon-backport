@@ -27,6 +27,7 @@
 #include "weapons/n60_storm/play.hpp"
 #include "weapons/nitro_launcher/play.hpp"
 #include "weapons/plasma_whip/play.hpp"
+#include "weapons/qwack_o_ray/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
 #include "weapons/ry3no/play.hpp"
 #include "weapons/shock_blaster/play.hpp"
@@ -92,6 +93,9 @@ public:
         });
         add<rac3::holo_shield::Play>("Holo Shield Glove", "holo_shield", [this](rac3::holo_shield::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, holo_shield_assets());
+        });
+        add<rac3::qwack_o_ray::Play>("Qwack-O-Ray", "qwack_o_ray", [this](rac3::qwack_o_ray::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, qwack_o_ray_assets());
         });
     }
 
@@ -259,6 +263,12 @@ private:
         return rac3::holo_shield::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::qwack_o_ray::Assets qwack_o_ray_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Qwack-O-Ray", data, folder)) return rac3::qwack_o_ray::own_assets();
+        return rac3::qwack_o_ray::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -347,4 +357,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.34.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.35.0", load)

@@ -2,9 +2,9 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "author": "glawks",
-  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. The Annihilator fires fast rockets that fly straight and throw mines from V2 on; at V5 it becomes the Decimator, whose rockets split into small ones that home in. The Nitro Launcher lobs explosive charges with a wide blast that leaves an acid cloud from V2 on; at V5 it becomes the Nitro Eruptor, whose blast throws out a ring of shots. The Spitting Hydra takes hold of several enemies while fire is held and strikes them all with lightning; at V5 it becomes the Tempest. The Shock Blaster is a shotgun that throws enemies back, with a charged shot from V2 on; at V5 it becomes the Shock Cannon, whose charged shot is a beam. The N60 Storm is a machine gun whose bullets bounce off walls from V2 on; at V5 it becomes the N90 Hurricane, whose bullets also home in. The Infector's blobs turn enemies on each other; at V5 it becomes the Infecto-Bomb, which infects everyone near its blast. The Plasma Whip strikes every enemy its rope touches, and can be slammed down or thrown; at V5 it becomes the Quantum Whip, whose swings send out waves. The Suck Cannon sucks in small enemies and crates and shoots them out again; at V5 it becomes the Vortex Cannon, which shoots them as comets that blow up. The Agents of Doom are little robots that run at enemies and blow up, and shoot from V2 on; at V5 they become the Agents of Dread, who fly and fire rockets. The Flux Rifle fires one strong shot a second and has a scope, and from V2 on its scoped shots go through an enemy. The Holo Shield Glove throws shields that stop enemies' shots and let yours through, and that drain and strike enemies later on; at V5 it becomes the Ultrashield Launcher, whose shields answer each hit with pulses. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
+  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. The Annihilator fires fast rockets that fly straight and throw mines from V2 on; at V5 it becomes the Decimator, whose rockets split into small ones that home in. The Nitro Launcher lobs explosive charges with a wide blast that leaves an acid cloud from V2 on; at V5 it becomes the Nitro Eruptor, whose blast throws out a ring of shots. The Spitting Hydra takes hold of several enemies while fire is held and strikes them all with lightning; at V5 it becomes the Tempest. The Shock Blaster is a shotgun that throws enemies back, with a charged shot from V2 on; at V5 it becomes the Shock Cannon, whose charged shot is a beam. The N60 Storm is a machine gun whose bullets bounce off walls from V2 on; at V5 it becomes the N90 Hurricane, whose bullets also home in. The Infector's blobs turn enemies on each other; at V5 it becomes the Infecto-Bomb, which infects everyone near its blast. The Plasma Whip strikes every enemy its rope touches, and can be slammed down or thrown; at V5 it becomes the Quantum Whip, whose swings send out waves. The Suck Cannon sucks in small enemies and crates and shoots them out again; at V5 it becomes the Vortex Cannon, which shoots them as comets that blow up. The Agents of Doom are little robots that run at enemies and blow up, and shoot from V2 on; at V5 they become the Agents of Dread, who fly and fire rockets. The Flux Rifle fires one strong shot a second and has a scope, and from V2 on its scoped shots go through an enemy. The Holo Shield Glove throws shields that stop enemies' shots and let yours through, and that drain and strike enemies later on; at V5 it becomes the Ultrashield Launcher, whose shields answer each hit with pulses. The Qwack-O-Ray needs no ammo: hold its ray on an enemy and it turns into a duck, whose eggs blow up later on; at V5 it becomes the Qwack-O-Blitzer, whose burning duck flies with you and attacks. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
   "license": "GPL-3.0-or-later",
   "api": "1.42",
   "multiplayer": "solo",
@@ -293,6 +293,26 @@
       ],
       "description": "RAC2: adjusted for this game. RAC3: the original game's values. Both share one XP total, so the level shown can change. Applies at the next start.",
       "section": "Holo Shield Glove"
+    },
+    {
+      "key": "qwack_o_ray_enabled",
+      "name": "Qwack-O-Ray",
+      "type": "bool",
+      "default": true,
+      "description": "Adds the Qwack-O-Ray, which becomes the Qwack-O-Blitzer at V5. Turns enemies into ducks and needs no ammo. Off keeps its saved XP. Applies at the next start.",
+      "section": "Qwack-O-Ray"
+    },
+    {
+      "key": "qwack_o_ray_balance",
+      "name": "Qwack-O-Ray balance",
+      "type": "choice",
+      "default": "rac2",
+      "choices": [
+        { "value": "rac2", "name": "RAC2" },
+        { "value": "rac3", "name": "RAC3" }
+      ],
+      "description": "RAC2: adjusted for this game. RAC3: the original game's values. Both share one XP total, so the level shown can change. Applies at the next start.",
+      "section": "Qwack-O-Ray"
     }
   ]
 }
