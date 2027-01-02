@@ -9,7 +9,7 @@ no sound. Not run in RAC2 yet. Framework 0.61.0, unchanged.
 |---|---|
 | `src/weapons/rift_inducer/rifts.{hpp,cpp}` | catching, the pull, shrinking and swallowing, without engine calls |
 | `src/weapons/rift_inducer/play.hpp` | which enemies and crates of RAC2 may be taken, credit for the kill |
-| `src/weapons/rift_inducer/crates.hpp` | RAC2's crates in a hole |
+| `src/weapons/rift_inducer/crates.hpp` (since 0.31.0 `src/shared/game_crates.hpp`) | RAC2's crates in a hole |
 | `src/weapons/rift_inducer/balance*.hpp` | the damage of V1 to V5 |
 | `src/shared/game_enemies.hpp` | `seize()`, `poses()` and `put()`: a held enemy that is moved |
 | `src/shared/game_world.hpp`, `pose.hpp`, `damage.hpp` | `still()`, `pose()`, `put()`, and which bodies are breakable |

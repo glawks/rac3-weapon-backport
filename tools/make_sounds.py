@@ -212,3 +212,26 @@ def plasma(name):
 plasma("whip_hum.wav")
 swish("whip_swing.wav", 111, 0.45, 0.9)
 crackle("whip_hit.wav", 113, 0.35, 0.02, 9.0, 1.0)
+
+
+def suction(name, seed, seconds):
+    """Air drawn in, over and over: its last half second goes over into what comes before its start."""
+    hiss, count, over = noise(seed, lambda t: 0.82), int(seconds * RATE), RATE // 2
+    raw = [hiss(0.0) for _ in range(count + over)]
+    turn = 2 * math.pi
+
+    def value(t):
+        i = round(t * RATE)
+        into = max(0.0, (i - (count - over)) / over)
+        air = raw[i + over] * math.sqrt(1.0 - into) + (raw[i - (count - over)] if into > 0.0 else 0.0) * math.sqrt(into)
+        return 1.9 * air * (0.8 + 0.2 * math.sin(turn * 4 * t)) + 0.14 * math.sin(turn * 92 * t + 1.2 * math.sin(turn * 4 * t))
+
+    write(name, seconds, value)
+
+
+# The Suck Cannon.
+suction("suck_loop.wav", 121, 2.0)
+squelch("suck_swallow.wav", 122, 0.35, 90, 480, 11, 0.9)
+crack("suck_shot.wav", 123, 0.4, 60, 12.0)
+crack("vortex_shot.wav", 124, 0.6, 45, 8.0)
+crackle("suck_crate.wav", 125, 0.5, 0.03, 7.0, 1.0)

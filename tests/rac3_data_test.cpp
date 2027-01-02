@@ -17,6 +17,8 @@
 #include "weapons/infector/pictures.hpp"
 #include "weapons/plasma_whip/assets.hpp"
 #include "weapons/plasma_whip/pictures.hpp"
+#include "weapons/suck_cannon/assets.hpp"
+#include "weapons/suck_cannon/pictures.hpp"
 #include "weapons/n60_storm/assets.hpp"
 #include "weapons/n60_storm/pictures.hpp"
 #include "weapons/nitro_launcher/assets.hpp"
@@ -333,6 +335,13 @@ int main() {
     for (const std::string& f : {lash.handle.model, lash.handle.glow, lash.handle.whole, lash.link.mesh, lash.tip.mesh}) CHECK(fs::exists(folder / "guns" / f));
     CHECK(lash.handle.scale < 0.012f && lash.link.scale < 0.009f && lash.pictures.size() == plasma_whip::kArts);
 
+    // The Suck Cannon's, which gets a part more at each level.
+    for (const int c : {6235, 199760, 199761, 199764, 6290}) give(c);
+    const suck_cannon::Assets sucks = suck_cannon::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    const auto grown = [&](std::size_t at) { return fs::file_size(folder / "guns" / sucks.guns[at].model); };
+    for (const suck_cannon::Gun& g : sucks.guns) CHECK(fs::exists(folder / "guns" / g.glow) && fs::exists(folder / "guns" / g.whole) && g.unfold == 0.25f && g.rest == 0.0f);
+    CHECK(grown(1) > grown(0) && grown(2) > grown(1) && grown(3) > grown(2) && sucks.pictures.size() == suck_cannon::kArts);
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -389,6 +398,14 @@ int main() {
         CHECK(read_png(read_file(folder / "mod" / lashes.icon)).width == 32);
         for (const EffectPicture& p : lashes.pictures) CHECK(p.valid());
         std::printf("%s\n", lashes.description.c_str());
+        const suck_cannon::Assets vortex = suck_cannon::rac3_assets(real, folder / "mod", say);
+        for (const suck_cannon::Sound& c : vortex.sounds) {
+            std::printf("%s: %zu bytes\n", c.file.c_str(), static_cast<std::size_t>(fs::file_size(folder / "mod" / c.file)));
+            CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        }
+        CHECK(read_png(read_file(folder / "mod" / vortex.icon)).width == 32);
+        for (const EffectPicture& p : vortex.pictures) CHECK(p.valid());
+        std::printf("%s\n", vortex.description.c_str());
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

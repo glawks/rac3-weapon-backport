@@ -172,6 +172,23 @@ def lash(x, y, paint):
     return paint["shine"] if best < 0.035 else paint["bolt"] if best < 0.085 else None
 
 
+def suck(x, y, paint):
+    """A crate on its way into the mouth of a gun, between the rings of the vortex."""
+    if x < -0.62:
+        half = 0.34 + 0.12 * (-0.62 - x)
+        return None if abs(y) > half or x < -1.2 else paint["shade"] if y > half * 0.3 else paint["body"]
+    for i, at in enumerate((-0.4, -0.02, 0.4, 0.86)):
+        tall = 0.3 + 0.17 * i
+        if abs(math.hypot((x - at) / (0.3 * tall), y / tall) - 1.0) < 0.1:
+            return paint["bolt"]
+    # Turned a little.
+    c, s = math.cos(0.35), math.sin(0.35)
+    u, v = (x - 0.2) * c + (y - 0.02) * s, (y - 0.02) * c - (x - 0.2) * s
+    if max(abs(u), abs(v)) < 0.25:
+        return paint["edge"] if max(abs(u), abs(v)) > 0.19 or abs(u - v) < 0.04 else paint["crate"]
+    return None
+
+
 def draw(name, width, height, paint, colour=colour):
     rows = b""
     for j in range(height):
@@ -210,3 +227,5 @@ draw("infector_icon.png", 256, 256, {"body": (200,) * 3, "shade": (120,) * 3, "b
 draw("infector_picture.png", 384, 256, {"body": (130, 190, 20), "shade": (62, 110, 12), "bolt": (160, 215, 40), "shine": (235, 255, 170)}, infected)
 draw("plasma_whip_icon.png", 256, 256, {"body": (200,) * 3, "shade": (130,) * 3, "bolt": (170,) * 3, "shine": (255,) * 3}, lash)
 draw("plasma_whip_picture.png", 384, 256, {"body": (150, 90, 220), "shade": (80, 80, 95), "bolt": (255, 70, 40), "shine": (255, 225, 200)}, lash)
+draw("suck_cannon_icon.png", 256, 256, {"body": (220,) * 3, "shade": (140,) * 3, "bolt": (170,) * 3, "crate": (245,) * 3, "edge": (110,) * 3}, suck)
+draw("suck_cannon_picture.png", 384, 256, {"body": (196, 200, 210), "shade": (110, 116, 130), "bolt": (70, 130, 235), "crate": (206, 150, 84), "edge": (116, 74, 34)}, suck)

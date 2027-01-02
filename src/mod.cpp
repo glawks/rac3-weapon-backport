@@ -28,6 +28,7 @@
 #include "weapons/ry3no/play.hpp"
 #include "weapons/shock_blaster/play.hpp"
 #include "weapons/spitting_hydra/play.hpp"
+#include "weapons/suck_cannon/play.hpp"
 
 namespace {
 
@@ -76,6 +77,9 @@ public:
         });
         add<rac3::plasma_whip::Play>("Plasma Whip", "plasma_whip", [this](rac3::plasma_whip::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, plasma_whip_assets());
+        });
+        add<rac3::suck_cannon::Play>("Suck Cannon", "suck_cannon", [this](rac3::suck_cannon::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, suck_cannon_assets());
         });
     }
 
@@ -211,6 +215,12 @@ private:
         return rac3::plasma_whip::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::suck_cannon::Assets suck_cannon_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Suck Cannon", data, folder)) return rac3::suck_cannon::own_assets();
+        return rac3::suck_cannon::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -295,4 +305,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.30.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.31.0", load)

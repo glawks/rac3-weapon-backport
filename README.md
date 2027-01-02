@@ -53,6 +53,10 @@ The tenth is the Plasma Whip, whose fifth level is the Quantum Whip. Fire swings
 fire with R1 held throws it. It strikes every enemy it touches. From V4 on a slam sends a shock wave along the ground, and V5's swings send
 out waves that fly on through walls. It is new and has not been seen in the game yet.
 
+The eleventh is the Suck Cannon, whose fifth level is the Vortex Cannon. Hold fire and it sucks in small enemies and crates. Let go, and each
+press shoots one of them out again. What is inside is its only ammo: it starts empty, and is empty again in each new level. V5 shoots comets
+that blow up. It is new and has not been seen in the game yet.
+
 - Needs the Custom Weapon Framework. Use [0.68.0](https://github.com/glawks/custom-weapon-framework/releases) or later: it puts the weapons
   on a page named "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
@@ -71,8 +75,8 @@ plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.m
 [`docs/rift_inducer/`](docs/rift_inducer/RIFT_INDUCER_IMPLEMENTATION_PLAN.md), [`docs/disc_blade/`](docs/disc_blade/DISC_BLADE_RESULTS.md),
 [`docs/annihilator/`](docs/annihilator/ANNIHILATOR_RESULTS.md), [`docs/nitro_launcher/`](docs/nitro_launcher/NITRO_LAUNCHER_RESULTS.md),
 [`docs/spitting_hydra/`](docs/spitting_hydra/SPITTING_HYDRA_RESULTS.md), [`docs/shock_blaster/`](docs/shock_blaster/SHOCK_BLASTER_RESULTS.md),
-[`docs/n60_storm/`](docs/n60_storm/N60_STORM_RESULTS.md), [`docs/infector/`](docs/infector/INFECTOR_RESULTS.md) and
-[`docs/plasma_whip/`](docs/plasma_whip/PLASMA_WHIP_RESULTS.md).
+[`docs/n60_storm/`](docs/n60_storm/N60_STORM_RESULTS.md), [`docs/infector/`](docs/infector/INFECTOR_RESULTS.md),
+[`docs/plasma_whip/`](docs/plasma_whip/PLASMA_WHIP_RESULTS.md) and [`docs/suck_cannon/`](docs/suck_cannon/SUCK_CANNON_RESULTS.md).
 
 `src/mod.cpp` finds the framework and runs the weapons. `src/shared/` is what they all use, and each weapon has its own
 folder in `src/weapons/`, whose `play.hpp` is its side of the running game.

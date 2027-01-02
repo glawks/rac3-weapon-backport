@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "shared/damage.hpp"
+#include "shared/game_crates.hpp"
 #include "shared/game_light.hpp"
 #include "shared/game_quads.hpp"
 #include "shared/held_prop.hpp"
@@ -22,7 +23,6 @@
 #include "shared/weapon.hpp"
 #include "weapons/rift_inducer/assets.hpp"
 #include "weapons/rift_inducer/bolts.hpp"
-#include "weapons/rift_inducer/crates.hpp"
 #include "weapons/rift_inducer/gun.hpp"
 #include "weapons/rift_inducer/looks.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"

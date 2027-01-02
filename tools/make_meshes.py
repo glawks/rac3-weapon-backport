@@ -122,6 +122,31 @@ def mine():
                        {"points": tips, "faces": sides, "colour": [1.0, 0.35, 0.05, 1.0]}])
 
 
+def crate():
+    """A box that stands on its origin, a unit long each way, with a frame around each side."""
+    parts = []
+    for half, points_colour, faces_out in ((0.47, [0.62, 0.42, 0.2, 1.0], None), (0.5, [0.36, 0.22, 0.1, 1.0], 0.38)):
+        points, faces = [], []
+        for axis in range(3):
+            for way in (-1, 1):
+                def at(a, b, axis=axis, way=way, half=half):
+                    p = [0.0, 0.0, 0.0]
+                    p[axis], p[(axis + 1) % 3], p[(axis + 2) % 3] = way * half, a, b
+                    return (p[0], p[1], p[2] + 0.5)
+                first = len(points)
+                corners = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+                points += [at(a * half, b * half) for a, b in corners]
+                if faces_out is None:
+                    faces += [(first, first + 1, first + 2), (first, first + 2, first + 3)]
+                    continue
+                points += [at(a * faces_out, b * faces_out) for a, b in corners]
+                for i in range(4):
+                    j = (i + 1) % 4
+                    faces += [(first + i, first + j, first + 4 + j), (first + i, first + 4 + j, first + 4 + i)]
+        parts.append({"points": points, "faces": faces, "colour": points_colour})
+    write("suck_crate.glb", parts)
+
+
 def charge():
     """A ball of radius 0.94 with a band around its middle out to 1."""
     def turned(profile):
@@ -256,6 +281,7 @@ mine()
 blob()
 whip()
 charge()
+crate()
 marker()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's
 glow("glow_orange.glb", (2.0, 0.5, 0.25))  # 0x2040FF, from V2 on

@@ -15,6 +15,7 @@
 #include "weapons/disc_blade/disc_blade.hpp"
 #include "weapons/infector/infector.hpp"
 #include "weapons/plasma_whip/plasma_whip.hpp"
+#include "weapons/suck_cannon/suck_cannon.hpp"
 #include "weapons/n60_storm/n60_storm.hpp"
 #include "weapons/nitro_launcher/nitro_launcher.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
@@ -164,6 +165,27 @@ void check_plasma_whip() {
         // Its handle leaves the hand while it is thrown.
         const float nowhere[3] = {};
         CHECK(registry.set_model_placement(h, 0.001f, nowhere, nowhere) == orw::Result::Ok && registry.set_model_placement(h, 1.0f, nowhere, nowhere) == orw::Result::Ok);
+    }
+}
+
+// The Suck Cannon starts empty, and its ammo is what the mod adds.
+void check_suck_cannon() {
+    static const rac3::suck_cannon::Assets assets = rac3::suck_cannon::own_assets();
+    for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
+        orw::Registry registry;
+        const orw::Handle rift = add_rift(registry, mode), h = add(registry, rac3::suck_cannon::describe(mode, assets));
+        CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
+        CHECK(registry.state(h)->ammo == 0 && registry.fire(h) != orw::Result::Ok);
+        for (int i = 0; i < 12; ++i) registry.add_ammo(h, 1);
+        CHECK(registry.state(h)->ammo == 10 && registry.fire(h) == orw::Result::Ok && registry.state(h)->ammo == 9);
+        registry.add_ammo(h, -9);
+        CHECK(registry.state(h)->ammo == 0 && registry.state(rift)->ammo == 8);
+        const auto& points = rac3::suck_cannon::balance(mode).xp_points;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
+            CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
+        }
+        CHECK(registry.max_ammo(h) == 20);
     }
 }
 
@@ -365,5 +387,6 @@ int main() {
     check_n60_storm();
     check_infector();
     check_plasma_whip();
+    check_suck_cannon();
     return report();
 }

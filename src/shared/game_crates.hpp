@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// RAC2's crates in a black hole. RAC3's rift gives a crate a hit of 1 as it takes it, which breaks most
-// of them there and then. One that stays whole (a steel or an explosive one) is held still, drawn in and
-// put away as RAC2's own moby_finish_release_child does: RAC3's rift uses the same routine
+// RAC2's crates while a weapon draws them in. One is held still, moved and put away as RAC2's own
+// moby_finish_release_child does: RAC3's Rift Inducer and Suck Cannon use the same routine
 // (func_L01_0033D0E8).
 #pragma once
 
@@ -16,19 +15,25 @@
 #include "shared/pose.hpp"
 #include "shared/world.hpp"
 
-namespace rac3::rift_inducer {
+namespace rac3 {
 
 class Crates {
 public:
     Crates(const openrac::Mod& mod, const GameWorld& world) : m_mod(mod), m_world(world) {}
 
-    // Not the Inferno crate, which RAC3's rift neither takes nor strikes.
+    // The Inferno crate, which neither of RAC3's two takes.
     bool inferno(Target crate) const { return type(m_world.address(crate.slot)) == 0x1F8; }
-    // Nor what a hole could neither break nor move before.
+    // Nor what could neither be broken nor moved before.
     bool may_take(Target crate) const {
         return !inferno(crate) && std::none_of(m_stubborn.begin(), m_stubborn.end(), [&](Target t) {
                    return t.slot == crate.slot && t.identity == crate.identity;
                });
+    }
+
+    // Whether put() would work: it is one of those, and whole.
+    bool movable(Target crate) const {
+        const std::uint32_t at = m_world.address(crate.slot);
+        return at != 0 && m_world.identity(at) == crate.identity && whole(at);
     }
 
     // Holds it still from the first time on, and moves it. False when it broke or is no crate.
@@ -127,4 +132,4 @@ private:
     std::vector<Target> m_stubborn;
 };
 
-}  // namespace rac3::rift_inducer
+}  // namespace rac3

@@ -156,7 +156,7 @@ private:
     using Setting = void (*)(unsigned name, unsigned long long word);
 
     static constexpr std::uint32_t kMemory = 0x02000000;                     // the console's 32 MB
-    static constexpr std::uint32_t kRoom = 0x00300000, kRoomEnd = 0x00340000;  // code in every level of each disc
+    static constexpr std::uint32_t kRoom = 0x00300000, kRoomEnd = 0x00380000;  // code in every level of each disc
     static constexpr std::size_t kMostRecords = 64;
     static constexpr std::uint64_t kCover = 0x8000000044, kAdd = 0x8000000048;
     // The console's TEST: the usual one writes the depth from 0x60 of opacity on, the other never.
