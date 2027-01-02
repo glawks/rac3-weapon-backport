@@ -270,6 +270,48 @@ def ray():
         "faces": [(0, 2, 3), (0, 3, 1)], "colour": [1.0, 1.0, 1.0, 1.0]}], "streak.png")
 
 
+def box(low, high, colour):
+    """A box between two corners."""
+    points = [(x, y, z) for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
+    quads = ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))
+    return {"points": points, "faces": [f for a, b, c, d in quads for f in ((a, b, c), (a, c, d))], "colour": colour}
+
+
+def spun(rings, colour, axis=2, sides=10, centre=(0.0, 0.0, 0.0)):
+    """A solid of (place along the axis, radius) rings about `axis`."""
+    points, faces = [], []
+    for along, radius in rings:
+        for s in range(sides):
+            a = 2 * math.pi * s / sides
+            p = [radius * math.cos(a), radius * math.sin(a)]
+            p.insert(axis, along)
+            points.append(tuple(c + o for c, o in zip(p, centre)))
+    for r in range(len(rings) - 1):
+        for s in range(sides):
+            a, b = r * sides + s, r * sides + (s + 1) % sides
+            faces += [(a, b, b + sides), (a, b + sides, a + sides)]
+    return {"points": points, "faces": faces, "colour": colour}
+
+
+def agents():
+    """The Agents of Doom's: a square little robot on two skids, bare, with a gun and with two launchers, the pod it comes
+    out of and its rocket. All stand on the ground at 0, face +X and are in units."""
+    steel, dark, lamp, brass = [0.55, 0.6, 0.68, 1.0], [0.16, 0.17, 0.2, 1.0], [0.3, 0.8, 1.6, 1.0], [0.75, 0.5, 0.2, 1.0]
+    bare = [box((-0.12, -0.14, 0.0), (0.14, -0.06, 0.05), dark), box((-0.12, 0.06, 0.0), (0.14, 0.14, 0.05), dark),
+            box((-0.03, -0.12, 0.05), (0.03, -0.08, 0.16), dark), box((-0.03, 0.08, 0.05), (0.03, 0.12, 0.16), dark),
+            box((-0.1, -0.14, 0.15), (0.1, 0.14, 0.3), steel), box((-0.08, -0.11, 0.32), (0.11, 0.11, 0.48), steel),
+            box((0.11, -0.085, 0.37), (0.125, 0.085, 0.43), lamp), box((-0.16, -0.09, 0.16), (-0.1, 0.09, 0.34), brass)]
+    write("agents_agent.glb", bare)
+    write("agents_agent_gun.glb", bare + [box((-0.05, -0.2, 0.26), (0.03, -0.14, 0.32), dark),
+                                          spun([(0.0, 0.0), (0.0, 0.035), (0.24, 0.025), (0.24, 0.0)], brass, 0, 8, (0.0, -0.18, 0.3))])
+    tubes = [spun([(-0.12, 0.0), (-0.12, 0.05), (0.12, 0.05), (0.08, 0.035), (0.08, 0.0)], brass, 0, 8, (0.0, side * 0.2, 0.45)) for side in (-1, 1)]
+    write("agents_agent_rockets.glb", bare + tubes + [box((-0.04, -0.2, 0.38), (0.02, 0.2, 0.42), dark)])
+    write("agents_pod.glb", [spun([(-0.16, 0.0), (-0.16, 0.1), (-0.07, 0.19), (-0.03, 0.19)], steel), spun([(-0.03, 0.17), (0.03, 0.17)], lamp),
+                             spun([(0.03, 0.19), (0.07, 0.19), (0.16, 0.1), (0.16, 0.0)], steel)])
+    write("agents_rocket.glb", [spun([(-0.2, 0.0), (-0.2, 0.05), (0.12, 0.05)], steel, 0, 8), spun([(0.12, 0.05), (0.3, 0.0)], brass, 0, 8),
+                                box((-0.2, -0.12, -0.005), (-0.1, 0.12, 0.005), brass), box((-0.2, -0.005, -0.12), (-0.1, 0.005, 0.12), brass)])
+
+
 def pictures():
     picture("glow.png", 32, lambda x, y: max(0.0, 1.0 - math.hypot(x, y)) ** 1.5)
     picture("band.png", 32, lambda x, y: max(0.0, 1.0 - abs(y)) ** 1.5)
@@ -282,6 +324,7 @@ blob()
 whip()
 charge()
 crate()
+agents()
 marker()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's
 glow("glow_orange.glb", (2.0, 0.5, 0.25))  # 0x2040FF, from V2 on

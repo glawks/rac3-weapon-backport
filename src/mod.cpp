@@ -18,6 +18,7 @@
 #include "shared/hero.hpp"
 #include "shared/session.hpp"
 #include "shared/weapon.hpp"
+#include "weapons/agents_of_doom/play.hpp"
 #include "weapons/annihilator/play.hpp"
 #include "weapons/disc_blade/play.hpp"
 #include "weapons/infector/play.hpp"
@@ -80,6 +81,9 @@ public:
         });
         add<rac3::suck_cannon::Play>("Suck Cannon", "suck_cannon", [this](rac3::suck_cannon::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, suck_cannon_assets());
+        });
+        add<rac3::agents_of_doom::Play>("Agents of Doom", "agents_of_doom", [this](rac3::agents_of_doom::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, agents_of_doom_assets());
         });
     }
 
@@ -221,6 +225,12 @@ private:
         return rac3::suck_cannon::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::agents_of_doom::Assets agents_of_doom_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Agents of Doom", data, folder)) return rac3::agents_of_doom::own_assets();
+        return rac3::agents_of_doom::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -305,4 +315,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.31.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.32.0", load)

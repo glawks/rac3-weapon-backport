@@ -2,6 +2,8 @@
 #include "shared/gltf.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -13,7 +15,7 @@ namespace rac3 {
 namespace {
 [[noreturn]] void fail(const std::string& why) { throw std::runtime_error(why); }
 
-constexpr int kFloat = 5126, kUint = 5125;
+constexpr int kShort = 5122, kFloat = 5126, kUint = 5125;
 constexpr std::uint32_t kMagic = 0x46546C67, kJsonChunk = 0x4E4F534A, kDataChunk = 0x004E4942;
 // A glowing vertex's light slot in OpenRAC's export (extractor/moby_class.py).
 constexpr float kGlowSlot = -2.0f;
@@ -361,6 +363,96 @@ bool Model::keep(bool glowing) {
         }
     }
     return !all.empty();
+}
+
+std::vector<float> Model::keys(std::size_t accessor, std::size_t each) const {
+    if (m_doc.at("accessors").at(accessor).at("componentType").whole() != static_cast<std::size_t>(kShort)) return numbers(accessor, each);
+    std::size_t count = 0, stride = 0;
+    const std::uint8_t* from = data(accessor, each * 2, kShort, count, stride);
+    std::vector<float> out;
+    for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t k = 0; k < each; ++k) {
+            std::int16_t value = 0;
+            std::memcpy(&value, from + i * stride + k * 2, 2);
+            out.push_back(std::max(static_cast<float>(value) / 32767.0f, -1.0f));
+        }
+    }
+    return out;
+}
+
+std::vector<Vec> Model::track(std::size_t clip, std::size_t joint, const std::vector<float>& seconds) const {
+    struct Channel {
+        std::vector<float> times, values;
+    };
+    struct Link {
+        Channel translation, rotation, scale;
+    };
+    const Json& nodes = m_doc.at("nodes");
+    std::vector<std::size_t> parent(nodes.size(), nodes.size());
+    for (std::size_t n = 0; n < nodes.size(); ++n) {
+        const Json* const children = nodes.at(n).find("children");
+        for (std::size_t i = 0; children != nullptr && i < children->size(); ++i) {
+            if (children->at(i).whole() >= nodes.size()) fail("a model names a part it does not have");
+            parent[children->at(i).whole()] = n;
+        }
+    }
+    // From the joint to the first of its chain.
+    std::vector<std::size_t> chain;
+    for (std::size_t n = m_doc.at("skins").at(std::size_t{0}).at("joints").at(joint).whole(); n < nodes.size(); n = parent[n]) {
+        if (chain.size() > nodes.size()) fail("a model's parts hang on each other");
+        chain.push_back(n);
+    }
+    const auto still = [&](std::size_t node, const char* what, std::vector<float> otherwise) {
+        if (const Json* const own = nodes.at(node).find(what)) {
+            for (std::size_t i = 0; i < otherwise.size(); ++i) otherwise[i] = std::strtof(own->at(i).plain.c_str(), nullptr);
+        }
+        return Channel{{0.0f}, std::move(otherwise)};
+    };
+    std::vector<Link> links;
+    for (const std::size_t n : chain) {
+        links.push_back({still(n, "translation", {0.0f, 0.0f, 0.0f}), still(n, "rotation", {0.0f, 0.0f, 0.0f, 1.0f}), still(n, "scale", {1.0f, 1.0f, 1.0f})});
+    }
+    const Json& movement = m_doc.at("animations").at(clip);
+    for (const auto& member : movement.at("channels").members) {
+        const Json& target = member.second.at("target");
+        const auto at = std::find(chain.begin(), chain.end(), target.at("node").whole());
+        if (at == chain.end()) continue;
+        const Json& sampler = movement.at("samplers").at(member.second.at("sampler").whole());
+        const std::string path = target.at("path").plain;
+        Link& link = links[static_cast<std::size_t>(at - chain.begin())];
+        const bool turns = path == "\"rotation\"";
+        Channel now = {numbers(sampler.at("input").whole()), keys(sampler.at("output").whole(), turns ? 4 : 3)};
+        if (now.times.empty() || now.values.size() != now.times.size() * (turns ? 4U : 3U)) fail("a model's movement has missing places");
+        (turns ? link.rotation : path == "\"scale\"" ? link.scale : link.translation) = std::move(now);
+    }
+    const auto value = [](const Channel& c, std::size_t each, float time) {
+        const auto after = static_cast<std::size_t>(std::upper_bound(c.times.begin(), c.times.end(), time) - c.times.begin());
+        const std::size_t to = std::min(after, c.times.size() - 1), from = after == 0 ? 0 : after - 1;
+        const float span = c.times[to] - c.times[from], t = span > 0.0f ? (time - c.times[from]) / span : 0.0f;
+        std::array<float, 4> out{};
+        float along = 0.0f;
+        for (std::size_t i = 0; i < each; ++i) along += c.values[from * each + i] * c.values[to * each + i];
+        // The shorter way round.
+        const float side = each == 4 && along < 0.0f ? -1.0f : 1.0f;
+        for (std::size_t i = 0; i < each; ++i) out[i] = c.values[from * each + i] * (1.0f - t) + c.values[to * each + i] * t * side;
+        return out;
+    };
+    std::vector<Vec> places;
+    for (const float time : seconds) {
+        Vec at;
+        for (const Link& link : links) {
+            const auto move = value(link.translation, 3, time), size = value(link.scale, 3, time), turn = value(link.rotation, 4, time);
+            at = {at.x * size[0], at.y * size[1], at.z * size[2]};
+            const float n = std::sqrt(turn[0] * turn[0] + turn[1] * turn[1] + turn[2] * turn[2] + turn[3] * turn[3]);
+            if (n > 0.0f) {
+                const Vec axis = Vec{turn[0], turn[1], turn[2]} * (1.0f / n);
+                at = at + cross(axis, cross(axis, at) + at * (turn[3] / n)) * 2.0f;
+            }
+            at = at + Vec{move[0], move[1], move[2]};
+        }
+        places.push_back(at);
+    }
+    return places;
 }
 
 std::vector<Face> Model::faces() const {

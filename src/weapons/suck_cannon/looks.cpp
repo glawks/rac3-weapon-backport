@@ -14,31 +14,12 @@ constexpr int kFull = 0x20;
 
 void Looks::clear() {
     clear_art();
-    m_afterglows.clear();
+    clear_comets();
 }
 
 void Looks::start(const Eye& eye) {
     begin(eye);
-    for (Afterglow& a : m_afterglows) --a.left;
-    m_afterglows.erase(std::remove_if(m_afterglows.begin(), m_afterglows.end(), [](const Afterglow& a) { return a.left <= 0; }), m_afterglows.end());
-}
-
-Vec Looks::jitter(float by) {
-    const float x = m_random.between(-by, by), y = m_random.between(-by, by), z = m_random.between(-by, by);
-    return {x, y, z};
-}
-
-void Looks::sprite_mote(Vec at, Vec velocity, const Sprite& s) {
-    Mote m;
-    m.at = at, m.velocity = velocity;
-    m.art = s.art, m.colour = s.colour;
-    m.life = std::max(1, s.life);
-    m.opacity = s.opacity, m.opacity_end = s.opacity_end;
-    m.size = s.size, m.size_end = s.size_end;
-    m.angle = any_angle(), m.spin = s.spin * kSpin;
-    m.gravity = s.gravity;
-    m.smoke = s.covers;
-    m_motes.push_back(m);
+    age_comets();
 }
 
 // ---- the vortex ----
@@ -163,29 +144,6 @@ void Looks::trail(const Shot& s) {
     sprite_mote(s.at, way, {Art::Glint, colour, m_random.whole(8, 17), 127.0f, 0.0f, 0.45f, 0.05f, 2.0f, 0.0024f});
 }
 
-// agent_comet_update's smoke, and the glow of its tail.
-void Looks::comet(const Shot& s) {
-    const auto puffs = [&](int count, std::uint32_t colour, int life, float opacity, float size, int spins) {
-        for (int i = 0; i < count; ++i) {
-            const auto spin = static_cast<float>(m_random.whole(0, spins - 1));
-            sprite_mote(s.at, {}, {Art::Smoke, colour, life, opacity, 0.0f, size, size * 0.9f, m_random.coin() ? spin : -spin, 0.0f, true});
-        }
-    };
-    puffs(4, 0x204080, m_pace.pal ? 4 : 5, 48.0f, 1.0f, 5);
-    puffs(3, 0x4080FF, 2, 64.0f, 0.75f, 3);
-    puffs(2, 0xFFFFFF, 2, 96.0f, 0.5f, 3);
-    ribbon({s.trail[0], 0.25f, 0x7F4080FF, 0.5f}, {s.trail[1], 0.18f, 0x504080FF, 0.5f}, Art::Glow, Quad::Blend::Add);
-    ribbon({s.trail[1], 0.18f, 0x504080FF, 0.5f}, {s.trail[2], 0.05f, 0x00204080, 0.5f}, Art::Glow, Quad::Blend::Add);
-    const auto shine = static_cast<std::uint32_t>(m_random.whole(0x3F, 0x7F));
-    sprite(s.at, Art::Glow, shine << 24 | 0x4080FF, 0.45f, 0.1f, any_angle());
-    sprite(s.at, Art::Glow, 0x7FFFFFFF, 0.18f, 0.12f, 0.0f);
-    if (m_random.whole(0, 9) == 0) {
-        const float x = m_random.between(-0.025f, 0.025f), y = m_random.between(-0.025f, 0.025f), z = m_random.between(0.0f, 0.025f);
-        const float size = m_random.between(0.024f, 0.14f);
-        sprite_mote(s.at + jitter(0.15f), unit(Vec{x, y, z}) * 0.05f, {Art::Spark, 0x80C0FF, m_pace.ticks(40), 77.0f, 77.0f, size, 0.0f, 0.0f});
-    }
-}
-
 void Looks::ended(const ShotEvent& e, Blasts& blasts, Particles& particles) {
     if (e.kind == ShotEvent::Kind::Ricochets) {
         const Vec to_eye = m_eye.at - e.at;
@@ -206,21 +164,14 @@ void Looks::ended(const ShotEvent& e, Blasts& blasts, Particles& particles) {
         }
         return;
     }
+    if (e.comet) {
+        comet_ends(e.at, e.normal, blasts);
+        return;
+    }
     Blast b;
     b.at = e.at;
     b.sparks = b.sparks2 = b.sparks3 = b.smoke = b.glares = 10, b.debris = 1;
     b.dome = true;
-    if (e.comet) {
-        b.scale = 0.9f;
-        blasts.add(b, m_eye.at);
-        for (int i = 0; i < 6; ++i) {
-            const Vec way = unit(e.normal * m_random.between(0.1666667f, 0.3333333f) + jitter(0.15f)) * m_random.between(0.0333333f, 0.1f);
-            const float size = m_random.between(0.024f, 0.14f);
-            sprite_mote(e.at, way, {Art::Spark, 0x80C0FF, m_pace.ticks(40), 77.0f, 77.0f, size, 0.0f, 0.0f, 0.002f});
-        }
-        m_afterglows.push_back({e.at, m_pace.ticks(15)});
-        return;
-    }
     b.scale = 0.7f, b.spark_ring = true;
     if (e.level < 2) {
         if (m_random.coin()) {
@@ -246,13 +197,8 @@ void Looks::ended(const ShotEvent& e, Blasts& blasts, Particles& particles) {
 
 void Looks::shots(const Shots& shots, Blasts& blasts, Particles& particles) {
     for (const ShotEvent& e : shots.events()) ended(e, blasts, particles);
-    for (const Shot& s : shots.all()) s.comet ? comet(s) : trail(s);
-    for (const Afterglow& a : m_afterglows) {
-        for (const auto& [part, low, high] : {std::array{1.0f, 63.0f, 95.0f}, std::array{0.75f, 79.0f, 111.0f}, std::array{0.5f, 95.0f, 127.0f}}) {
-            const float size = m_random.between(0.75f, 1.2f) * part;
-            sprite(a.at, Art::Glow, with_strength(0x103080, m_random.between(low, high)), size, 0.1f, any_angle());
-        }
-    }
+    for (const Shot& s : shots.all()) s.comet ? comet(s.at, s.trail) : trail(s);
+    afterglows();
 }
 
 void Looks::finish() { motes(); }

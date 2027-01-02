@@ -16,6 +16,7 @@
 #include "weapons/infector/infector.hpp"
 #include "weapons/plasma_whip/plasma_whip.hpp"
 #include "weapons/suck_cannon/suck_cannon.hpp"
+#include "weapons/agents_of_doom/agents_of_doom.hpp"
 #include "weapons/n60_storm/n60_storm.hpp"
 #include "weapons/nitro_launcher/nitro_launcher.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
@@ -186,6 +187,23 @@ void check_suck_cannon() {
             CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
         }
         CHECK(registry.max_ammo(h) == 20);
+    }
+}
+
+// The Agents of Doom, which hold two more from V3 on.
+void check_agents_of_doom() {
+    static const rac3::agents_of_doom::Assets assets = rac3::agents_of_doom::own_assets();
+    for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
+        orw::Registry registry;
+        const orw::Handle rift = add_rift(registry, mode), h = add(registry, rac3::agents_of_doom::describe(mode, assets));
+        CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
+        CHECK(registry.fire(h) == orw::Result::Ok && registry.state(h)->ammo == 5 && registry.state(rift)->ammo == 8);
+        const auto& points = rac3::agents_of_doom::balance(mode).xp_points;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
+            CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
+        }
+        CHECK(registry.max_ammo(h) == 8);
     }
 }
 
@@ -388,5 +406,6 @@ int main() {
     check_infector();
     check_plasma_whip();
     check_suck_cannon();
+    check_agents_of_doom();
     return report();
 }

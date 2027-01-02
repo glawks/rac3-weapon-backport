@@ -208,6 +208,30 @@ def draw(name, width, height, paint, colour=colour):
                                 + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
 
+def robot(x, y, paint):
+    """Two of its little robots, one before the other."""
+    for px, py, size in ((-0.34, 0.12, 0.8), (0.3, 0.0, 1.05)):
+        u, v = (x - px) / size, (y - py) / size
+        edge = None
+        for grow in (0.0, 0.035):
+            def inside(x0, y0, x1, y1):
+                return x0 - grow <= u <= x1 + grow and y0 - grow <= v <= y1 + grow
+            if grow == 0.0:
+                if inside(-0.27, -0.42, 0.27, -0.24) or math.hypot(u, v + 0.66) < 0.055:
+                    return paint["bolt"]
+            if inside(-0.34, -0.52, 0.34, -0.12):
+                edge = edge or ("body" if grow == 0.0 else "edge")
+            elif inside(-0.4, -0.06, 0.4, 0.36):
+                edge = edge or ("body" if v < 0.16 else "shade") if grow == 0.0 else edge or "edge"
+            elif inside(-0.3, 0.36, -0.16, 0.58) or inside(0.16, 0.36, 0.3, 0.58) or inside(-0.03, -0.66, 0.03, -0.5):
+                edge = edge or ("shade" if grow == 0.0 else "edge")
+            elif inside(-0.42, 0.58, -0.1, 0.72) or inside(0.1, 0.58, 0.42, 0.72):
+                edge = edge or ("shade" if grow == 0.0 else "edge")
+        if edge:
+            return paint[edge]
+    return None
+
+
 draw("ry3no_icon.png", 256, 256, GREY)
 draw("ry3no_picture.png", 384, 256, PAINT)
 draw("rift_inducer_icon.png", 256, 256, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
@@ -229,3 +253,5 @@ draw("plasma_whip_icon.png", 256, 256, {"body": (200,) * 3, "shade": (130,) * 3,
 draw("plasma_whip_picture.png", 384, 256, {"body": (150, 90, 220), "shade": (80, 80, 95), "bolt": (255, 70, 40), "shine": (255, 225, 200)}, lash)
 draw("suck_cannon_icon.png", 256, 256, {"body": (220,) * 3, "shade": (140,) * 3, "bolt": (170,) * 3, "crate": (245,) * 3, "edge": (110,) * 3}, suck)
 draw("suck_cannon_picture.png", 384, 256, {"body": (196, 200, 210), "shade": (110, 116, 130), "bolt": (70, 130, 235), "crate": (206, 150, 84), "edge": (116, 74, 34)}, suck)
+draw("agents_icon.png", 256, 256, {"body": (225,) * 3, "shade": (150,) * 3, "bolt": (255,) * 3, "edge": (60,) * 3}, robot)
+draw("agents_picture.png", 384, 256, {"body": (176, 186, 204), "shade": (92, 98, 116), "bolt": (90, 200, 255), "edge": (28, 30, 40)}, robot)

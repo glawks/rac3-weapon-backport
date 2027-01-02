@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "shared/landing.hpp"
 #include "shared/page_group.hpp"
 #include "weapons/infector/balance_rac2.hpp"
 #include "weapons/infector/balance_rac3.hpp"
@@ -44,15 +45,7 @@ void on_trigger(void* user, const orw_trigger* t) {
 }
 }  // namespace
 
-Vec lob(Vec from, Vec to, const Pace& pace) {
-    const float speed = pace.a_tick(kSpeed), falls = pace.a_tick(pace.a_tick(kThrowGravity));
-    const Vec way = to - from, flat = {way.x, way.y, 0.0f};
-    // At least a tick, for a target right above or below the gun.
-    const float ticks = std::max(length(flat) / speed, 1.0f);
-    Vec velocity = unit(flat) * speed;
-    velocity.z = (way.z + falls * ticks * ticks * 0.5f) / ticks;
-    return velocity;
-}
+Vec lob(Vec from, Vec to, const Pace& pace) { return rac3::lob(from, to, pace.a_tick(kSpeed), pace.a_tick(pace.a_tick(kThrowGravity))); }
 
 void Shooter::tick(const Trigger& t, Game& game) {
     m_last = t.level + 1 == kLevels;

@@ -32,6 +32,11 @@ public:
         const float tint[4] = {colour.x, colour.y, colour.z, 1.0f};
         pose(mod, id, at, x, y, z, tint, adds ? OPENRAC_PROP_ADD : OPENRAC_PROP_OPAQUE);
     }
+    // After either of them: how far along a movement of its mesh it is.
+    void move(const openrac::Mod& mod, std::uint32_t id, int clip, float seconds) {
+        const auto known = std::find_if(m_shown.begin(), m_shown.end(), [&](const Shown& s) { return s.id == id; });
+        if (known != m_shown.end() && known->prop >= 0) mod.prop_animate(known->prop, clip, seconds, false);
+    }
     // Those not shown since begin() are gone.
     void end(const openrac::Mod& mod) {
         for (const Shown& s : m_shown) {

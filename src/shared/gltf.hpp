@@ -67,10 +67,15 @@ public:
 
     std::vector<Face> faces() const;
 
+    // Where joint `joint` is at each of these seconds of movement `clip`, in the model's own axes.
+    std::vector<Vec> track(std::size_t clip, std::size_t joint, const std::vector<float>& seconds) const;
+
 private:
     Json& primitives();
     std::vector<float> numbers(std::size_t accessor, std::size_t each = 1) const;  // `each` a vertex
     std::vector<std::uint32_t> indices(std::size_t accessor) const;
+    // A movement's values: numbers, or a quaternion's parts as OpenRAC writes them.
+    std::vector<float> keys(std::size_t accessor, std::size_t each) const;
     const std::uint8_t* data(std::size_t accessor, std::size_t size, int type, std::size_t& count, std::size_t& stride) const;
     std::size_t add_accessor(const Bytes& data, std::size_t count, int type, const char* shape);
 

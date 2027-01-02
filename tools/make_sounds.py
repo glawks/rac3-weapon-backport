@@ -235,3 +235,11 @@ squelch("suck_swallow.wav", 122, 0.35, 90, 480, 11, 0.9)
 crack("suck_shot.wav", 123, 0.4, 60, 12.0)
 crack("vortex_shot.wav", 124, 0.6, 45, 8.0)
 crackle("suck_crate.wav", 125, 0.5, 0.03, 7.0, 1.0)
+
+# The Agents of Doom.
+squelch("agents_spawn.wav", 131, 0.5, 180, 700, 17, 0.8)
+crack("agents_step.wav", 132, 0.08, 210, 60.0)
+crack("agents_bullet.wav", 133, 0.3, 120, 18.0)
+launch("agents_rocket.wav", 134, 1, 0.1, 0.9)
+burst("agents_burst.wav", 135, 1.0, 5.0, 1.8)
+suction("agents_jets.wav", 136, 2.0)

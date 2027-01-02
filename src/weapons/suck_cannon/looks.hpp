@@ -9,8 +9,7 @@
 #include <vector>
 
 #include "shared/blast.hpp"
-#include "shared/quad_art.hpp"
-#include "shared/random.hpp"
+#include "shared/comet_art.hpp"
 #include "shared/vec.hpp"
 #include "weapons/suck_cannon/pace.hpp"
 #include "weapons/suck_cannon/pictures.hpp"
@@ -22,9 +21,10 @@ namespace rac3::suck_cannon {
 // Never more quads than this in one picture of the game. What is left out are the oldest particles.
 constexpr std::size_t kMostQuads = 900;
 
-class Looks : public QuadArt<Art> {
+class Looks : public CometArt<Art> {
 public:
-    explicit Looks(Pace pace, std::uint32_t seed = 21) : QuadArt(kMostQuads), m_pace(pace), m_random(seed) {}
+    explicit Looks(Pace pace, std::uint32_t seed = 21)
+        : CometArt(kMostQuads, {Art::Smoke, Art::Glow, Art::Spark}, pace.pal, seed), m_pace(pace) {}
 
     void clear();
     // At the start of a tick, before the others.
@@ -38,35 +38,13 @@ public:
     void finish();
 
 private:
-    struct Sprite {
-        Art art;
-        std::uint32_t colour;
-        int life;  // ticks of this disc
-        float opacity, opacity_end;
-        float size, size_end;
-        float spin = 1.0f;
-        float gravity = 0.0f;
-        bool covers = false;
-    };
-    // comet_end_fx's glow, for a moment where a comet ended.
-    struct Afterglow {
-        Vec at;
-        int left;
-    };
-
-    float any_angle() { return m_random.between(-kPi, kPi); }
-    Vec jitter(float by);
-    void sprite_mote(Vec at, Vec velocity, const Sprite& s);
     void arcs(const Vortex& vortex);
     void trail(const Shot& s);
-    void comet(const Shot& s);
     void ended(const ShotEvent& e, Blasts& blasts, Particles& particles);
 
     Pace m_pace;
-    Random m_random;
     float m_scroll_u = 0.0f, m_scroll_v = 0.0f, m_arc_scroll = 0.0f;
     std::array<float, kRings> m_arc_turns{};
-    std::vector<Afterglow> m_afterglows;
 };
 
 }  // namespace rac3::suck_cannon
