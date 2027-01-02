@@ -13,6 +13,8 @@
 #include "shared/picture.hpp"
 #include "shared/rac3_data.hpp"
 #include "weapons/annihilator/assets.hpp"
+#include "weapons/infector/assets.hpp"
+#include "weapons/infector/pictures.hpp"
 #include "weapons/n60_storm/assets.hpp"
 #include "weapons/n60_storm/pictures.hpp"
 #include "weapons/nitro_launcher/assets.hpp"
@@ -315,6 +317,14 @@ int main() {
     CHECK(size(1) > size(0) && size(2) > size(1) && size(3) == size(2) && bullets.guns[3].kick == 0.0f);
     CHECK(fs::exists(folder / "guns" / bullets.bullet.mesh) && !bullets.bullet.turns && bullets.pictures.size() == n60_storm::kArts);
 
+    // The Infector's, which gets a part more at each level, and its blob.
+    for (const int c : {6241, 199856, 199857, 199858, 6278, 7685}) give(c);
+    const infector::Assets blobs = infector::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    const auto heavy = [&](std::size_t at) { return fs::file_size(folder / "guns" / blobs.guns[at].model); };
+    for (const infector::Gun& g : blobs.guns) CHECK(fs::exists(folder / "guns" / g.glow) && fs::exists(folder / "guns" / g.whole) && g.unfold == 0.25f && g.kick == 0.5f);
+    CHECK(heavy(1) > heavy(0) && heavy(2) > heavy(1) && heavy(3) > heavy(2));
+    CHECK(fs::exists(folder / "guns" / blobs.blob.mesh) && blobs.blob.scale == 1.0f && blobs.pictures.size() == infector::kArts);
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -356,6 +366,16 @@ int main() {
         CHECK(read_png(read_file(folder / "mod" / n60.icon)).width == 32);
         for (const EffectPicture& p : n60.pictures) CHECK(p.valid());
         std::printf("%s\n", n60.description.c_str());
+        const infector::Assets infects = infector::rac3_assets(real, folder / "mod", say);
+        for (const infector::Sound& c : infects.sounds) {
+            for (const std::string& f : c.files) CHECK(fs::file_size(folder / "mod" / f) > 1000);
+        }
+        CHECK(infects.sounds[6].files.size() == 3 && read_png(read_file(folder / "mod" / infects.icon)).width == 32);
+        for (const EffectPicture& p : infects.pictures) {
+            std::printf("picture %d by %d\n", p.width, p.height);
+            CHECK(p.valid());
+        }
+        std::printf("%s\n", infects.description.c_str());
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

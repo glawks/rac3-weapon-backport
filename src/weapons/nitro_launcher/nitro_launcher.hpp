@@ -11,6 +11,7 @@
 
 #include "custom-weapon-framework/service.h"
 #include "shared/balance_mode.hpp"
+#include "shared/landing.hpp"
 #include "shared/targeting.hpp"
 #include "weapons/nitro_launcher/assets.hpp"
 #include "weapons/nitro_launcher/balance.hpp"
@@ -38,10 +39,7 @@ const Candidate* pick_target(Vec from, Vec aim, const std::vector<Candidate>& en
 // The start of a throw from `from` that comes down at `to`, in units a step.
 Vec lob(Vec from, Vec to);
 
-// Where a charge so thrown would land, short of 3,000 steps and of 20 above or below: `at` a little nearer to the eye,
-// and the way out of the ground there. False for nowhere.
-bool find_landing(Vec from, Vec velocity, float gravity, Vec eye, const std::function<bool(Vec, Vec, Contact&)>& shot, Vec& at,
-                  Vec& normal);
+using rac3::find_landing;
 
 // What it needs of the game, so that tests can stand in for it.
 class Game {

@@ -65,6 +65,7 @@ protected:
         bool smoke = false;            // covers what is behind it instead of adding light
         int delay = 0;                 // ticks until it is there
         bool bursts = false;           // RAC3's type 0x5C: see burst_at()
+        bool flat = false;             // lies on the ground instead of facing the eye
     };
     struct Side {
         Vec at;
@@ -148,7 +149,9 @@ protected:
             float size = m.size + (m.size_end - m.size) * t, opacity = m.opacity + (m.opacity_end - m.opacity) * t;
             if (m.bursts) burst_at(m, size, opacity);
             const std::uint32_t colour = with_strength(m.turns_to ? between_colours(m.colour, m.colour_end, t) : m.colour, opacity);
-            const Vec side = turned(right, m_eye.forward, m.angle) * (size * kMoteHalf), up = cross(side, m_eye.forward);
+            constexpr Vec kUp = {0.0f, 0.0f, 1.0f};
+            const Vec side = (m.flat ? turned({1.0f, 0.0f, 0.0f}, kUp, m.angle) : turned(right, m_eye.forward, m.angle)) * (size * kMoteHalf);
+            const Vec up = cross(side, m.flat ? kUp * -1.0f : m_eye.forward);
             Quad q;
             q.picture = static_cast<int>(m.art), q.hides = false;
             if (m.smoke) q.blend = Quad::Blend::Cover;

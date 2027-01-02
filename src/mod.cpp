@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "openrac/games/rac2.hpp"
 #include "openrac/mod.hpp"
 
 #include "custom-weapon-framework/service.h"
@@ -19,6 +20,7 @@
 #include "shared/weapon.hpp"
 #include "weapons/annihilator/play.hpp"
 #include "weapons/disc_blade/play.hpp"
+#include "weapons/infector/play.hpp"
 #include "weapons/n60_storm/play.hpp"
 #include "weapons/nitro_launcher/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
@@ -68,6 +70,9 @@ public:
         add<rac3::n60_storm::Play>("N60 Storm", "n60_storm", [this](rac3::n60_storm::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, n60_storm_assets());
         });
+        add<rac3::infector::Play>("Infector", "infector", [this](rac3::infector::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, infector_assets());
+        });
     }
 
     // After each game tick.
@@ -97,6 +102,8 @@ public:
         for (const auto& w : m_weapons) w->tick();
         m_session.tick_rumble();
     }
+
+    rac3::Gate& gate() { return m_session.gate; }
 
     void draw_over(const openrac_overlay& overlay) const {
         for (const auto& w : m_weapons) w->draw_over(overlay);
@@ -187,6 +194,12 @@ private:
         return rac3::n60_storm::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::infector::Assets infector_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Infector", data, folder)) return rac3::infector::own_assets();
+        return rac3::infector::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -216,12 +229,35 @@ const orw_service_v1* find_framework(const openrac::Mod& mod) {
     return framework;
 }
 
+// The Infector's infected enemies need both. OpenRAC gives them out while a mod is loaded only, the first to one mod alone.
+void take_gate(openrac::Mod& mod) {
+    if (!mod.setting<bool>("infector_enabled")) return;
+    try {
+        mod.on_moby_update([](void*, int slot, int phase) -> int {
+            if (phase == OPENRAC_MOBY_BEFORE) {
+                g_mod->gate().before_update(slot);
+            } else {
+                g_mod->gate().after_update(slot);
+            }
+            return 0;
+        });
+        g_mod->gate().updates = true;
+        mod.hook<openrac::rac2::Moby_PostHit>([](auto original, std::uint32_t victim, std::uint32_t request) {
+            if (!g_mod->gate().hit(victim, request)) original(victim, request);
+        });
+        g_mod->gate().hits = true;
+    } catch (const openrac::Error& e) {
+        mod.info(std::string("Infector: ") + e.what());
+    }
+}
+
 void load(openrac::Mod& mod) {
     if (!mod.has_services()) throw openrac::Error("this OpenRAC has no services between mods (interface 1.42)");
     const std::uint32_t hero = rac3::hero_address(mod.version());
     if (hero == 0) throw openrac::Error("unknown Going Commando disc: " + std::string(mod.version()));
     g_mod = std::make_unique<Mod>(mod, hero);
     mod.on_frame([] { g_mod->tick(); });
+    take_gate(mod);
     // Has OpenRAC's menu show the player's rumble settings for it.
     if (!mod.set_motors(0, 0, 0)) mod.info("no rumble: this OpenRAC has no controller motors for mods here");
     if (!mod.on_overlay([](void*, const openrac_overlay* overlay) { g_mod->draw_over(*overlay); })) {
@@ -234,4 +270,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.28.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.29.0", load)

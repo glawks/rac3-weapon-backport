@@ -166,3 +166,24 @@ def crack(name, seed, seconds, deep, fade):
 # The N60 Storm.
 crack("storm_shot.wav", 91, 0.3, 110, 22.0)
 crack("hurricane_shot.wav", 92, 0.35, 75, 16.0)
+
+
+def squelch(name, seed, seconds, high, low, wet, loud):
+    """Something wet: a bubbling note from `high` down to `low` turns a second under soft noise."""
+    hiss = noise(seed, lambda t: 0.8)
+
+    def value(t):
+        part = t / seconds
+        fade = min(part / 0.04, 1.0) * (1.0 - part) ** 2
+        note = math.sin(2 * math.pi * (high * t + (low - high) * t * part / 2) + 2.5 * math.sin(2 * math.pi * wet * t))
+        return (0.55 * note + 0.8 * hiss(t) * (0.6 + 0.4 * math.sin(2 * math.pi * wet * 1.5 * t))) * fade * loud
+
+    write(name, seconds, value)
+
+
+# The Infector.
+squelch("infector_shot.wav", 101, 0.45, 420, 120, 17, 0.9)
+squelch("infecto_bomb_shot.wav", 102, 0.6, 260, 70, 13, 1.0)
+squelch("infector_bounce.wav", 103, 0.18, 300, 180, 24, 0.5)
+squelch("infector_burst.wav", 104, 0.5, 200, 60, 21, 0.8)
+squelch("infecto_bomb_burst.wav", 105, 0.9, 150, 40, 15, 1.0)

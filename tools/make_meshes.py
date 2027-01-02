@@ -139,6 +139,21 @@ def charge():
                                {"points": rim, "faces": band, "colour": [1.0, 0.35, 0.05, 1.0]}])
 
 
+def blob():
+    """A lumpy ball of radius about 1: what the Infector shoots."""
+    points, faces = [], []
+    for t in range(-90, 91, 30):
+        for i in range(12):
+            up, turn = math.radians(t), math.radians(30 * i)
+            out = 0.9 + 0.1 * math.sin(3 * turn + 2 * up) * math.cos(2 * up)
+            points.append((out * math.cos(up) * math.cos(turn), out * math.cos(up) * math.sin(turn), out * math.sin(up)))
+    for k in range(6):
+        for i in range(12):
+            a, b, c, d = k * 12 + i, k * 12 + (i + 1) % 12, k * 12 + 12 + i, k * 12 + 12 + (i + 1) % 12
+            faces += [(a, b, d), (a, d, c)]
+    write("infector_blob.glb", [{"points": points, "faces": faces, "colour": [0.5, 0.8, 0.05, 1.0]}])
+
+
 def marker():
     """Two rings across +X, the outer of radius 0.8, with a pair of ticks out to 1 on each side."""
     points, faces = [], []
@@ -206,6 +221,7 @@ def pictures():
 
 missile()
 mine()
+blob()
 charge()
 marker()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's

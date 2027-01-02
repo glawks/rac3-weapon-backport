@@ -15,6 +15,7 @@
 #include "shared/game_function.hpp"
 #include "shared/game_particles.hpp"
 #include "shared/game_world.hpp"
+#include "shared/gate.hpp"
 #include "shared/hero.hpp"
 #include "shared/rumble.hpp"
 
@@ -104,6 +105,7 @@ public:
     GameParticles particles;
     GameEnemies enemies;  // one for all, so that no two weapons take out the same enemy
     Rumble rumble;
+    Gate gate;  // one user at a time
     const orw_service_v1* framework = nullptr;
     const float seconds;  // in a game tick
     std::uint32_t loads = 0;  // which level the weapons are set up for, by play_status().loads

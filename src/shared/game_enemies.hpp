@@ -54,6 +54,23 @@ public:
         return at != 0 ? Target{m_mod.moby_slot_of(at), m_world.identity(at)} : Target{};
     }
 
+    // The slots of its parts, its own first.
+    std::vector<int> slots(Target enemy) const {
+        std::vector<int> all;
+        const std::uint32_t at = m_world.address(enemy.slot);
+        if (!alive(at) || m_world.identity(at) != enemy.identity) return all;
+        for (const std::uint32_t part : members(at)) all.push_back(m_mod.moby_slot_of(part));
+        return all;
+    }
+
+    // Whether the Sheepinator leaves it alone: a boss or the like.
+    bool immune(Target enemy) const {
+        const std::uint32_t at = m_world.address(enemy.slot), record = at != 0 ? m_world.target_record(at) : 0;
+        if (record == 0) return true;
+        const auto mode = read<std::uint8_t>(record + kMode);
+        return mode == 2 || mode == 3;
+    }
+
     Vec place(Target enemy) const { return m_world.vec(m_world.address(enemy.slot) + 0x10); }
 
     // Its limbs, where they are now, as RAC3 takes them (func_003C2B88): the shapes its shadow is cast

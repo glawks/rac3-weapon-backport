@@ -146,6 +146,18 @@ def bounce(x, y, paint):
     return None
 
 
+def infected(x, y, paint):
+    """A big drop with three small ones flying off it."""
+    for bx, by, size in ((0.62, -0.55, 0.2), (-0.68, -0.42, 0.15), (0.3, -0.82, 0.1)):
+        if math.hypot(x - bx, y - by) < size:
+            return paint["bolt"]
+    wobble = 0.56 + 0.05 * math.sin(3 * math.atan2(y - 0.25, x + 0.05))
+    r = math.hypot(x + 0.05, y - 0.25)
+    if math.hypot(x + 0.25, y - 0.02) < 0.13:
+        return paint["shine"]
+    return paint["body"] if r < wobble * 0.82 else paint["shade"] if r < wobble else None
+
+
 def draw(name, width, height, paint, colour=colour):
     rows = b""
     for j in range(height):
@@ -180,3 +192,5 @@ draw("shock_blaster_icon.png", 256, 256, GREY | {"bolt": (140,) * 3}, blast)
 draw("shock_blaster_picture.png", 384, 256, PAINT | {"bolt": (240, 130, 30)}, blast)
 draw("n60_storm_icon.png", 256, 256, GREY, bounce)
 draw("n60_storm_picture.png", 384, 256, PAINT, bounce)
+draw("infector_icon.png", 256, 256, {"body": (200,) * 3, "shade": (120,) * 3, "bolt": (230,) * 3, "shine": (255,) * 3}, infected)
+draw("infector_picture.png", 384, 256, {"body": (130, 190, 20), "shade": (62, 110, 12), "bolt": (160, 215, 40), "shine": (235, 255, 170)}, infected)

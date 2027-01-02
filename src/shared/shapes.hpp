@@ -22,7 +22,8 @@ public:
     void begin() {
         for (Shown& s : m_shown) s.here = false;
     }
-    void show(const openrac::Mod& mod, std::uint32_t id, Vec at, Vec x, Vec y, Vec z) {
+    // Below 1 of `opacity` what is behind it shines through.
+    void show(const openrac::Mod& mod, std::uint32_t id, Vec at, Vec x, Vec y, Vec z, float opacity = 1.0f) {
         auto known = std::find_if(m_shown.begin(), m_shown.end(), [&](const Shown& s) { return s.id == id; });
         if (known == m_shown.end()) known = m_shown.insert(m_shown.end(), Shown{id, m_props.take(mod), true});
         known->here = true;
@@ -33,7 +34,8 @@ public:
             z.x,  z.y,  z.z,  0.0f,  //
             at.x, at.y, at.z, 1.0f,
         };
-        if (mod.prop_pose(known->prop, matrix)) {
+        const float tint[4] = {1.0f, 1.0f, 1.0f, opacity};
+        if (opacity < 1.0f ? mod.prop_pose(known->prop, matrix, tint, OPENRAC_PROP_ALPHA) : mod.prop_pose(known->prop, matrix)) {
             mod.prop_hide(known->prop, false);
         } else {
             known->prop = -1;  // the port took it out
