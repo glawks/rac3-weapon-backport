@@ -20,11 +20,6 @@ constexpr int kFlying = 0x61;           // a kind of particle
 bool is_last(std::size_t level) { return level + 1 >= kLevels; }
 }  // namespace
 
-Vec cubic(Vec start, Vec end, Vec bow, Vec far, float t) {
-    const Vec a = (far - end) - (bow - start), b = (bow - start) - a, c = end - bow;
-    return ((a * t + b) * t + c) * t + start;
-}
-
 void Storm::clear() {
     put_away();
     m_bolts.clear();

@@ -136,3 +136,21 @@ crackle("hydra_shot.wav", 71, 0.9, 0.012, 3.5, 1.0)
 crackle("hydra_charge.wav", 72, 1.0, 0.03, 0.0, 0.5)
 sweep("hydra_take.wav", 73, 0.12, 700, 1100, 0.6)
 sweep("hydra_fizzle.wav", 74, 0.3, 300, 80, 0.5)
+
+
+def rack(name, seed, seconds):
+    """Two clacks, as of a pump pulled back and pushed home."""
+    hiss = noise(seed, lambda t: 0.5)
+
+    def value(t):
+        clacks = sum(math.exp(-(t - at) * 60.0) * (1.0 if at < 0.1 else 0.8) for at in (0.0, 0.16) if t >= at)
+        return (hiss(t) + 0.3 * math.sin(2 * math.pi * 420 * t)) * clacks * 0.7
+
+    write(name, seconds, value)
+
+
+# The Shock Blaster.
+thump("blaster_shot.wav", 81, 0.8)
+rack("blaster_pump.wav", 82, 0.35)
+crackle("blaster_charge.wav", 83, 1.0, 0.05, 0.0, 0.45)
+crackle("blaster_beam.wav", 84, 1.2, 0.006, 2.0, 1.0)

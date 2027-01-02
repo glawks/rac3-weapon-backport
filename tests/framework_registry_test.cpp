@@ -16,6 +16,7 @@
 #include "weapons/nitro_launcher/nitro_launcher.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
 #include "weapons/ry3no/ry3no.hpp"
+#include "weapons/shock_blaster/shock_blaster.hpp"
 #include "weapons/spitting_hydra/spitting_hydra.hpp"
 
 using rac3::BalanceMode;
@@ -85,6 +86,24 @@ void check_spitting_hydra() {
             registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
             CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
         }
+    }
+}
+
+// The Shock Blaster, on its own and beside another weapon. The Cannon's beam takes ten rounds in one tick.
+void check_shock_blaster() {
+    static const rac3::shock_blaster::Assets assets = rac3::shock_blaster::own_assets();
+    for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
+        orw::Registry registry;
+        const orw::Handle rift = add_rift(registry, mode), h = add(registry, rac3::shock_blaster::describe(mode, assets));
+        CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
+        for (int i = 0; i < 10; ++i) CHECK(registry.fire(h) == orw::Result::Ok);
+        CHECK(registry.state(h)->ammo == 20 && registry.state(rift)->ammo == 8);
+        const auto& points = rac3::shock_blaster::balance(mode).xp_points;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
+            CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
+        }
+        CHECK(registry.max_ammo(h) == 50);
     }
 }
 
@@ -282,5 +301,6 @@ int main() {
     check_annihilator();
     check_nitro_launcher();
     check_spitting_hydra();
+    check_shock_blaster();
     return report();
 }

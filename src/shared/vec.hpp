@@ -28,4 +28,10 @@ inline Vec turned(Vec v, Vec axis, float angle) {
     return v * c + cross(axis, v) * s + axis * (dot(axis, v) * (1.0f - c));
 }
 
+// RAC3's vec_cubic: the point `t` along from `start` to `end`, bent by `bow` and `far`.
+inline Vec cubic(Vec start, Vec end, Vec bow, Vec far, float t) {
+    const Vec a = (far - end) - (bow - start), b = (bow - start) - a, c = end - bow;
+    return ((a * t + b) * t + c) * t + start;
+}
+
 }  // namespace rac3

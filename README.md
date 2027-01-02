@@ -40,6 +40,9 @@ shots all around. It has been tried in the game.
 The sixth is the Spitting Hydra, whose fifth level is the Tempest. Hold fire and it takes hold of enemies ahead one by one, three at
 V1 and seven at V5. Let go and lightning strikes all of them. It is new and has not been seen in the game yet.
 
+The seventh is the Shock Blaster, whose fifth level is the Shock Cannon. It is a shotgun that throws enemies back. From V2 on, hold fire and
+let go for a charged shot, which at V5 is a beam through walls. At V4 and V5 lightning jumps between enemies. It is new and has not been seen in the game yet.
+
 - Needs the Custom Weapon Framework. Use [0.68.0](https://github.com/glawks/custom-weapon-framework/releases) or later: it puts the weapons
   on a page named "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
@@ -56,8 +59,8 @@ V1 and seven at V5. Let go and lightning strikes all of them. It is new and has 
 `-DORW_FRAMEWORK_DIR=<a checkout of custom-weapon-framework>` also tests against the framework's own registry. The
 plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.md),
 [`docs/rift_inducer/`](docs/rift_inducer/RIFT_INDUCER_IMPLEMENTATION_PLAN.md), [`docs/disc_blade/`](docs/disc_blade/DISC_BLADE_RESULTS.md),
-[`docs/annihilator/`](docs/annihilator/ANNIHILATOR_RESULTS.md), [`docs/nitro_launcher/`](docs/nitro_launcher/NITRO_LAUNCHER_RESULTS.md)
-and [`docs/spitting_hydra/`](docs/spitting_hydra/SPITTING_HYDRA_RESULTS.md).
+[`docs/annihilator/`](docs/annihilator/ANNIHILATOR_RESULTS.md), [`docs/nitro_launcher/`](docs/nitro_launcher/NITRO_LAUNCHER_RESULTS.md),
+[`docs/spitting_hydra/`](docs/spitting_hydra/SPITTING_HYDRA_RESULTS.md) and [`docs/shock_blaster/`](docs/shock_blaster/SHOCK_BLASTER_RESULTS.md).
 
 `src/mod.cpp` finds the framework and runs the weapons. `src/shared/` is what they all use, and each weapon has its own
 folder in `src/weapons/`, whose `play.hpp` is its side of the running game.

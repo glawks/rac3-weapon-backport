@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <string>
 #include <utility>
 #include <vector>
@@ -41,21 +42,28 @@ public:
 
     bool ready() const { return m_draw != nullptr && m_set_up != nullptr && m_to_screen != nullptr; }
 
-    // The pictures quads name by their place here, once for each weapon. False when they do not fit.
+    // The pictures quads name by their place here, once for each weapon. False when they do not fit. One that
+    // another weapon has too takes no more room.
     bool use(std::vector<EffectPicture> pictures) {
-        std::uint32_t at = s_room;
-        std::vector<Parked> parked;
+        const std::size_t known = s_parked.size();
+        std::vector<std::size_t> places;
         for (EffectPicture& p : pictures) {
-            if (!p.valid()) return false;
-            const std::uint32_t pixels = at + EffectPicture::kPalette;
-            at = (pixels + static_cast<std::uint32_t>(p.pixels.size()) + 15) & ~15u;
-            parked.push_back({std::move(p), pixels - static_cast<std::uint32_t>(EffectPicture::kPalette), pixels});
+            if (!p.valid()) return forget(known);
+            const auto same = std::find_if(s_parked.begin(), s_parked.end(), [&](const Parked& other) {
+                return other.picture.width == p.width && other.picture.palette == p.palette && other.picture.pixels == p.pixels;
+            });
+            places.push_back(static_cast<std::size_t>(same - s_parked.begin()));
+            if (same != s_parked.end()) continue;
+            // Always in the same place, and each in another: OpenRAC looks at each address once a frame.
+            const std::uint32_t at = s_parked.empty() ? kRoom : s_parked.back().end();
+            s_parked.push_back({std::move(p), at, at + static_cast<std::uint32_t>(EffectPicture::kPalette)});
+            if (s_parked.back().end() > kRoomEnd) return forget(known);
         }
-        if (at > kRoomEnd || parked.size() > kMostRecords) return false;
-        // Always in the same place, and each weapon's in another: OpenRAC looks at each address once a frame.
-        m_parked = std::move(parked);
-        m_room = s_room, m_end = s_room = at;
-        m_first = s_pictures, s_pictures += m_parked.size();
+        std::vector<std::size_t> own = places;
+        std::sort(own.begin(), own.end());
+        own.erase(std::unique(own.begin(), own.end()), own.end());
+        if (own.size() > kMostRecords) return forget(known);
+        m_places = std::move(places), m_own = std::move(own);
         return true;
     }
 
@@ -84,24 +92,28 @@ public:
 
     // In their order. Only while the game draws its effects (draw_time.hpp).
     void draw(const Quads& quads) {
-        if (!ready() || quads.empty() || m_parked.empty() || !look()) return;
+        if (!ready() || quads.empty() || m_own.empty() || !look()) return;
         std::uint8_t* const memory = m_mod.api().memory;
         const std::uint32_t uploads = m_mod.relocate(m_uploads), records = m_mod.relocate(m_records);
-        const auto list = static_cast<std::uint32_t>(m_parked.size() * sizeof(Record));
+        const auto list = static_cast<std::uint32_t>(m_own.size() * sizeof(Record));
         if (uploads >= kMemory - 4 || records >= kMemory - list) return;
 
-        const Kept room(memory, m_room, m_end - m_room), count(memory, uploads, 4), names(memory, records, list);
-        for (std::size_t i = 0; i < m_parked.size(); ++i) {
-            const Parked& p = m_parked[i];
+        std::deque<Kept> kept;
+        kept.emplace_back(memory, uploads, 4);
+        kept.emplace_back(memory, records, list);
+        for (std::size_t n = 0; n < m_own.size(); ++n) {
+            const std::size_t i = m_own[n];
+            const Parked& p = s_parked[i];
+            kept.emplace_back(memory, p.palette, p.end() - p.palette);
             std::memcpy(memory + p.palette, p.picture.palette.data(), p.picture.palette.size());
             std::memcpy(memory + p.pixels, p.picture.pixels.data(), p.picture.pixels.size());
             Record r{};
             r.palette = p.palette, r.pixels = p.pixels;
             r.palette_block = palette_block(i), r.pixel_block = pixel_block(i);
             r.width = shift(p.picture.width), r.height = shift(p.picture.height);
-            std::memcpy(memory + records + i * sizeof r, &r, sizeof r);
+            std::memcpy(memory + records + n * sizeof r, &r, sizeof r);
         }
-        const auto many = static_cast<std::int32_t>(m_parked.size());
+        const auto many = static_cast<std::int32_t>(m_own.size());
         std::memcpy(memory + uploads, &many, sizeof many);
 
         const openrac::StackFrame frame(m_mod, sizeof(Packet));
@@ -120,9 +132,9 @@ public:
                 // More than this is a cut, or a corner beside the camera.
                 if (std::abs(right) < 0.25f && std::abs(down) < 0.25f) p.uv[i][0] += right, p.uv[i][1] += down;
             }
-            if (!behind && static_cast<std::size_t>(q.picture) >= m_parked.size()) continue;
+            if (!behind && static_cast<std::size_t>(q.picture) >= m_places.size()) continue;
             p.clamp = behind ? 5 : 0;
-            p.tex0 = behind ? kFrameCopy : name(static_cast<std::size_t>(q.picture));
+            p.tex0 = behind ? kFrameCopy : name(m_places[static_cast<std::size_t>(q.picture)]);
             p.tex1 = kSmooth;
             p.alpha = q.blend == Quad::Blend::Cover ? kCover : q.blend == Quad::Blend::Add ? kAdd : m_third;
             const bool open = !q.hides && m_setting != nullptr;
@@ -157,6 +169,7 @@ private:
     struct Parked {
         EffectPicture picture;
         std::uint32_t palette, pixels;  // addresses
+        std::uint32_t end() const { return (pixels + static_cast<std::uint32_t>(picture.pixels.size()) + 15) & ~15u; }
     };
     // The game's note of one upload.
     struct Record {
@@ -174,6 +187,12 @@ private:
         std::uint64_t clamp, tex0, tex1, alpha;
     };
     static_assert(sizeof(Packet) == 0x90);
+
+    // Takes back what use() has parked since there were `known`.
+    static bool forget(std::size_t known) {
+        s_parked.erase(s_parked.begin() + static_cast<std::ptrdiff_t>(known), s_parked.end());
+        return false;
+    }
 
     // Bytes of the game's memory that are put back at the end.
     class Kept {
@@ -212,11 +231,11 @@ private:
 
     // Blocks of the console's picture memory between the game's own, which are all even: only OpenRAC's
     // way to tell pictures apart.
-    std::uint16_t pixel_block(std::size_t i) const { return static_cast<std::uint16_t>((m_block & ~1u) + 1 + (m_first + i) * 4) & 0x3FFF; }
-    std::uint16_t palette_block(std::size_t i) const { return static_cast<std::uint16_t>((m_palette_block & ~1u) + 1 + (m_first + i) * 4) & 0x3FFF; }
+    std::uint16_t pixel_block(std::size_t i) const { return static_cast<std::uint16_t>((m_block & ~1u) + 1 + i * 4) & 0x3FFF; }
+    std::uint16_t palette_block(std::size_t i) const { return static_cast<std::uint16_t>((m_palette_block & ~1u) + 1 + i * 4) & 0x3FFF; }
 
     std::uint64_t name(std::size_t i) const {
-        const EffectPicture& p = m_parked[i].picture;
+        const EffectPicture& p = s_parked[i].picture;
         return static_cast<std::uint64_t>(pixel_block(i)) | static_cast<std::uint64_t>(std::max(1, p.width / 64)) << 14 |
                std::uint64_t{0x13} << 20 | static_cast<std::uint64_t>(shift(p.width)) << 26 |
                static_cast<std::uint64_t>(shift(p.height)) << 30 | std::uint64_t{1} << 34 |
@@ -229,12 +248,10 @@ private:
     ToScreen m_to_screen = nullptr;
     Setting m_setting = nullptr;
     openrac::gaddr m_uploads = 0, m_records = 0;
-    std::vector<Parked> m_parked;
+    std::vector<std::size_t> m_places;  // of each of its pictures, among all weapons'
+    std::vector<std::size_t> m_own;     // the same, each once
     std::vector<Uv> m_seen;  // of each corner of the quads that show the level behind them
-    std::uint32_t m_room = kRoom, m_end = kRoom;
-    std::size_t m_first = 0;      // of its pictures, among all weapons'
-    static inline std::uint32_t s_room = kRoom;  // the first place still free
-    static inline std::size_t s_pictures = 0;
+    static inline std::vector<Parked> s_parked;  // all weapons', each picture once
     bool m_known = false;
     std::uint32_t m_block = 0, m_palette_block = 0;
     std::uint64_t m_third = kAdd;

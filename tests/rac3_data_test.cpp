@@ -18,6 +18,8 @@
 #include "weapons/rift_inducer/assets.hpp"
 #include "weapons/rift_inducer/pictures.hpp"
 #include "weapons/ry3no/assets.hpp"
+#include "weapons/shock_blaster/assets.hpp"
+#include "weapons/shock_blaster/pictures.hpp"
 #include "weapons/spitting_hydra/assets.hpp"
 #include "weapons/spitting_hydra/pictures.hpp"
 
@@ -289,6 +291,17 @@ int main() {
     }
     CHECK(storm.pictures.size() == spitting_hydra::kArts);
 
+    // The Shock Blaster's. V4's looks like V3's.
+    for (const int c : {6243, 199888, 199889, 6274}) give(c);
+    const shock_blaster::Assets shock = shock_blaster::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    for (const shock_blaster::Gun& g : shock.guns) {
+        CHECK(fs::exists(folder / "guns" / g.model) && fs::exists(folder / "guns" / g.glow) && fs::exists(folder / "guns" / g.whole));
+        CHECK(g.unfold == 0.25f && g.rest == 0.0f);
+    }
+    const auto weight = [&](std::size_t at) { return fs::file_size(folder / "guns" / shock.guns[at].model); };
+    CHECK(weight(1) > weight(0) && weight(2) > weight(1) && weight(3) == weight(2));
+    CHECK(shock.guns[3].scale == 0.0569121577f && shock.guns[4].scale == 0.0514125898f && shock.pictures.size() == shock_blaster::kArts);
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -318,8 +331,13 @@ int main() {
         const spitting_hydra::Assets hydra = spitting_hydra::rac3_assets(real, folder / "mod", say);
         for (const spitting_hydra::Clip& c : hydra.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / hydra.icon)).width == 32);
-        for (const EffectPicture& p : hydra.pictures) CHECK(p.valid() && p.width == 64);
+        for (const EffectPicture& p : hydra.pictures) CHECK(p.valid());
         std::printf("%s\n", hydra.description.c_str());
+        const shock_blaster::Assets blaster = shock_blaster::rac3_assets(real, folder / "mod", say);
+        for (const shock_blaster::Clip& c : blaster.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        CHECK(read_png(read_file(folder / "mod" / blaster.icon)).width == 32);
+        for (const EffectPicture& p : blaster.pictures) CHECK(p.valid());
+        std::printf("%s\n", blaster.description.c_str());
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

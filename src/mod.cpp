@@ -22,6 +22,7 @@
 #include "weapons/nitro_launcher/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
 #include "weapons/ry3no/play.hpp"
+#include "weapons/shock_blaster/play.hpp"
 #include "weapons/spitting_hydra/play.hpp"
 
 namespace {
@@ -59,6 +60,9 @@ public:
         });
         add<rac3::spitting_hydra::Play>("Spitting Hydra", "spitting_hydra", [this](rac3::spitting_hydra::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, spitting_hydra_assets());
+        });
+        add<rac3::shock_blaster::Play>("Shock Blaster", "shock_blaster", [this](rac3::shock_blaster::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, shock_blaster_assets());
         });
     }
 
@@ -167,6 +171,12 @@ private:
         return rac3::spitting_hydra::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::shock_blaster::Assets shock_blaster_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Shock Blaster", data, folder)) return rac3::shock_blaster::own_assets();
+        return rac3::shock_blaster::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -214,4 +224,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.26.1", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.27.0", load)

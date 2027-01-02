@@ -88,6 +88,9 @@ public:
         return true;
     }
 
+    // Whether the pose of his last shot is still up.
+    bool in_firing_pose() const { return m_memory[m_hero + 0x22B8] != 0; }
+
     // Keeps the firing pose up for another tick. The stock gun underneath (the Lancer) never sees the
     // fire button, so it takes the pose down once it is 10 ticks old (+0x1D8, with +0x22B8 on).
     // Below 6 the game would let some moves start that only a new shot allows.

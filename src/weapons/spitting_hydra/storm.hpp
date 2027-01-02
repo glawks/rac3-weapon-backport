@@ -180,7 +180,4 @@ private:
     bool m_in_hand = false;
 };
 
-// RAC3's vec_cubic: the point `t` along from `start` to `end`.
-Vec cubic(Vec start, Vec end, Vec bow, Vec far, float t);
-
 }  // namespace rac3::spitting_hydra
