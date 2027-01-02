@@ -154,6 +154,38 @@ def blob():
     write("infector_blob.glb", [{"points": points, "faces": faces, "colour": [0.5, 0.8, 0.05, 1.0]}])
 
 
+def turned_along(points_along, sides=8):
+    """Points and faces of a round body along a line: (place on the line, radius) from one end to the other, for +X."""
+    points = [(x, r * math.cos(2 * math.pi * i / sides), r * math.sin(2 * math.pi * i / sides)) for x, r in points_along for i in range(sides)]
+    faces = []
+    for k in range(len(points_along) - 1):
+        for i in range(sides):
+            a, b, c, d = k * sides + i, k * sides + (i + 1) % sides, (k + 1) * sides + i, (k + 1) * sides + (i + 1) % sides
+            faces += [(a, b, d), (a, d, c)]
+    return points, faces
+
+
+def whip():
+    """The Plasma Whip's handle, from behind the hand to where the whip leaves it, and one link, 0.19 long."""
+    end, start = (0.2816, -0.1394, -0.0567), (-0.2, 0.08, 0.03)
+    along = [b - a for a, b in zip(start, end)]
+    size = math.sqrt(sum(v * v for v in along))
+    x = [v / size for v in along]
+    y = [-x[1] / math.hypot(x[0], x[1]), x[0] / math.hypot(x[0], x[1]), 0.0]
+    z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
+
+    def placed(profile):
+        points, faces = turned_along(profile)
+        return [tuple(start[i] + p[0] * size * x[i] + p[1] * y[i] + p[2] * z[i] for i in range(3)) for p in points], faces
+
+    grip, grip_faces = placed([(0, 0), (0, 0.035), (0.05, 0.045), (0.6, 0.035), (0.68, 0.04), (0.68, 0)])
+    head, head_faces = placed([(0.66, 0.03), (0.72, 0.075), (0.8, 0.075), (0.86, 0.045), (1, 0.03), (1, 0)])
+    write("whip_handle.glb", [{"points": grip, "faces": grip_faces, "colour": [0.2, 0.2, 0.24, 1.0]},
+                              {"points": head, "faces": head_faces, "colour": [0.45, 0.25, 0.7, 1.0]}])
+    link, link_faces = turned_along([(0, 0), (0.04, 0.03), (0.12, 0.02), (0.19, 0)], 6)
+    write("whip_link.glb", [{"points": link, "faces": link_faces, "colour": [0.7, 0.7, 0.7, 1.0]}])
+
+
 def marker():
     """Two rings across +X, the outer of radius 0.8, with a pair of ticks out to 1 on each side."""
     points, faces = [], []
@@ -222,6 +254,7 @@ def pictures():
 missile()
 mine()
 blob()
+whip()
 charge()
 marker()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's

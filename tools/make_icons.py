@@ -158,6 +158,20 @@ def infected(x, y, paint):
     return paint["body"] if r < wobble * 0.82 else paint["shade"] if r < wobble else None
 
 
+def lash(x, y, paint):
+    """A handle below, and the whip that winds out of it."""
+    c, s = math.cos(math.radians(50)), math.sin(math.radians(50))
+    along, across = (x + 0.45) * c - (y - 0.55) * s, (x + 0.45) * s + (y - 0.55) * c
+    if -0.32 < along < 0.24 and abs(across) < (0.13 if along > 0.1 else 0.09):
+        return paint["body"] if along > 0.1 else paint["shade"]
+    best = 9.0
+    for i in range(61):
+        t = i / 60
+        px, py = -0.28 + 1.05 * t + 0.1 * math.sin(7 * t), 0.35 - 0.95 * t + 0.33 * math.sin(6.5 * t)
+        best = min(best, math.hypot(x - px, y - py) / (1.25 - 0.75 * t))
+    return paint["shine"] if best < 0.035 else paint["bolt"] if best < 0.085 else None
+
+
 def draw(name, width, height, paint, colour=colour):
     rows = b""
     for j in range(height):
@@ -194,3 +208,5 @@ draw("n60_storm_icon.png", 256, 256, GREY, bounce)
 draw("n60_storm_picture.png", 384, 256, PAINT, bounce)
 draw("infector_icon.png", 256, 256, {"body": (200,) * 3, "shade": (120,) * 3, "bolt": (230,) * 3, "shine": (255,) * 3}, infected)
 draw("infector_picture.png", 384, 256, {"body": (130, 190, 20), "shade": (62, 110, 12), "bolt": (160, 215, 40), "shine": (235, 255, 170)}, infected)
+draw("plasma_whip_icon.png", 256, 256, {"body": (200,) * 3, "shade": (130,) * 3, "bolt": (170,) * 3, "shine": (255,) * 3}, lash)
+draw("plasma_whip_picture.png", 384, 256, {"body": (150, 90, 220), "shade": (80, 80, 95), "bolt": (255, 70, 40), "shine": (255, 225, 200)}, lash)

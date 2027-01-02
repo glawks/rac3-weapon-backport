@@ -109,6 +109,21 @@ public:
         if (hands == 1) hands = 2;
     }
 
+    // Has his arm follow his body's movements alone, as with the wrench in hand, for what RAC3 has him swing.
+    void hold_as_the_wrench() {
+        std::uint8_t& hands = m_memory[m_hero + 0x22BB];
+        if (hands == 1 || hands == 2) hands = 0;
+    }
+    // Takes that back while the same gun is still out. Drawing another has done it already.
+    void hold_as_a_gun() {
+        std::uint8_t& hands = m_memory[m_hero + 0x22BB];
+        const std::uint32_t gun = held_gun();
+        if (hands == 0 && gun != 0 && read<std::uint16_t>(gun + 0xAA) == kLancerClass) hands = 1;
+    }
+
+    // Where his record (struct Hero in rac2-decomp) is.
+    std::uint32_t record() const { return m_hero; }
+
     // Stops a held Lancer, borrowed for its look, from picking and marking a target of its own, for
     // another tick. lancer_update looks for one only while the short at +6 of its state, which it
     // counts down, is 0, and marks the one at +0.

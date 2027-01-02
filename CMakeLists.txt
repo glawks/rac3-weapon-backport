@@ -97,9 +97,16 @@ add_library(rac3_infector STATIC src/weapons/infector/infector.cpp src/weapons/i
 target_link_libraries(rac3_infector PUBLIC rac3_shared)
 rac3_target(rac3_infector)
 
+add_library(rac3_plasma_whip STATIC src/weapons/plasma_whip/plasma_whip.cpp src/weapons/plasma_whip/rope.cpp
+  src/weapons/plasma_whip/waves.cpp src/weapons/plasma_whip/whip.cpp src/weapons/plasma_whip/looks.cpp
+  src/weapons/plasma_whip/pictures.cpp src/weapons/plasma_whip/assets.cpp)
+target_link_libraries(rac3_plasma_whip PUBLIC rac3_shared)
+rac3_target(rac3_plasma_whip)
+
 openrac_add_mod(rac3_weapons MANIFEST openrac-mod.json SOURCES src/mod.cpp)
 target_link_libraries(rac3_weapons PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator rac3_nitro_launcher
-                      rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector)
+                      rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
+                      rac3_plasma_whip)
 rac3_target(rac3_weapons)
 if(MINGW)
   target_link_options(rac3_weapons PRIVATE -static)
@@ -191,6 +198,14 @@ if(BUILD_TESTING)
   target_link_libraries(blobs_test PRIVATE rac3_infector)
   rac3_target(blobs_test)
   add_test(NAME blobs COMMAND blobs_test)
+  add_executable(plasma_whip_test tests/plasma_whip_test.cpp)
+  target_link_libraries(plasma_whip_test PRIVATE rac3_plasma_whip)
+  rac3_target(plasma_whip_test)
+  add_test(NAME plasma_whip COMMAND plasma_whip_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+  add_executable(whip_test tests/whip_test.cpp)
+  target_link_libraries(whip_test PRIVATE rac3_plasma_whip)
+  rac3_target(whip_test)
+  add_test(NAME whip COMMAND whip_test)
   add_executable(missiles_test tests/missiles_test.cpp)
   target_link_libraries(missiles_test PRIVATE rac3_shared)
   rac3_target(missiles_test)
@@ -217,7 +232,8 @@ if(BUILD_TESTING)
   add_test(NAME deaths COMMAND deaths_test)
   add_executable(rac3_data_test tests/rac3_data_test.cpp)
   target_link_libraries(rac3_data_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_annihilator rac3_nitro_launcher
-                        rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector)
+                        rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
+                        rac3_plasma_whip)
   rac3_target(rac3_data_test)
   add_test(NAME rac3_data COMMAND rac3_data_test)
   add_executable(gun_test tests/gun_test.cpp)
@@ -231,7 +247,8 @@ if(BUILD_TESTING)
                    ${ORW_FRAMEWORK_DIR}/src/core/registry.cpp)
     target_include_directories(framework_registry_test PRIVATE ${ORW_FRAMEWORK_DIR}/src)
     target_link_libraries(framework_registry_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator
-                          rac3_nitro_launcher rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector)
+                          rac3_nitro_launcher rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
+                          rac3_plasma_whip)
     rac3_target(framework_registry_test)
     add_test(NAME framework_registry COMMAND framework_registry_test)
   endif()

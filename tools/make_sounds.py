@@ -187,3 +187,28 @@ squelch("infecto_bomb_shot.wav", 102, 0.6, 260, 70, 13, 1.0)
 squelch("infector_bounce.wav", 103, 0.18, 300, 180, 24, 0.5)
 squelch("infector_burst.wav", 104, 0.5, 200, 60, 21, 0.8)
 squelch("infecto_bomb_burst.wav", 105, 0.9, 150, 40, 15, 1.0)
+
+
+def swish(name, seed, seconds, loud):
+    """Something long and thin through the air, with a crack at its end."""
+    air, snap = noise(seed, lambda t: 0.9 - 0.45 * math.sin(math.pi * min(t / seconds, 1.0))), noise(seed + 1, lambda t: 0.15)
+
+    def value(t):
+        part, since = t / seconds, t - 0.55 * seconds
+        crack = snap(t) * math.exp(-since * 60.0) if since > 0.0 else 0.0
+        return (1.8 * air(t) * math.sin(math.pi * part) ** 2 + 0.7 * crack) * loud
+
+    write(name, seconds, value)
+
+
+def plasma(name):
+    """A low buzz, over and over: every tone has whole turns in its two seconds."""
+    turn = 2 * math.pi
+    write(name, 2.0, lambda t: (0.3 * math.sin(turn * 60 * t + 0.8 * math.sin(turn * 120 * t)) + 0.16 * math.sin(turn * 181 * t))
+          * (0.75 + 0.15 * math.sin(turn * 3 * t) + 0.1 * math.sin(turn * 7.5 * t)))
+
+
+# The Plasma Whip.
+plasma("whip_hum.wav")
+swish("whip_swing.wav", 111, 0.45, 0.9)
+crackle("whip_hit.wav", 113, 0.35, 0.02, 9.0, 1.0)

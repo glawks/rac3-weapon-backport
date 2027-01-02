@@ -14,6 +14,7 @@
 #include "weapons/annihilator/annihilator.hpp"
 #include "weapons/disc_blade/disc_blade.hpp"
 #include "weapons/infector/infector.hpp"
+#include "weapons/plasma_whip/plasma_whip.hpp"
 #include "weapons/n60_storm/n60_storm.hpp"
 #include "weapons/nitro_launcher/nitro_launcher.hpp"
 #include "weapons/rift_inducer/rift_inducer.hpp"
@@ -142,6 +143,27 @@ void check_infector() {
             CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
         }
         CHECK(registry.max_ammo(h) == 20);
+    }
+}
+
+// The Plasma Whip, on its own and beside another weapon.
+void check_plasma_whip() {
+    static const rac3::plasma_whip::Assets assets = rac3::plasma_whip::own_assets();
+    for (const BalanceMode mode : {BalanceMode::Rac2, BalanceMode::Rac3}) {
+        orw::Registry registry;
+        const orw::Handle rift = add_rift(registry, mode), h = add(registry, rac3::plasma_whip::describe(mode, assets));
+        CHECK(h != 0 && h != rift && registry.grant(h) == orw::Result::Ok && registry.grant(rift) == orw::Result::Ok);
+        for (int i = 0; i < 10; ++i) CHECK(registry.fire(h) == orw::Result::Ok);
+        CHECK(registry.state(h)->ammo == 15 && registry.state(rift)->ammo == 8);
+        const auto& points = rac3::plasma_whip::balance(mode).xp_points;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            registry.add_xp(h, points[i] * rac3::kXpUnitsPerPoint - registry.state(h)->xp);
+            CHECK(registry.state(h)->level == i + 2 && registry.state(rift)->level == 1);
+        }
+        CHECK(registry.max_ammo(h) == 50);
+        // Its handle leaves the hand while it is thrown.
+        const float nowhere[3] = {};
+        CHECK(registry.set_model_placement(h, 0.001f, nowhere, nowhere) == orw::Result::Ok && registry.set_model_placement(h, 1.0f, nowhere, nowhere) == orw::Result::Ok);
     }
 }
 
@@ -342,5 +364,6 @@ int main() {
     check_shock_blaster();
     check_n60_storm();
     check_infector();
+    check_plasma_whip();
     return report();
 }

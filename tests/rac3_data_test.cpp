@@ -15,6 +15,8 @@
 #include "weapons/annihilator/assets.hpp"
 #include "weapons/infector/assets.hpp"
 #include "weapons/infector/pictures.hpp"
+#include "weapons/plasma_whip/assets.hpp"
+#include "weapons/plasma_whip/pictures.hpp"
 #include "weapons/n60_storm/assets.hpp"
 #include "weapons/n60_storm/pictures.hpp"
 #include "weapons/nitro_launcher/assets.hpp"
@@ -325,6 +327,12 @@ int main() {
     CHECK(heavy(1) > heavy(0) && heavy(2) > heavy(1) && heavy(3) > heavy(2));
     CHECK(fs::exists(folder / "guns" / blobs.blob.mesh) && blobs.blob.scale == 1.0f && blobs.pictures.size() == infector::kArts);
 
+    // The Plasma Whip's handle and links.
+    for (const int c : {6211, 6202, 6204}) give(c);
+    const plasma_whip::Assets lash = plasma_whip::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    for (const std::string& f : {lash.handle.model, lash.handle.glow, lash.handle.whole, lash.link.mesh, lash.tip.mesh}) CHECK(fs::exists(folder / "guns" / f));
+    CHECK(lash.handle.scale < 0.012f && lash.link.scale < 0.009f && lash.pictures.size() == plasma_whip::kArts);
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -376,6 +384,11 @@ int main() {
             CHECK(p.valid());
         }
         std::printf("%s\n", infects.description.c_str());
+        const plasma_whip::Assets lashes = plasma_whip::rac3_assets(real, folder / "mod", say);
+        for (const plasma_whip::Sound& c : lashes.sounds) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        CHECK(read_png(read_file(folder / "mod" / lashes.icon)).width == 32);
+        for (const EffectPicture& p : lashes.pictures) CHECK(p.valid());
+        std::printf("%s\n", lashes.description.c_str());
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

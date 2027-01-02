@@ -106,6 +106,7 @@ public:
     GameEnemies enemies;  // one for all, so that no two weapons take out the same enemy
     Rumble rumble;
     Gate gate;  // one user at a time
+    std::uint32_t buttons = 0;  // held on the first controller, as OPENRAC_PAD_*: for a weapon that src/mod.cpp takes them for
     const orw_service_v1* framework = nullptr;
     const float seconds;  // in a game tick
     std::uint32_t loads = 0;  // which level the weapons are set up for, by play_status().loads

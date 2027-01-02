@@ -23,6 +23,7 @@
 #include "weapons/infector/play.hpp"
 #include "weapons/n60_storm/play.hpp"
 #include "weapons/nitro_launcher/play.hpp"
+#include "weapons/plasma_whip/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
 #include "weapons/ry3no/play.hpp"
 #include "weapons/shock_blaster/play.hpp"
@@ -73,6 +74,9 @@ public:
         add<rac3::infector::Play>("Infector", "infector", [this](rac3::infector::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, infector_assets());
         });
+        add<rac3::plasma_whip::Play>("Plasma Whip", "plasma_whip", [this](rac3::plasma_whip::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, plasma_whip_assets());
+        });
     }
 
     // After each game tick.
@@ -104,6 +108,7 @@ public:
     }
 
     rac3::Gate& gate() { return m_session.gate; }
+    void buttons(std::uint32_t held) { m_session.buttons = held; }
 
     void draw_over(const openrac_overlay& overlay) const {
         for (const auto& w : m_weapons) w->draw_over(overlay);
@@ -200,6 +205,12 @@ private:
         return rac3::infector::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::plasma_whip::Assets plasma_whip_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Plasma Whip", data, folder)) return rac3::plasma_whip::own_assets();
+        return rac3::plasma_whip::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -251,6 +262,19 @@ void take_gate(openrac::Mod& mod) {
     }
 }
 
+// The Plasma Whip is thrown with R1 held. Nothing is changed in what the game reads.
+void take_buttons(openrac::Mod& mod) {
+    if (!mod.setting<bool>("plasma_whip_enabled")) return;
+    try {
+        mod.on_pad([](int port, std::uint8_t* report, int size) {
+            // A bit is clear while its button is held.
+            if (port == 0 && size >= 2) g_mod->buttons(~static_cast<std::uint32_t>(report[0] | report[1] << 8) & 0xFFFF);
+        });
+    } catch (const openrac::Error& e) {
+        mod.error(std::string("the Plasma Whip can only be thrown in first person: ") + e.what());
+    }
+}
+
 void load(openrac::Mod& mod) {
     if (!mod.has_services()) throw openrac::Error("this OpenRAC has no services between mods (interface 1.42)");
     const std::uint32_t hero = rac3::hero_address(mod.version());
@@ -258,6 +282,7 @@ void load(openrac::Mod& mod) {
     g_mod = std::make_unique<Mod>(mod, hero);
     mod.on_frame([] { g_mod->tick(); });
     take_gate(mod);
+    take_buttons(mod);
     // Has OpenRAC's menu show the player's rumble settings for it.
     if (!mod.set_motors(0, 0, 0)) mod.info("no rumble: this OpenRAC has no controller motors for mods here");
     if (!mod.on_overlay([](void*, const openrac_overlay* overlay) { g_mod->draw_over(*overlay); })) {
@@ -270,4 +295,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.29.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.30.0", load)
