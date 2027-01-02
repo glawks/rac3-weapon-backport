@@ -17,6 +17,7 @@
 #include "shared/held_prop.hpp"
 #include "shared/markers.hpp"
 #include "shared/session.hpp"
+#include "shared/shapes.hpp"
 #include "shared/sounds.hpp"
 #include "shared/targeting.hpp"
 #include "shared/weapon.hpp"
@@ -25,7 +26,6 @@
 #include "weapons/annihilator/effects.hpp"
 #include "weapons/annihilator/gun.hpp"
 #include "weapons/annihilator/pictures.hpp"
-#include "weapons/annihilator/shapes.hpp"
 #include "weapons/annihilator/shots.hpp"
 
 namespace rac3::annihilator {

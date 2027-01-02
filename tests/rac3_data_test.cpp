@@ -13,6 +13,8 @@
 #include "shared/picture.hpp"
 #include "shared/rac3_data.hpp"
 #include "weapons/annihilator/assets.hpp"
+#include "weapons/n60_storm/assets.hpp"
+#include "weapons/n60_storm/pictures.hpp"
 #include "weapons/nitro_launcher/assets.hpp"
 #include "weapons/nitro_launcher/pictures.hpp"
 #include "weapons/rift_inducer/assets.hpp"
@@ -302,6 +304,17 @@ int main() {
     CHECK(weight(1) > weight(0) && weight(2) > weight(1) && weight(3) == weight(2));
     CHECK(shock.guns[3].scale == 0.0569121577f && shock.guns[4].scale == 0.0514125898f && shock.pictures.size() == shock_blaster::kArts);
 
+    // The N60 Storm's, and the bullets of its fifth level.
+    for (const int c : {6334, 201344, 201345, 6223, 6273}) give(c);
+    const n60_storm::Assets bullets = n60_storm::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    for (const n60_storm::Gun& g : bullets.guns) {
+        CHECK(fs::exists(folder / "guns" / g.model) && fs::exists(folder / "guns" / g.glow) && fs::exists(folder / "guns" / g.whole));
+        CHECK(g.unfold == 0.25f);
+    }
+    const auto size = [&](std::size_t at) { return fs::file_size(folder / "guns" / bullets.guns[at].model); };
+    CHECK(size(1) > size(0) && size(2) > size(1) && size(3) == size(2) && bullets.guns[3].kick == 0.0f);
+    CHECK(fs::exists(folder / "guns" / bullets.bullet.mesh) && !bullets.bullet.turns && bullets.pictures.size() == n60_storm::kArts);
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -338,6 +351,11 @@ int main() {
         CHECK(read_png(read_file(folder / "mod" / blaster.icon)).width == 32);
         for (const EffectPicture& p : blaster.pictures) CHECK(p.valid());
         std::printf("%s\n", blaster.description.c_str());
+        const n60_storm::Assets n60 = n60_storm::rac3_assets(real, folder / "mod", say);
+        for (const n60_storm::Clip& c : n60.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
+        CHECK(read_png(read_file(folder / "mod" / n60.icon)).width == 32);
+        for (const EffectPicture& p : n60.pictures) CHECK(p.valid());
+        std::printf("%s\n", n60.description.c_str());
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

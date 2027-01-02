@@ -2,9 +2,9 @@
   "format": 2,
   "id": "rac3-weapons",
   "name": "RAC3 Weapons",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "author": "glawks",
-  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. The Annihilator fires fast rockets that fly straight and throw mines from V2 on; at V5 it becomes the Decimator, whose rockets split into small ones that home in. The Nitro Launcher lobs explosive charges with a wide blast that leaves an acid cloud from V2 on; at V5 it becomes the Nitro Eruptor, whose blast throws out a ring of shots. The Spitting Hydra takes hold of several enemies while fire is held and strikes them all with lightning; at V5 it becomes the Tempest. The Shock Blaster is a shotgun that throws enemies back, with a charged shot from V2 on; at V5 it becomes the Shock Cannon, whose charged shot is a beam. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
+  "description": "Weapons from Ratchet & Clank: Up Your Arsenal, rebuilt for Going Commando on the Custom Weapon Framework. In development: vendors sell the weapons. The RY3NO fires volleys of missiles that home in on enemies and hit them. At V5 it becomes the RYNOCIRATOR, whose missiles gather for one strike at every enemy around. The Rift Inducer opens black holes that swallow weaker enemies and crates. The Disc Blade Gun throws blades that bounce off walls and go from enemy to enemy; at V5 it becomes the Multi-Disc Gun, whose blades split. The Annihilator fires fast rockets that fly straight and throw mines from V2 on; at V5 it becomes the Decimator, whose rockets split into small ones that home in. The Nitro Launcher lobs explosive charges with a wide blast that leaves an acid cloud from V2 on; at V5 it becomes the Nitro Eruptor, whose blast throws out a ring of shots. The Spitting Hydra takes hold of several enemies while fire is held and strikes them all with lightning; at V5 it becomes the Tempest. The Shock Blaster is a shotgun that throws enemies back, with a charged shot from V2 on; at V5 it becomes the Shock Cannon, whose charged shot is a beam. The N60 Storm is a machine gun whose bullets bounce off walls from V2 on; at V5 it becomes the N90 Hurricane, whose bullets also home in. Looks and sounds come from your own Ratchet & Clank 3 where it is installed.",
   "license": "GPL-3.0-or-later",
   "api": "1.42",
   "multiplayer": "solo",
@@ -153,6 +153,26 @@
       ],
       "description": "RAC2: adjusted for this game. RAC3: the original game's values. Both share one XP total, so the level shown can change. Applies at the next start.",
       "section": "Shock Blaster"
+    },
+    {
+      "key": "n60_storm_enabled",
+      "name": "N60 Storm",
+      "type": "bool",
+      "default": true,
+      "description": "Adds the N60 Storm, which becomes the N90 Hurricane at V5. A machine gun: hold fire. From V2 on its bullets bounce off walls until they meet an enemy, and at V5 they home in. Off keeps its saved ammo and XP. Applies at the next start.",
+      "section": "N60 Storm"
+    },
+    {
+      "key": "n60_storm_balance",
+      "name": "N60 Storm balance",
+      "type": "choice",
+      "default": "rac2",
+      "choices": [
+        { "value": "rac2", "name": "RAC2" },
+        { "value": "rac3", "name": "RAC3" }
+      ],
+      "description": "RAC2: adjusted for this game. RAC3: the original game's values. Both share one XP total, so the level shown can change. Applies at the next start.",
+      "section": "N60 Storm"
     }
   ]
 }

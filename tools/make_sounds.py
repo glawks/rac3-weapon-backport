@@ -154,3 +154,15 @@ thump("blaster_shot.wav", 81, 0.8)
 rack("blaster_pump.wav", 82, 0.35)
 crackle("blaster_charge.wav", 83, 1.0, 0.05, 0.0, 0.45)
 crackle("blaster_beam.wav", 84, 1.2, 0.006, 2.0, 1.0)
+
+
+def crack(name, seed, seconds, deep, fade):
+    """One hard shot: a burst of noise over a short note of `deep` turns a second that falls."""
+    hiss = noise(seed, lambda t: min(0.25 + 3.0 * t, 0.92))
+    write(name, seconds, lambda t: 0.9 * hiss(t) * math.exp(-t * fade) * 1.6
+          + 0.6 * math.sin(2 * math.pi * (deep * t + 4 * (1.0 - math.exp(-t * 30.0)))) * math.exp(-t * fade * 0.8))
+
+
+# The N60 Storm.
+crack("storm_shot.wav", 91, 0.3, 110, 22.0)
+crack("hurricane_shot.wav", 92, 0.35, 75, 16.0)

@@ -12,7 +12,7 @@
 #include "shared/props.hpp"
 #include "shared/vec.hpp"
 
-namespace rac3::nitro_launcher {
+namespace rac3 {
 
 class Shapes {
 public:
@@ -64,4 +64,4 @@ private:
     std::vector<Shown> m_shown;
 };
 
-}  // namespace rac3::nitro_launcher
+}  // namespace rac3

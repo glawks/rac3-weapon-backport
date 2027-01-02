@@ -13,6 +13,7 @@
 #include "shared/game_quads.hpp"
 #include "shared/held_prop.hpp"
 #include "shared/session.hpp"
+#include "shared/shapes.hpp"
 #include "shared/sounds.hpp"
 #include "shared/targeting.hpp"
 #include "shared/weapon.hpp"
@@ -23,7 +24,6 @@
 #include "weapons/nitro_launcher/looks.hpp"
 #include "weapons/nitro_launcher/nitro_launcher.hpp"
 #include "weapons/nitro_launcher/pictures.hpp"
-#include "weapons/nitro_launcher/shapes.hpp"
 
 namespace rac3::nitro_launcher {
 

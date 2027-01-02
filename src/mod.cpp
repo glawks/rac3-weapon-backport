@@ -19,6 +19,7 @@
 #include "shared/weapon.hpp"
 #include "weapons/annihilator/play.hpp"
 #include "weapons/disc_blade/play.hpp"
+#include "weapons/n60_storm/play.hpp"
 #include "weapons/nitro_launcher/play.hpp"
 #include "weapons/rift_inducer/play.hpp"
 #include "weapons/ry3no/play.hpp"
@@ -63,6 +64,9 @@ public:
         });
         add<rac3::shock_blaster::Play>("Shock Blaster", "shock_blaster", [this](rac3::shock_blaster::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, shock_blaster_assets());
+        });
+        add<rac3::n60_storm::Play>("N60 Storm", "n60_storm", [this](rac3::n60_storm::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, n60_storm_assets());
         });
     }
 
@@ -177,6 +181,12 @@ private:
         return rac3::shock_blaster::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::n60_storm::Assets n60_storm_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("N60 Storm", data, folder)) return rac3::n60_storm::own_assets();
+        return rac3::n60_storm::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -224,4 +234,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.27.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.28.0", load)

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws our own icons and Weapons screen pictures into assets/, for players without RAC3: three missiles for
 the RY3NO, a black hole for the Rift Inducer, a missile and a mine for the Annihilator,
-a charge that goes off for the Nitro Launcher, three bolts for the Spitting Hydra, and a shotgun's blast for the Shock Blaster."""
+a charge that goes off for the Nitro Launcher, three bolts for the Spitting Hydra, a shotgun's blast for the Shock Blaster, and bullets off a wall
+for the N60 Storm."""
 import math
 import struct
 import zlib
@@ -131,6 +132,20 @@ def blast(x, y, paint):
     return None
 
 
+def bounce(x, y, paint):
+    """Three bullets in a row, the first of which has come off the wall on the right."""
+    if 0.8 < x < 0.95 and abs(y) < 0.9:
+        return paint["shade"]
+    for (bx, by), (ax, ay) in (((-0.1, 0.5), (1, -1)), ((0.45, -0.05), (1, -1)), ((0.3, -0.62), (-1, -1))):
+        c, s = ax * math.sqrt(0.5), ay * math.sqrt(0.5)
+        along, off = (x - bx) * c + (y - by) * s, abs((y - by) * c - (x - bx) * s)
+        if math.hypot(max(along, 0.0) * 0.6, off) < 0.1 and along > -0.05:
+            return paint["body"]
+        if -0.6 < along <= -0.05 and off < 0.1 * (along + 0.6) / 0.55:
+            return paint["flame"] if along > -0.3 else paint["fin"]
+    return None
+
+
 def draw(name, width, height, paint, colour=colour):
     rows = b""
     for j in range(height):
@@ -163,3 +178,5 @@ draw("spitting_hydra_icon.png", 256, 256, GREY | {"bolt": (140,) * 3}, bolts)
 draw("spitting_hydra_picture.png", 384, 256, PAINT | {"bolt": (60, 110, 240)}, bolts)
 draw("shock_blaster_icon.png", 256, 256, GREY | {"bolt": (140,) * 3}, blast)
 draw("shock_blaster_picture.png", 384, 256, PAINT | {"bolt": (240, 130, 30)}, blast)
+draw("n60_storm_icon.png", 256, 256, GREY, bounce)
+draw("n60_storm_picture.png", 384, 256, PAINT, bounce)

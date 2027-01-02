@@ -43,6 +43,9 @@ V1 and seven at V5. Let go and lightning strikes all of them. It is new and has 
 The seventh is the Shock Blaster, whose fifth level is the Shock Cannon. It is a shotgun that throws enemies back. From V2 on, hold fire and
 let go for a charged shot, which at V5 is a beam through walls. At V4 and V5 lightning jumps between enemies. It is new and has not been seen in the game yet.
 
+The eighth is the N60 Storm, whose fifth level is the N90 Hurricane. It is a machine gun: hold fire. From V2 on its bullets bounce off walls
+until they meet an enemy, from V4 on lightning jumps between enemies, and at V5 the bullets home in. It is new and has not been seen in the game yet.
+
 - Needs the Custom Weapon Framework. Use [0.68.0](https://github.com/glawks/custom-weapon-framework/releases) or later: it puts the weapons
   on a page named "RaC3" on the Weapons screen, in the Quick Select editor and at the vendor.
 - Each weapon has its own settings: on or off, and RAC2 (default) or RAC3 balance.
@@ -60,7 +63,8 @@ let go for a charged shot, which at V5 is a beam through walls. At V4 and V5 lig
 plans and findings are in [`docs/ry3no/`](docs/ry3no/RY3NO_IMPLEMENTATION_PLAN.md),
 [`docs/rift_inducer/`](docs/rift_inducer/RIFT_INDUCER_IMPLEMENTATION_PLAN.md), [`docs/disc_blade/`](docs/disc_blade/DISC_BLADE_RESULTS.md),
 [`docs/annihilator/`](docs/annihilator/ANNIHILATOR_RESULTS.md), [`docs/nitro_launcher/`](docs/nitro_launcher/NITRO_LAUNCHER_RESULTS.md),
-[`docs/spitting_hydra/`](docs/spitting_hydra/SPITTING_HYDRA_RESULTS.md) and [`docs/shock_blaster/`](docs/shock_blaster/SHOCK_BLASTER_RESULTS.md).
+[`docs/spitting_hydra/`](docs/spitting_hydra/SPITTING_HYDRA_RESULTS.md), [`docs/shock_blaster/`](docs/shock_blaster/SHOCK_BLASTER_RESULTS.md) and
+[`docs/n60_storm/`](docs/n60_storm/N60_STORM_RESULTS.md).
 
 `src/mod.cpp` finds the framework and runs the weapons. `src/shared/` is what they all use, and each weapon has its own
 folder in `src/weapons/`, whose `play.hpp` is its side of the running game.

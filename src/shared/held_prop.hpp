@@ -4,6 +4,7 @@
 // the two move as one.
 #pragma once
 
+#include <array>
 #include <string>
 
 #include "openrac/mod.hpp"
@@ -15,6 +16,10 @@ public:
     // Shows `mesh` until hide(), or changes it. `tint` is for all three colours. Clip and seconds are
     // what the gun's own model was given. Call it each tick.
     void show(const openrac::Mod& mod, const std::string& mesh, float scale, float tint, int clip, float seconds) {
+        show(mod, mesh, scale, std::array<float, 3>{tint, tint, tint}, clip, seconds);
+    }
+    // The same with red, green and blue apart.
+    void show(const openrac::Mod& mod, const std::string& mesh, float scale, const std::array<float, 3>& tint, int clip, float seconds) {
         if (mesh != m_mesh) {
             if (m_prop >= 0) mod.prop_remove(m_prop);
             m_prop = -1, m_refused = m_shown = false;
@@ -35,7 +40,7 @@ public:
             0.0f,  0.0f,  scale, 0.0f,  //
             0.0f,  0.0f,  0.0f,  1.0f,
         };
-        const float colour[4] = {tint, tint, tint, 1.0f};
+        const float colour[4] = {tint[0], tint[1], tint[2], 1.0f};
         // Posing takes it off the hand and is the only way to tint it, so it goes back at once.
         if (!mod.prop_pose(m_prop, matrix, colour, OPENRAC_PROP_OPAQUE) || !attach(mod, matrix)) {
             hide(mod);
