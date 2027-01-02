@@ -26,6 +26,8 @@ Read from the RAC3 decompilation (reference only) and the owner's own disc data.
 ## RAC2's side
 - RAC2's own Bomb Glove throws the same way: a mark each tick, `start_equipped_item_animation`, the throw 20 ticks later, then `cancel_hero_item_animation`. So the hand
   and the swing of the arm are the Bomb Glove's (item 12).
-- `ProcessHeroEquippedItemInput` throws by the item's number, so a custom weapon that looks like the glove throws none of its bombs.
-- The stock glove's own update (`UpdateAimedProjectileLauncher`, class 0xC0) would draw its landing mark too. The mod takes the update off the glove in his hand
-  (+0x64 of its moby), each time the game gives him a new one.
+- The framework lends only the looks of the Lancer and the Gravity Bomb (`ProxyBackend::valid_presentation`), and refuses a weapon that asks for another.
+- How he holds and uses an item comes from its row (`WeaponRow`): `matrix_slot` (`update_hero_item_mobys`), `hold_type` and `fire_anim`, `fire_anim_arms`,
+  `fire_anim_arms_crouch` and `firing_held` (`start_equipped_item_animation`). The framework's weapons share item 33's, a copy of the look's that it makes anew each time. So
+  the mod copies these from the Bomb Glove's row to that one.
+- `lancer_update` ends a shot's pose after 10 ticks, so the mod holds it for the 20 that the swing takes.

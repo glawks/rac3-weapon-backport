@@ -30,8 +30,11 @@ public:
     // Whether the level is being played. The trigger comes in menus, scenes and a level's first tick too,
     // when the game's collision and mobys must not be asked.
     virtual bool playing() = 0;
-    // Keeps the stock glove it borrows the look of from marking where its own throw would land, for this tick.
-    virtual void hide_stock_mark() = 0;
+    // For this tick: the stock gun it borrows the look of picks no target, and he holds it as a glove.
+    virtual void hide_stock_targeting() = 0;
+    virtual void hold_as_a_glove() = 0;
+    // The swing goes on, which the stock gun would end as its own shot.
+    virtual void hold_firing_pose() = 0;
     // Whether the hero is in a state where guns fire.
     virtual bool may_fire() = 0;
     // Whether he aims in first person.

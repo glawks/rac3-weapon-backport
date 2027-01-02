@@ -91,6 +91,7 @@ std::string model_of(int moby_class) { return "level_01/mobys/moby_" + std::to_s
 Assets own_assets() {
     Assets a;
     a.pictures = own_pictures();
+    a.glove = {"assets/agents_glove.glb", 1.0f};
     a.pod = {"assets/agents_pod.glb", 1.0f};
     a.rocket = {"assets/agents_rocket.glb", 1.0f};
     a.agents = {{{"assets/agents_agent.glb", 1.0f}, {"assets/agents_agent_gun.glb", 1.0f}, {"assets/agents_agent_rockets.glb", 1.0f}}};
@@ -137,7 +138,7 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
             glove.light(1.0f);
             write_file(folder / fs::u8path(made("agents_glove")), glove.glb());
         });
-        a.glove = made("agents_glove");
+        a.glove = {made("agents_glove"), kGloveScale};
     });
 
     // All or none: the agents' movements and the places of their parts go together.
@@ -184,12 +185,12 @@ Assets rac3_assets(const fs::path& data, const fs::path& folder, const std::func
     shape("Agents of Dread rocket", "agents_rocket", kRocket, kRocketScale, a.rocket);
 
     part("Agents of Doom picture", [&] {
-        if (a.glove.empty()) throw std::runtime_error("there is no glove of RAC3's to draw");
+        if (a.glove.mesh.rfind(kMade, 0) != 0) throw std::runtime_error("there is no glove of RAC3's to draw");
         const std::string file = kMade + "picture.png";
         once(folder, "picture", [&] {
             // From its left and a little above and ahead. The fingers are at -y and its top at +z.
             const Vec right = unit({0.45f, 0.9f, 0.0f}), up = unit({-0.45f, 0.22f, 0.9f});
-            const Picture p = draw_model(folder / fs::u8path(a.glove), {right, unit(up - right * dot(up, right))}, 768, 512);
+            const Picture p = draw_model(folder / fs::u8path(a.glove.mesh), {right, unit(up - right * dot(up, right))}, 768, 512);
             write_file(folder / fs::u8path(file), png(p.rgba, static_cast<int>(p.width), static_cast<int>(p.height)));
         });
         a.menu_pictures.assign(kLevels, file);

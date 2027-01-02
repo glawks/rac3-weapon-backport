@@ -347,7 +347,7 @@ int main() {
     // The Agents of Doom's. These made-up ones have too few joints and movements for an agent, which is the mod's own then.
     for (const int c : {6226, 6227, 6874, 209984, 209986, 209987, 2690}) give(c);
     const agents_of_doom::Assets doom = agents_of_doom::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
-    for (const std::string& f : {doom.glove, doom.pod.mesh, doom.rocket.mesh}) CHECK(f.rfind("rac3/agents_of_doom-1/", 0) == 0 && fs::exists(folder / "guns" / f));
+    for (const std::string& f : {doom.glove.mesh, doom.pod.mesh, doom.rocket.mesh}) CHECK(f.rfind("rac3/agents_of_doom-1/", 0) == 0 && fs::exists(folder / "guns" / f));
     CHECK(!doom.moves && doom.agents[2].mesh == agents_of_doom::own_assets().agents[2].mesh && doom.pictures.size() == agents_of_doom::kArts);
 
     if (const char* real = std::getenv("RAC3_DATA")) {

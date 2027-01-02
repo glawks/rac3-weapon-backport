@@ -53,7 +53,7 @@ struct Assets {
     std::vector<std::string> menu_pictures;  // on the Weapons screen, for each level
     std::vector<EffectPicture> pictures;     // of each Art
     std::array<Sound, kClips> sounds;
-    std::string glove;  // the mod has none of its own: RAC2's Bomb Glove is worn then
+    Shape glove;
     Shape pod, rocket;
     std::array<Shape, kBodies> agents;
     bool moves = false;       // the agents' meshes have RAC3's movements

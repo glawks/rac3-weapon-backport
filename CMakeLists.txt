@@ -271,7 +271,7 @@ if(BUILD_TESTING)
            "${PROJECT_SOURCE_DIR}/tests/check_boundaries.cmake")
   if(ORW_FRAMEWORK_DIR)
     add_executable(framework_registry_test tests/framework_registry_test.cpp
-                   ${ORW_FRAMEWORK_DIR}/src/core/registry.cpp)
+                   ${ORW_FRAMEWORK_DIR}/src/core/registry.cpp ${ORW_FRAMEWORK_DIR}/src/backend/rac2/proxy_backend.cpp)
     target_include_directories(framework_registry_test PRIVATE ${ORW_FRAMEWORK_DIR}/src)
     target_link_libraries(framework_registry_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator
                           rac3_nitro_launcher rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector

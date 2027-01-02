@@ -121,6 +121,34 @@ public:
         if (hands == 0 && gun != 0 && read<std::uint16_t>(gun + 0xAA) == kLancerClass) hands = 1;
     }
 
+    // Has him hold and use what he has drawn as he does the item whose row (struct WeaponRow in rac2-decomp) is at
+    // `like`: with which joint and hands, and by which of his movements. `own` is the row of what he holds, a copy the
+    // framework makes anew for each weapon it puts in his hand. Changes nothing unless he holds the Lancer, borrowed
+    // for its look, and has those movements. Meant for every tick in hand, as drawing it sets the hands from the row.
+    bool hold_like(std::uint32_t own, std::uint32_t like) {
+        constexpr std::uint32_t kJoint = 0x10, kHands = 0x1C, kFireWhole = 0x28, kFireArms = 0x2C, kFireCrouched = 0x30, kHeldUp = 0x34;
+        constexpr std::uint32_t kEnd = 0x02000000 - 0x100;
+        const std::uint32_t gun = held_gun(), him = body();
+        if (own == 0 || like == 0 || own >= kEnd || like >= kEnd || gun == 0 || him == 0) return false;
+        if (read<std::uint16_t>(gun + 0xAA) != kLancerClass) return false;
+        const std::uint32_t model = read<std::uint32_t>(him + 0x24);  // his class: +0x0C counts its movements, from +0x48
+        if (model == 0 || model >= kEnd - 0x500) return false;
+        const auto has = [&](std::int32_t movement) {
+            return movement >= 0 && movement < m_memory[model + 0x0C] && read<std::uint32_t>(model + 0x48 + 4 * static_cast<std::uint32_t>(movement)) != 0;
+        };
+        const auto hands = read<std::int32_t>(like + kHands);
+        if (hands < 0 || hands > 2 || !has(read<std::int32_t>(like + kFireWhole))) return false;
+        for (const std::uint32_t arms : {kFireArms, kFireCrouched}) {
+            const auto movement = read<std::int32_t>(like + arms);
+            if (movement != -1 && !has(movement)) return false;
+        }
+        for (const std::uint32_t field : {kJoint, kHands, kFireWhole, kFireArms, kFireCrouched, kHeldUp}) {
+            std::memcpy(m_memory + own + field, m_memory + like + field, sizeof(std::int32_t));
+        }
+        if (m_memory[m_hero + 0x22BB] <= 2) m_memory[m_hero + 0x22BB] = static_cast<std::uint8_t>(hands);
+        return true;
+    }
+
     // Where his record (struct Hero in rac2-decomp) is.
     std::uint32_t record() const { return m_hero; }
 

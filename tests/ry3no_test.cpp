@@ -268,7 +268,7 @@ void check_hero() {
     CHECK(rac3::hero_address("ntsc2") == 0x189E20);
     CHECK(rac3::hero_address("pal") == 0x189EA0);
     CHECK(rac3::hero_address("other") == 0);
-    std::vector<std::uint8_t> memory(0x5000);
+    std::vector<std::uint8_t> memory(0x6000);
     constexpr std::uint32_t kHero = 0x100, kGun = 0x4000;
     const auto put = [&memory](std::uint32_t at, auto value) { std::memcpy(&memory[at], &value, sizeof value); };
     const auto put_vec = [&put](std::uint32_t at, rac3::Vec v) {
@@ -341,6 +341,31 @@ void check_hero() {
     memory[kHero + 0x22BB] = 1;
     hero.hold_in_both_hands();
     CHECK(memory[kHero + 0x22BB] == 2);
+
+    // Holding the borrowed Lancer as another item: that one's joint, hands and movements, if he has them.
+    constexpr std::uint32_t kOwn = 0x5000, kLike = 0x5100, kHim = 0x5200, kModel = 0x5300;
+    const auto get = [&](std::uint32_t at) {
+        std::int32_t v;
+        std::memcpy(&v, &memory[at], sizeof v);
+        return v;
+    };
+    const std::uint32_t fields[] = {0x10, 0x1C, 0x28, 0x2C, 0x30, 0x34};
+    const std::int32_t of_glove[] = {7, 0, 2, 3, -1, 0};
+    for (std::size_t i = 0; i < 6; ++i) put(kOwn + fields[i], std::int32_t{1}), put(kLike + fields[i], of_glove[i]);
+    put(kOwn + 0x14, 0x5D2), put(kLike + 0x14, 0xC0);
+    put(kHero + 0x2290, kHim), put(kHim + 0x24, kModel);
+    memory[kModel + 0x0C] = 4;
+    CHECK(!hero.hold_like(kOwn, kLike) && get(kOwn + 0x28) == 1 && memory[kHero + 0x22BB] == 2);  // no such movement there
+    put(kModel + 0x48 + 8, 0x100), put(kModel + 0x48 + 12, 0x100);
+    CHECK(!hero.hold_like(0, kLike) && !hero.hold_like(kOwn, 0));
+    put(kGun + 0xAA, std::uint16_t{0xC0});
+    CHECK(!hero.hold_like(kOwn, kLike) && get(kOwn + 0x28) == 1);
+    put(kGun + 0xAA, std::uint16_t{0x5D2});
+    CHECK(hero.hold_like(kOwn, kLike) && memory[kHero + 0x22BB] == 0);
+    for (std::size_t i = 0; i < 6; ++i) CHECK(get(kOwn + fields[i]) == of_glove[i] && get(kLike + fields[i]) == of_glove[i]);
+    CHECK(get(kOwn + 0x14) == 0x5D2);
+    memory[kModel + 0x0C] = 3;
+    CHECK(!hero.hold_like(kOwn, kLike));
 }
 
 }  // namespace

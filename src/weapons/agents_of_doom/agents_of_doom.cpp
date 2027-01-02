@@ -12,9 +12,9 @@
 namespace rac3::agents_of_doom {
 
 namespace {
-// The stock weapon whose hand pose and throw it borrows. The game itself throws nothing for it: RAC2's glove asks for the
-// fire button, which the framework keeps from it.
-constexpr std::uint32_t kBombGlove = 12;
+// The stock weapon underneath. The framework lends only the Lancer's look and the Gravity Bomb's, as the game has those two in
+// every level. Game::hold_as_a_glove then has him hold and throw as with RAC2's gloves.
+constexpr std::uint32_t kLancer = 30;
 
 // The throw, in units and seconds.
 constexpr float kFar = 4.5f, kFarAiming = 11.0f, kSpeed = 15.0f, kMostSpeed = 20.0f;
@@ -29,7 +29,8 @@ State g_state;
 void on_trigger(void* user, const orw_trigger* t) {
     const State& s = *static_cast<const State*>(user);
     if (!s.game->playing()) return;
-    s.game->hide_stock_mark();
+    s.game->hide_stock_targeting();
+    s.game->hold_as_a_glove();
     const std::size_t level = std::clamp<std::size_t>(t->level, 1, kLevels) - 1;
     s.thrower->tick({t->pressed != 0, t->ammo, level}, *s.game);
 }
@@ -61,6 +62,7 @@ void Thrower::tick(const Trigger& t, Game& game) {
         }
         break;
     case Doing::Swings:
+        game.hold_firing_pose();
         if (--m_left > 0) break;
         let_go(t, from, velocity, game);
         game.stop_swinging();
@@ -99,7 +101,7 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     for (std::size_t level = 0; level < assets.menu_pictures.size() && level < kLevels; ++level) {
         d.level_menu_picture[level] = assets.menu_pictures[level].c_str();
     }
-    d.look = kBombGlove;
+    d.look = kLancer;
     d.flags = ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE;
     d.max_ammo = b.max_ammo.front();
     d.starting_ammo = b.starting_ammo;
@@ -110,19 +112,15 @@ orw_weapon_desc describe(BalanceMode mode, const Assets& assets) {
     std::copy(b.max_ammo.begin(), b.max_ammo.end(), d.level_max_ammo);
     d.pickup_ammo = b.crate_ammo;
     // Both games put a glove's own axes on the hand's, so it needs no turn and no offset.
-    if (!assets.glove.empty()) {
-        d.model_source = assets.glove.c_str();
-        d.model_scale = kGloveScale;
-    }
+    d.model_source = assets.glove.mesh.c_str();
+    d.model_scale = assets.glove.scale;
     d.price = b.price;
     d.ammo_price = b.ammo_price;
     d.vendor_planet = b.vendor_planet;
     // The vendor's preview, turned as the guns' are: the glove's top is at +z already, where theirs is at +x.
-    if (!assets.glove.empty()) {
-        d.menu_model_source = assets.glove.c_str();
-        d.menu_model_scale = kGloveScale;
-        d.menu_model_rotation[2] = -45.0f;
-    }
+    d.menu_model_source = assets.glove.mesh.c_str();
+    d.menu_model_scale = assets.glove.scale;
+    d.menu_model_rotation[2] = -45.0f;
     return d;
 }
 

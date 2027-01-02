@@ -58,16 +58,15 @@ public:
 
     bool playing() override { return m_session.playing(); }
 
-    // The stock glove's own update does nothing else a custom weapon needs. The game gives each glove it puts in his hand
-    // a new moby, with its update in place.
-    void hide_stock_mark() override {
-        constexpr std::uint16_t kBombGloveClass = 0xC0;
-        constexpr std::uint32_t kClass = 0xAA, kUpdate = 0x64;
-        const std::uint32_t glove = m_session.hero.held_gun();
-        const openrac::Memory memory = m_session.mod.memory();
-        if (glove == 0 || memory.read<std::uint16_t>(glove + kClass) != kBombGloveClass) return;
-        if (memory.read<std::uint32_t>(glove + kUpdate) != 0) memory.write(glove + kUpdate, std::uint32_t{0});
+    void hide_stock_targeting() override { m_session.hero.hold_lancer_targeting(); }
+    // As RAC2's Bomb Glove, which is thrown from like RAC3's. Without that row he holds and swings it as a gun.
+    void hold_as_a_glove() override {
+        constexpr int kOwn = 33, kBombGlove = 12;  // the item the framework's weapons are, and the glove's
+        const openrac::Mod& mod = m_session.mod;
+        const bool like = m_session.hero.hold_like(mod.weapon_record(kOwn), mod.weapon_record(kBombGlove));
+        if (!like && !m_told) m_told = true, mod.info("Agents of Doom: held as a gun, as the Bomb Glove's movements were not found");
     }
+    void hold_firing_pose() override { m_session.hero.hold_firing_pose(); }
     bool may_fire() override { return m_session.hero.may_fire(); }
     bool aiming() override { return m_session.hero.in_first_person(); }
     bool hand(Vec& from) override {
@@ -293,7 +292,7 @@ private:
     std::array<Body3D, kBodies> m_bodies;
     Body3D m_pods, m_rockets;
     std::vector<Foe> m_foes;
-    bool m_looked = false, m_moves = false, m_marked = false;
+    bool m_looked = false, m_moves = false, m_marked = false, m_told = false;
     Vec m_mark, m_mark_normal;
     std::uint32_t m_jets = 0;  // the voice
 };

@@ -24,6 +24,8 @@
 #include "weapons/shock_blaster/shock_blaster.hpp"
 #include "weapons/spitting_hydra/spitting_hydra.hpp"
 
+#include "backend/rac2/proxy_backend.hpp"
+
 using rac3::BalanceMode;
 using Save = std::vector<std::uint8_t>;
 
@@ -34,6 +36,8 @@ const rac3::rift_inducer::Assets kRiftAssets = rac3::rift_inducer::own_assets();
 
 orw::Handle add(orw::Registry& registry, const orw_weapon_desc& d) {
     orw::WeaponDef def;
+    // The framework (service register_weapon) refuses a weapon with any other look.
+    CHECK(orw::rac2::ProxyBackend::valid_presentation(d.look));
     def.id = d.id;
     def.name = d.name;
     def.description = d.description;

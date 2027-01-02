@@ -25,12 +25,14 @@ doom::Assets g_assets = doom::own_assets();
 
 struct FakeGame final : doom::Game {
     bool in_play = true, may = true, there = true, eye = false, places = true;
-    int ammo = 0, asked = 0, swings = 0, stops = 0, pods = 0, deployed = 0, clicks = 0, landings = 0;
+    int ammo = 0, asked = 0, swings = 0, stops = 0, pods = 0, deployed = 0, clicks = 0, landings = 0, poses = 0;
     std::size_t agents = 0;
     Vec from{}, thrown{}, marked{};
 
     bool playing() override { return in_play; }
-    void hide_stock_mark() override { ++asked; }
+    void hide_stock_targeting() override { ++asked; }
+    void hold_as_a_glove() override { ++asked; }
+    void hold_firing_pose() override { ++poses; }
     bool may_fire() override { return ++asked, may; }
     bool aiming() override { return ++asked, eye; }
     bool hand(Vec& at) override { return ++asked, at = {500, 500.3f, 101}, there; }
@@ -79,13 +81,13 @@ int main() {
         const orw_weapon_desc& d = g_seen;
         CHECK(d.size == sizeof d && std::string(d.id) == "rac3-weapons/agents_of_doom" && std::string(d.page_group) == "RaC3");
         CHECK(std::string(d.name) == "Agents of Doom" && std::string(d.level_name[4]) == "Agents of Dread" && d.level_name[3] == nullptr);
-        CHECK(d.look == 12 && d.flags == (ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE));
+        CHECK(d.look == 30 && d.flags == (ORW_FIRE_CUSTOM | ORW_FLAG_DRY_FIRE));
         CHECK(d.level_count == 5 && d.max_ammo == 6 && d.level_max_ammo[1] == 6 && d.level_max_ammo[2] == 8 && d.level_max_ammo[4] == 8 && d.starting_ammo == 6);
         CHECK(d.level_xp[0] == 400 * 32 && d.level_xp[3] == 10400 * 32 && d.pickup_ammo == 1);
         CHECK(d.price == 60000 && d.ammo_price == 75 && d.vendor_planet == 0);
         const float damage[2][5] = {{4, 5.5f, 7.5f, 8.5f, 10}, {12, 16, 22, 25, 30}};
         CHECK(std::equal(damage[mode == BalanceMode::Rac3], damage[mode == BalanceMode::Rac3] + 5, doom::balance(mode).damage.begin()));
-        CHECK(std::string(d.description).size() < 240 && d.model_source == nullptr && d.menu_model_source == nullptr);
+        CHECK(std::string(d.description).size() < 240 && std::filesystem::exists(d.model_source) && std::filesystem::exists(d.menu_model_source) && d.model_scale == 1.0f);
         for (const char* file : {d.icon_picture, d.level_menu_picture[0], d.level_menu_picture[4]}) CHECK(std::filesystem::exists(file));
         for (const doom::Sound& s : g_assets.sounds) CHECK(!s.files.empty() && std::filesystem::exists(s.files[0]) && s.range > 0.0f);
         for (const doom::Shape* s : {&g_assets.pod, &g_assets.rocket, &g_assets.agents[0], &g_assets.agents[1], &g_assets.agents[2]}) CHECK(std::filesystem::exists(s->mesh));
@@ -99,6 +101,7 @@ int main() {
 
     // One throw for a press, 20 ticks after it, and the next not before 45.
     press(20, true, 1);
+    CHECK(g_game.poses == 19);  // all the while after the tick it starts in
     CHECK(g_game.swings == 1 && g_game.pods == 0 && g_game.ammo == 6 && g_game.landings == 20);
     press(1, false, 1);
     CHECK(g_game.pods == 1 && g_game.ammo == 5 && g_game.stops == 1 && g_game.from.z == 101.0f);
