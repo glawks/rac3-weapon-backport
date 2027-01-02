@@ -23,8 +23,8 @@ public:
         for (Shown& s : m_shown) s.here = false;
     }
     // Below 1 of `opacity` what is behind it shines through.
-    void show(const openrac::Mod& mod, std::uint32_t id, Vec at, Vec x, Vec y, Vec z, float opacity = 1.0f) {
-        const float tint[4] = {1.0f, 1.0f, 1.0f, opacity};
+    void show(const openrac::Mod& mod, std::uint32_t id, Vec at, Vec x, Vec y, Vec z, float opacity = 1.0f, Vec colour = {1.0f, 1.0f, 1.0f}) {
+        const float tint[4] = {colour.x, colour.y, colour.z, opacity};
         pose(mod, id, at, x, y, z, opacity < 1.0f ? tint : nullptr, OPENRAC_PROP_ALPHA);
     }
     // In another colour: each part of it is multiplied by red, green and blue. `adds` has it add its light to what is behind.

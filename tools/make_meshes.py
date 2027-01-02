@@ -317,6 +317,18 @@ def agents():
                                 box((-0.2, -0.12, -0.005), (-0.1, 0.12, 0.005), brass), box((-0.2, -0.005, -0.12), (-0.1, 0.005, 0.12), brass)])
 
 
+def shields():
+    """The Holo Shield Glove's: the glove, worn as the agents' and with a lamp on its back, and a thin oval plate out of
+    +X, as wide in every direction as RAC3's before its axes stretch it."""
+    steel, dark, blue, lamp = [0.5, 0.56, 0.7, 1.0], [0.15, 0.16, 0.22, 1.0], [0.16, 0.3, 0.75, 1.0], [0.5, 1.0, 2.0, 1.0]
+    write("holo_glove.glb", [spun([(0.15, 0.0), (0.15, 0.14), (-0.02, 0.11), (-0.05, 0.0)], blue, 1, 12), box((-0.09, -0.24, -0.05), (0.12, 0.0, 0.05), steel),
+                             box((-0.095, -0.4, -0.04), (-0.055, -0.24, 0.03), dark), box((-0.04, -0.45, -0.04), (0.0, -0.24, 0.03), dark),
+                             box((0.02, -0.45, -0.04), (0.06, -0.24, 0.03), dark), box((0.08, -0.42, -0.04), (0.12, -0.24, 0.03), dark),
+                             box((0.12, -0.27, -0.05), (0.17, -0.12, 0.02), dark),
+                             spun([(0.05, 0.09), (0.08, 0.09), (0.1, 0.04), (0.1, 0.0)], lamp, 2, 10, (0.015, -0.12, 0.0))])
+    write("holo_shield.glb", [spun([(-0.02, 0.0), (-0.02, 1.0), (0.0, 1.06), (0.02, 1.0), (0.02, 0.0)], [0.6, 0.8, 1.6, 1.0], 0, 24)])
+
+
 def pictures():
     picture("glow.png", 32, lambda x, y: max(0.0, 1.0 - math.hypot(x, y)) ** 1.5)
     picture("band.png", 32, lambda x, y: max(0.0, 1.0 - abs(y)) ** 1.5)
@@ -330,6 +342,7 @@ whip()
 charge()
 crate()
 agents()
+shields()
 marker()
 glow("glow_blue.glb", (0.25, 0.5, 1.0))    # 0x804020, V1's
 glow("glow_orange.glb", (2.0, 0.5, 0.25))  # 0x2040FF, from V2 on

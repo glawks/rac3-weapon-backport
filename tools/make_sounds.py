@@ -255,3 +255,10 @@ def motor(name, turns):
 crack("flux_shot.wav", 141, 0.8, 90, 6.0)
 motor("flux_zoom_in.wav", 340)
 motor("flux_zoom_out.wav", 260)
+
+# The Holo Shield Glove.
+swish("holo_throw.wav", 151, 0.4, 0.8)
+crack("holo_refused.wav", 152, 0.15, 170, 30.0)
+squelch("holo_unfold.wav", 153, 0.6, 140, 620, 23, 0.7)
+crackle("holo_hit.wav", 154, 0.4, 0.02, 8.0, 1.0)
+plasma("holo_hum.wav")

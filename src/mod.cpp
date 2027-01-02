@@ -22,6 +22,7 @@
 #include "weapons/annihilator/play.hpp"
 #include "weapons/disc_blade/play.hpp"
 #include "weapons/flux_rifle/play.hpp"
+#include "weapons/holo_shield/play.hpp"
 #include "weapons/infector/play.hpp"
 #include "weapons/n60_storm/play.hpp"
 #include "weapons/nitro_launcher/play.hpp"
@@ -88,6 +89,9 @@ public:
         });
         add<rac3::flux_rifle::Play>("Flux Rifle", "flux_rifle", [this](rac3::flux_rifle::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, flux_rifle_assets());
+        });
+        add<rac3::holo_shield::Play>("Holo Shield Glove", "holo_shield", [this](rac3::holo_shield::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, holo_shield_assets());
         });
     }
 
@@ -249,6 +253,12 @@ private:
         return rac3::flux_rifle::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::holo_shield::Assets holo_shield_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Holo Shield Glove", data, folder)) return rac3::holo_shield::own_assets();
+        return rac3::holo_shield::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
@@ -279,9 +289,9 @@ const orw_service_v1* find_framework(const openrac::Mod& mod) {
     return framework;
 }
 
-// The Infector's infected enemies need both. OpenRAC gives them out while a mod is loaded only, the first to one mod alone.
+// The Infector's infected enemies and the Holo Shield Glove's shields need both. OpenRAC gives them out while a mod is loaded only, the first to one mod alone.
 void take_gate(openrac::Mod& mod) {
-    if (!mod.setting<bool>("infector_enabled")) return;
+    if (!mod.setting<bool>("infector_enabled") && !mod.setting<bool>("holo_shield_enabled")) return;
     try {
         mod.on_moby_update([](void*, int slot, int phase) -> int {
             if (phase == OPENRAC_MOBY_BEFORE) {
@@ -297,7 +307,7 @@ void take_gate(openrac::Mod& mod) {
         });
         g_mod->gate().hits = true;
     } catch (const openrac::Error& e) {
-        mod.info(std::string("Infector: ") + e.what());
+        mod.info(std::string("no calls around the enemies' updates: ") + e.what());
     }
 }
 
@@ -337,4 +347,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.33.0", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.34.0", load)

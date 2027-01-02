@@ -21,6 +21,8 @@
 #include "weapons/agents_of_doom/pictures.hpp"
 #include "weapons/flux_rifle/assets.hpp"
 #include "weapons/flux_rifle/pictures.hpp"
+#include "weapons/holo_shield/assets.hpp"
+#include "weapons/holo_shield/pictures.hpp"
 #include "weapons/suck_cannon/assets.hpp"
 #include "weapons/suck_cannon/pictures.hpp"
 #include "weapons/n60_storm/assets.hpp"
@@ -359,6 +361,13 @@ int main() {
     CHECK(laden(1) > laden(0) && laden(2) > laden(1) && laden(3) > laden(2) && snipes.guns[4].model == snipes.guns[3].model && snipes.guns[0].unfold == 0.25f);
     CHECK(snipes.pictures.size() == flux_rifle::kArts && snipes.lenses.size() == flux_rifle::kLenses);
 
+    // The Holo Shield Glove's, which gets a part more at V2, V3 and V4, and is another at V5.
+    for (const int c : {6248, 199968, 199969, 199970, 7269, 6253}) give(c);
+    const holo_shield::Assets shields = holo_shield::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    const auto worn = [&](std::size_t at) { return fs::file_size(folder / "guns" / shields.gloves[at].mesh); };
+    CHECK(worn(1) > worn(0) && worn(2) > worn(1) && worn(3) > worn(2) && worn(4) < worn(3) && shields.shield.mesh.rfind("rac3/holo_shield-1/", 0) == 0);
+    CHECK(shields.pictures.size() == holo_shield::kArts && fs::exists(folder / "guns" / shields.shield.mesh));
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -454,6 +463,16 @@ int main() {
         for (const EffectPicture& p : flux.pictures) CHECK(p.valid());
         CHECK(flux.lenses[0].width == 128 && flux.lenses[1].width == 64);
         std::printf("%s\n%f %f %f\n", flux.description.c_str(), static_cast<double>(flux.guns[0].unfold), static_cast<double>(flux.guns[0].rest), static_cast<double>(flux.guns[0].kick));
+        const holo_shield::Assets holo = holo_shield::rac3_assets(real, folder / "mod", say);
+        for (const holo_shield::Sound& c : holo.sounds) {
+            for (const std::string& f : c.files) {
+                std::printf("%s: %zu bytes\n", f.c_str(), static_cast<std::size_t>(fs::file_size(folder / "mod" / f)));
+                CHECK(fs::file_size(folder / "mod" / f) > 1000);
+            }
+        }
+        CHECK(read_png(read_file(folder / "mod" / holo.icon)).width == 32 && holo.pictures.size() == holo_shield::kArts);
+        for (const EffectPicture& p : holo.pictures) CHECK(p.valid());
+        std::printf("%s\n", holo.description.c_str());
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

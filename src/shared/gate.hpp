@@ -3,7 +3,9 @@
 // at each hit the game posts. src/mod.cpp takes them as it is loaded; a weapon that needs them says so here.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
+#include <vector>
 
 namespace rac3 {
 
@@ -18,20 +20,25 @@ public:
         virtual bool hit(std::uint32_t victim, std::uint32_t request) = 0;
     };
 
-    // Nobody is asked while there is no user.
-    void use(User* user) { m_user = user; }
+    // Each of the users is asked from take() to leave(), the last one innermost. Not to be called from a User's own calls.
+    void take(User* user) {
+        if (std::find(m_users.begin(), m_users.end(), user) == m_users.end()) m_users.push_back(user);
+    }
+    void leave(User* user) { m_users.erase(std::remove(m_users.begin(), m_users.end(), user), m_users.end()); }
     bool updates = false, hits = false;  // whether OpenRAC let this mod have them
 
     void before_update(int slot) {
-        if (m_user != nullptr) m_user->before_update(slot);
+        for (User* const u : m_users) u->before_update(slot);
     }
     void after_update(int slot) {
-        if (m_user != nullptr) m_user->after_update(slot);
+        for (auto u = m_users.rbegin(); u != m_users.rend(); ++u) (*u)->after_update(slot);
     }
-    bool hit(std::uint32_t victim, std::uint32_t request) { return m_user != nullptr && m_user->hit(victim, request); }
+    bool hit(std::uint32_t victim, std::uint32_t request) {
+        return std::any_of(m_users.begin(), m_users.end(), [&](User* u) { return u->hit(victim, request); });
+    }
 
 private:
-    User* m_user = nullptr;
+    std::vector<User*> m_users;
 };
 
 }  // namespace rac3

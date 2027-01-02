@@ -105,7 +105,7 @@ public:
     GameParticles particles;
     GameEnemies enemies;  // one for all, so that no two weapons take out the same enemy
     Rumble rumble;
-    Gate gate;  // one user at a time
+    Gate gate;
     std::uint32_t buttons = 0;  // held on the first controller, as OPENRAC_PAD_*: for a weapon that src/mod.cpp takes them for
     const orw_service_v1* framework = nullptr;
     const float seconds;  // in a game tick

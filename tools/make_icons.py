@@ -246,6 +246,21 @@ def sight(x, y, paint):
     return None
 
 
+def shield(x, y, paint):
+    """An oval shield seen from a little aside, with arms that wind about its middle."""
+    across, up = (x + 0.25 * y) / 0.78, (y - 0.1 * x) / 0.86
+    distance = math.hypot(across, up)
+    if 0.8 < distance < 1.0:
+        return paint["body"] if distance < 0.94 else paint["edge"]
+    if distance < 0.16:
+        return paint["shine"]
+    if distance < 0.66 and math.cos(5 * math.atan2(up, across) + 5.5 * distance) > 0.25:
+        return paint["bolt"]
+    if distance < 0.8:
+        return paint["shade"]
+    return None
+
+
 draw("ry3no_icon.png", 256, 256, GREY)
 draw("ry3no_picture.png", 384, 256, PAINT)
 draw("rift_inducer_icon.png", 256, 256, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
@@ -271,3 +286,5 @@ draw("agents_icon.png", 256, 256, {"body": (225,) * 3, "shade": (150,) * 3, "bol
 draw("agents_picture.png", 384, 256, {"body": (176, 186, 204), "shade": (92, 98, 116), "bolt": (90, 200, 255), "edge": (28, 30, 40)}, robot)
 draw("flux_rifle_icon.png", 256, 256, {"body": (225,) * 3, "shade": (150,) * 3, "bolt": (170,) * 3, "shine": (255,) * 3}, sight)
 draw("flux_rifle_picture.png", 384, 256, {"body": (186, 194, 208), "shade": (96, 104, 122), "bolt": (60, 200, 70), "shine": (225, 255, 215)}, sight)
+draw("holo_shield_icon.png", 256, 256, {"body": (225,) * 3, "edge": (150,) * 3, "bolt": (235,) * 3, "shine": (255,) * 3, "shade": (70,) * 3}, shield)
+draw("holo_shield_picture.png", 384, 256, {"body": (70, 130, 255), "edge": (30, 60, 160), "bolt": (120, 180, 255), "shine": (235, 245, 255), "shade": (20, 30, 74)}, shield)

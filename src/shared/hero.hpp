@@ -19,6 +19,9 @@ constexpr std::uint32_t hero_address(std::string_view disc) {
     return 0;
 }
 
+// What the player has (g_player_stats in rac2-decomp).
+constexpr std::uint32_t player_stats_address(std::string_view disc) { return disc == "pal" ? 0x001A7A80 : 0x001A7A00; }
+
 // The ticks a stock gun must have been out of its holster.
 constexpr std::int32_t kDrawTicks = 0x17;
 
@@ -149,6 +152,20 @@ public:
             std::memcpy(m_memory + own + field, m_memory + like + field, sizeof(std::int32_t));
         }
         if (m_memory[m_hero + 0x22BB] <= 2) m_memory[m_hero + 0x22BB] = static_cast<std::uint8_t>(hands);
+        return true;
+    }
+
+    // His health, and the most he can have: g_hero.health.hp and the first word of g_player_stats, at `stats`.
+    std::int32_t health() const { return read<std::int32_t>(m_hero + 0x24CC); }
+    std::int32_t most_health(std::uint32_t stats) const {
+        const auto most = read<std::int32_t>(stats);
+        return most > 0 && most <= 200 ? most : 0;  // never more than 80 in RAC2
+    }
+    // One more, as his own nanotech gives it (nanotech_ball_update). False when he has all, or none left.
+    bool heal(std::uint32_t stats) {
+        const std::int32_t now = health(), then = now + 1;
+        if (now <= 0 || then > most_health(stats)) return false;
+        std::memcpy(m_memory + m_hero + 0x24CC, &then, sizeof then);
         return true;
     }
 

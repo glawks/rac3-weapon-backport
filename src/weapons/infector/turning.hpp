@@ -41,9 +41,9 @@ public:
             m_turned.emplace(s.slot, Turned{s.owner, owner != nullptr ? owner->prey : s.prey});
         }
         if (m_turned.empty()) {
-            m_session.gate.use(nullptr);
+            m_session.gate.leave(this);
         } else {
-            m_session.gate.use(this);
+            m_session.gate.take(this);
         }
     }
 
@@ -52,7 +52,7 @@ public:
         m_standing = false;
         m_turned.clear();
         m_shots.clear();
-        m_session.gate.use(nullptr);
+        m_session.gate.leave(this);
     }
 
     void before_update(int slot) override {
