@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Draws our own icons and Weapons screen pictures into assets/, for players without RAC3: three missiles for
 the RY3NO, a black hole for the Rift Inducer, a missile and a mine for the Annihilator,
-a charge that goes off for the Nitro Launcher, three bolts for the Spitting Hydra, a shotgun's blast for the Shock Blaster, and bullets off a wall
-for the N60 Storm."""
+a charge that goes off for the Nitro Launcher, three bolts for the Spitting Hydra, a shotgun's blast for the Shock Blaster, bullets off a wall
+for the N60 Storm, and a scope for the Flux Rifle."""
 import math
 import struct
 import zlib
@@ -232,6 +232,20 @@ def robot(x, y, paint):
     return None
 
 
+def sight(x, y, paint):
+    """A scope's round window with its lines, and a beam through the middle of it."""
+    distance = math.hypot(x, y)
+    if abs(y - x * 0.35) < 0.05 and distance < 1.15:
+        return paint["shine"]
+    if abs(y - x * 0.35) < 0.11 and distance < 1.1:
+        return paint["bolt"]
+    if 0.66 < distance < 0.84:
+        return paint["body"] if distance < 0.78 else paint["shade"]
+    if distance < 0.95 and distance > 0.25 and min(abs(x), abs(y)) < 0.045:
+        return paint["body"]
+    return None
+
+
 draw("ry3no_icon.png", 256, 256, GREY)
 draw("ry3no_picture.png", 384, 256, PAINT)
 draw("rift_inducer_icon.png", 256, 256, {"middle": (30,) * 3, "rim": (255,) * 3, "arm": (225,) * 3, "shade": (150,) * 3}, hole)
@@ -255,3 +269,5 @@ draw("suck_cannon_icon.png", 256, 256, {"body": (220,) * 3, "shade": (140,) * 3,
 draw("suck_cannon_picture.png", 384, 256, {"body": (196, 200, 210), "shade": (110, 116, 130), "bolt": (70, 130, 235), "crate": (206, 150, 84), "edge": (116, 74, 34)}, suck)
 draw("agents_icon.png", 256, 256, {"body": (225,) * 3, "shade": (150,) * 3, "bolt": (255,) * 3, "edge": (60,) * 3}, robot)
 draw("agents_picture.png", 384, 256, {"body": (176, 186, 204), "shade": (92, 98, 116), "bolt": (90, 200, 255), "edge": (28, 30, 40)}, robot)
+draw("flux_rifle_icon.png", 256, 256, {"body": (225,) * 3, "shade": (150,) * 3, "bolt": (170,) * 3, "shine": (255,) * 3}, sight)
+draw("flux_rifle_picture.png", 384, 256, {"body": (186, 194, 208), "shade": (96, 104, 122), "bolt": (60, 200, 70), "shine": (225, 255, 215)}, sight)

@@ -70,6 +70,9 @@ public:
     // Aiming in first person (hero_set_action's 0x1D), where shots leave from the camera.
     bool in_first_person() const { return read<std::int32_t>(m_hero + 0x2294) == 0x1D; }
 
+    // Whether the gun's own view is up by now (g_hero.item_mode in rac2-decomp): through a scope, where it has one.
+    bool through_scope() const { return in_first_person() && read<std::int32_t>(m_hero + 0x1500) != 0; }
+
     // The states that turn the gun by themselves, where shots follow its barrel.
     bool gun_turns() const { return read<std::int16_t>(m_hero + 0x24EC) != 0; }
 

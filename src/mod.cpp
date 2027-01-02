@@ -21,6 +21,7 @@
 #include "weapons/agents_of_doom/play.hpp"
 #include "weapons/annihilator/play.hpp"
 #include "weapons/disc_blade/play.hpp"
+#include "weapons/flux_rifle/play.hpp"
 #include "weapons/infector/play.hpp"
 #include "weapons/n60_storm/play.hpp"
 #include "weapons/nitro_launcher/play.hpp"
@@ -85,6 +86,9 @@ public:
         add<rac3::agents_of_doom::Play>("Agents of Doom", "agents_of_doom", [this](rac3::agents_of_doom::Play& weapon, BalanceMode mode) {
             return weapon.add(mode, agents_of_doom_assets());
         });
+        add<rac3::flux_rifle::Play>("Flux Rifle", "flux_rifle", [this](rac3::flux_rifle::Play& weapon, BalanceMode mode) {
+            return weapon.add(mode, flux_rifle_assets());
+        });
     }
 
     // After each game tick.
@@ -118,9 +122,17 @@ public:
     rac3::Gate& gate() { return m_session.gate; }
     void buttons(std::uint32_t held) { m_session.buttons = held; }
 
+    // Comes twice a frame where OpenRAC can draw under the HUD.
     void draw_over(const openrac_overlay& overlay) const {
-        for (const auto& w : m_weapons) w->draw_over(overlay);
+        const bool top = openrac::overlay_layer(&overlay) == OPENRAC_OVERLAY_LAYER_TOP;
+        if (!top || !m_under_hud) {
+            for (const auto& w : m_weapons) w->draw_under_hud(overlay);
+        }
+        if (top) {
+            for (const auto& w : m_weapons) w->draw_over(overlay);
+        }
     }
+    void under_hud(bool can) { m_under_hud = can; }
 
 private:
     // `key` starts the names of its settings. `register_with` returns the framework's ORW_OK or ORW_E_*.
@@ -231,9 +243,16 @@ private:
         return rac3::agents_of_doom::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
     }
 
+    rac3::flux_rifle::Assets flux_rifle_assets() const {
+        std::filesystem::path data, folder;
+        if (!find_rac3("Flux Rifle", data, folder)) return rac3::flux_rifle::own_assets();
+        return rac3::flux_rifle::rac3_assets(data, folder, [this](const std::string& line) { m_session.mod.info(line); });
+    }
+
     rac3::Session m_session;
     std::vector<std::unique_ptr<rac3::Weapon>> m_weapons;
     rac3::DrawTime m_draw_time;
+    bool m_under_hud = false;
 };
 std::unique_ptr<Mod> g_mod;
 
@@ -282,16 +301,16 @@ void take_gate(openrac::Mod& mod) {
     }
 }
 
-// The Plasma Whip is thrown with R1 held. Nothing is changed in what the game reads.
+// The Plasma Whip is thrown with R1 held, and R1 and R2 zoom the Flux Rifle's scope. Nothing is changed in what the game reads.
 void take_buttons(openrac::Mod& mod) {
-    if (!mod.setting<bool>("plasma_whip_enabled")) return;
+    if (!mod.setting<bool>("plasma_whip_enabled") && !mod.setting<bool>("flux_rifle_enabled")) return;
     try {
         mod.on_pad([](int port, std::uint8_t* report, int size) {
             // A bit is clear while its button is held.
             if (port == 0 && size >= 2) g_mod->buttons(~static_cast<std::uint32_t>(report[0] | report[1] << 8) & 0xFFFF);
         });
     } catch (const openrac::Error& e) {
-        mod.error(std::string("the Plasma Whip can only be thrown in first person: ") + e.what());
+        mod.error(std::string("the Plasma Whip can only be thrown in first person, and the Flux Rifle's scope does not zoom: ") + e.what());
     }
 }
 
@@ -305,7 +324,10 @@ void load(openrac::Mod& mod) {
     take_buttons(mod);
     // Has OpenRAC's menu show the player's rumble settings for it.
     if (!mod.set_motors(0, 0, 0)) mod.info("no rumble: this OpenRAC has no controller motors for mods here");
-    if (!mod.on_overlay([](void*, const openrac_overlay* overlay) { g_mod->draw_over(*overlay); })) {
+    const auto draw_over = [](void*, const openrac_overlay* overlay) { g_mod->draw_over(*overlay); };
+    const bool under_hud = mod.on_overlay_phases(draw_over, nullptr, OPENRAC_OVERLAY_PLAYING | OPENRAC_OVERLAY_UNDER_HUD);
+    g_mod->under_hud(under_hud);
+    if (!under_hud && !mod.on_overlay(draw_over)) {
         mod.error("the white flashes of the big blasts will be missing: this OpenRAC draws nothing over the level");
     }
     mod.on_mods_loaded([&mod] {
@@ -315,4 +337,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("rac3-weapons", "0.32.1", load)
+OPENRAC_MOD_CPP("rac3-weapons", "0.33.0", load)

@@ -60,8 +60,6 @@ private:
     void lamps(const Blaster& b, std::size_t level);
     void spokes();
 
-    void fan(Vec middle, Vec x, Vec y, Vec z, Art art, std::uint32_t colour, int strength, int rings, float scroll);
-
     bool m_pal;
     Random m_random;
     std::vector<Tracer> m_tracers;

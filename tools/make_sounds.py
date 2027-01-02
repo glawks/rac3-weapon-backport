@@ -243,3 +243,15 @@ crack("agents_bullet.wav", 133, 0.3, 120, 18.0)
 launch("agents_rocket.wav", 134, 1, 0.1, 0.9)
 burst("agents_burst.wav", 135, 1.0, 5.0, 1.8)
 suction("agents_jets.wav", 136, 2.0)
+
+
+def motor(name, turns):
+    """A small motor, over and over: every tone has whole turns in its second."""
+    turn = 2 * math.pi
+    write(name, 1.0, lambda t: 0.22 * math.sin(turn * turns * t + 0.6 * math.sin(turn * 24 * t)) + 0.1 * math.sin(turn * 2 * turns * t))
+
+
+# The Flux Rifle.
+crack("flux_shot.wav", 141, 0.8, 90, 6.0)
+motor("flux_zoom_in.wav", 340)
+motor("flux_zoom_out.wav", 260)

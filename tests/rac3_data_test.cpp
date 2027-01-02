@@ -19,6 +19,8 @@
 #include "weapons/plasma_whip/pictures.hpp"
 #include "weapons/agents_of_doom/assets.hpp"
 #include "weapons/agents_of_doom/pictures.hpp"
+#include "weapons/flux_rifle/assets.hpp"
+#include "weapons/flux_rifle/pictures.hpp"
 #include "weapons/suck_cannon/assets.hpp"
 #include "weapons/suck_cannon/pictures.hpp"
 #include "weapons/n60_storm/assets.hpp"
@@ -350,6 +352,13 @@ int main() {
     for (const std::string& f : {doom.glove.mesh, doom.pod.mesh, doom.rocket.mesh}) CHECK(f.rfind("rac3/agents_of_doom-1/", 0) == 0 && fs::exists(folder / "guns" / f));
     CHECK(!doom.moves && doom.agents[2].mesh == agents_of_doom::own_assets().agents[2].mesh && doom.pictures.size() == agents_of_doom::kArts);
 
+    // The Flux Rifle's, which gets a part more at V2, V3 and V4.
+    for (const int c : {3076, 149216, 149217, 149218}) give(c);
+    const flux_rifle::Assets snipes = flux_rifle::rac3_assets(folder / "data", folder / "guns", [](const std::string&) {});
+    const auto laden = [&](std::size_t at) { return fs::file_size(folder / "guns" / snipes.guns[at].model); };
+    CHECK(laden(1) > laden(0) && laden(2) > laden(1) && laden(3) > laden(2) && snipes.guns[4].model == snipes.guns[3].model && snipes.guns[0].unfold == 0.25f);
+    CHECK(snipes.pictures.size() == flux_rifle::kArts && snipes.lenses.size() == flux_rifle::kLenses);
+
     if (const char* real = std::getenv("RAC3_DATA")) {
         for (const char* mesh : {"glow_blue.glb", "glow_orange.glb", "ribbon.glb", "ray.glb"}) write_file(folder / "mod/assets" / mesh, {1});
         const auto say = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
@@ -434,6 +443,17 @@ int main() {
                 }
             }
         }
+        const flux_rifle::Assets flux = flux_rifle::rac3_assets(real, folder / "mod", say);
+        for (const flux_rifle::Clip& c : flux.noises) {
+            for (const std::string& f : c.files) {
+                std::printf("%s: %zu bytes\n", f.c_str(), static_cast<std::size_t>(fs::file_size(folder / "mod" / f)));
+                CHECK(fs::file_size(folder / "mod" / f) > 1000);
+            }
+        }
+        CHECK(flux.noises[0].files.size() == 5 && read_png(read_file(folder / "mod" / flux.icon)).width == 32);
+        for (const EffectPicture& p : flux.pictures) CHECK(p.valid());
+        CHECK(flux.lenses[0].width == 128 && flux.lenses[1].width == 64);
+        std::printf("%s\n%f %f %f\n", flux.description.c_str(), static_cast<double>(flux.guns[0].unfold), static_cast<double>(flux.guns[0].rest), static_cast<double>(flux.guns[0].kick));
         const nitro_launcher::Assets nitro = nitro_launcher::rac3_assets(real, folder / "mod", say);
         for (const nitro_launcher::Clip& c : nitro.noises) CHECK(fs::file_size(folder / "mod" / c.file) > 1000);
         CHECK(read_png(read_file(folder / "mod" / nitro.icon)).width == 32 && nitro.menu_pictures[3] != nitro.menu_pictures[0]);

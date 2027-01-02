@@ -24,6 +24,8 @@ public:
     virtual bool drawing() const { return false; }
     // Over the level, each frame.
     virtual void draw_over(const openrac_overlay&) const {}
+    // The same under the HUD, or before draw_over() where this OpenRAC has no such place.
+    virtual void draw_under_hud(const openrac_overlay&) const {}
 };
 
 }  // namespace rac3

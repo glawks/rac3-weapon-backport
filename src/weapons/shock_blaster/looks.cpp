@@ -34,29 +34,6 @@ void Looks::tick(const Blaster& b, bool in_hand, std::size_t level, const Eye& e
     motes();
 }
 
-// ---- what is drawn with ----
-
-// fx_ring_fan: a bowl of light around `middle` with its floor at `middle` + `z`, darker from ring to ring.
-void Looks::fan(Vec middle, Vec x, Vec y, Vec z, Art art, std::uint32_t colour, int strength, int rings, float scroll) {
-    constexpr int kSides = 10;
-    const auto corner = [&](int i, int ring) {
-        const float a = static_cast<float>(i % kSides) * 2.0f * kPi / kSides, down = static_cast<float>(ring) * kPi / 10.0f;
-        const float left = 1.0f - static_cast<float>(ring) / static_cast<float>(rings);
-        const auto part = [&](int shift) { return static_cast<std::uint32_t>(static_cast<float>(colour >> shift & 0xFF) * left) << shift; };
-        return Quad::Corner{middle + x * (std::sin(down) * std::cos(a)) + y * (std::sin(down) * std::sin(a)) + z * std::cos(down),
-                            with_strength(part(0) | part(8) | part(16), strength),
-                            {static_cast<float>(i & 1), std::fmod(scroll, 1.0f) + 7.0f - static_cast<float>(ring)}};
-    };
-    Quad q;
-    q.picture = static_cast<int>(art), q.hides = false;
-    for (int ring = 0; ring < rings; ++ring) {
-        for (int i = 0; i < kSides; ++i) {
-            q.corners = {corner(i, ring), corner(i + 1, ring), corner(i, ring + 1), corner(i + 1, ring + 1)};
-            add(q);
-        }
-    }
-}
-
 // ---- the charge ----
 
 // particle_spawn_sprite as the charge and the beam have it: it turns and rises.

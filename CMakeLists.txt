@@ -114,10 +114,15 @@ add_library(rac3_agents_of_doom STATIC src/weapons/agents_of_doom/agents_of_doom
 target_link_libraries(rac3_agents_of_doom PUBLIC rac3_shared)
 rac3_target(rac3_agents_of_doom)
 
+add_library(rac3_flux_rifle STATIC src/weapons/flux_rifle/flux_rifle.cpp src/weapons/flux_rifle/rifle.cpp
+  src/weapons/flux_rifle/looks.cpp src/weapons/flux_rifle/pictures.cpp src/weapons/flux_rifle/assets.cpp)
+target_link_libraries(rac3_flux_rifle PUBLIC rac3_shared)
+rac3_target(rac3_flux_rifle)
+
 openrac_add_mod(rac3_weapons MANIFEST openrac-mod.json SOURCES src/mod.cpp)
 target_link_libraries(rac3_weapons PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator rac3_nitro_launcher
                       rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
-                      rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom)
+                      rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle)
 rac3_target(rac3_weapons)
 if(MINGW)
   target_link_options(rac3_weapons PRIVATE -static)
@@ -233,6 +238,14 @@ if(BUILD_TESTING)
   target_link_libraries(agents_test PRIVATE rac3_agents_of_doom)
   rac3_target(agents_test)
   add_test(NAME agents COMMAND agents_test)
+  add_executable(flux_rifle_test tests/flux_rifle_test.cpp)
+  target_link_libraries(flux_rifle_test PRIVATE rac3_flux_rifle)
+  rac3_target(flux_rifle_test)
+  add_test(NAME flux_rifle COMMAND flux_rifle_test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+  add_executable(rifle_test tests/rifle_test.cpp)
+  target_link_libraries(rifle_test PRIVATE rac3_flux_rifle)
+  rac3_target(rifle_test)
+  add_test(NAME rifle COMMAND rifle_test)
   add_executable(missiles_test tests/missiles_test.cpp)
   target_link_libraries(missiles_test PRIVATE rac3_shared)
   rac3_target(missiles_test)
@@ -260,7 +273,7 @@ if(BUILD_TESTING)
   add_executable(rac3_data_test tests/rac3_data_test.cpp)
   target_link_libraries(rac3_data_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_annihilator rac3_nitro_launcher
                         rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
-                        rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom)
+                        rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle)
   rac3_target(rac3_data_test)
   add_test(NAME rac3_data COMMAND rac3_data_test)
   add_executable(gun_test tests/gun_test.cpp)
@@ -275,7 +288,7 @@ if(BUILD_TESTING)
     target_include_directories(framework_registry_test PRIVATE ${ORW_FRAMEWORK_DIR}/src)
     target_link_libraries(framework_registry_test PRIVATE rac3_ry3no rac3_rift_inducer rac3_disc_blade rac3_annihilator
                           rac3_nitro_launcher rac3_spitting_hydra rac3_shock_blaster rac3_n60_storm rac3_infector
-                          rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom)
+                          rac3_plasma_whip rac3_suck_cannon rac3_agents_of_doom rac3_flux_rifle)
     rac3_target(framework_registry_test)
     add_test(NAME framework_registry COMMAND framework_registry_test)
   endif()
