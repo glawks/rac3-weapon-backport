@@ -6,38 +6,16 @@
 
 namespace rac3::shock_blaster {
 
-namespace {
-constexpr float kPi = 3.1415927f;
-constexpr float kNearest = 0.05f;         // units ahead of the eye
-constexpr float kMoteHalf = 0.70710678f;  // half a particle's side, of its size: measured for the Spitting Hydra's
-constexpr float kSpin = 2.0f * kPi / 256.0f;
-
-std::uint32_t with_strength(std::uint32_t colour, int strength) {
-    return (colour & 0xFFFFFF) | static_cast<std::uint32_t>(std::clamp(strength, 0, 255)) << 24;
-}
-std::uint32_t with_strength(std::uint32_t colour, float strength) { return with_strength(colour, static_cast<int>(strength)); }
-}  // namespace
-
 void Looks::clear() {
-    m_quads.clear();
-    m_motes.clear();
+    clear_art();
     m_tracers.clear();
     m_spokes.clear();
     m_flash = 0.0f;
 }
 
 void Looks::tick(const Blaster& b, bool in_hand, std::size_t level, const Eye& eye, Particles& particles) {
-    m_eye = eye;
-    m_quads.clear();
+    begin(eye);
     m_flash = 0.0f;
-    for (Mote& m : m_motes) {
-        m.at = m.at + m.velocity;
-        m.velocity = m.velocity * m.drag;
-        m.velocity.z -= m.gravity;
-        m.angle += m.spin;
-        ++m.age;
-    }
-    m_motes.erase(std::remove_if(m_motes.begin(), m_motes.end(), [](const Mote& m) { return m.age >= m.life; }), m_motes.end());
     for (Spoke& r : m_spokes) r.at = r.at + r.velocity, --r.ticks;
     m_spokes.erase(std::remove_if(m_spokes.begin(), m_spokes.end(), [](const Spoke& r) { return r.ticks <= 0; }), m_spokes.end());
 
@@ -51,53 +29,12 @@ void Looks::tick(const Blaster& b, bool in_hand, std::size_t level, const Eye& e
         if (b.spokes() > 0 || b.trail() > 0) shot(b, particles);
         lamps(b, level);
     }
-    arcs(b, particles);
+    shock_arcs(b.arcs(), m_random, Art::Band, Art::Star, particles);
     spokes();
     motes();
 }
 
 // ---- what is drawn with ----
-
-void Looks::add(const Quad& q) {
-    if (m_quads.size() >= kMostQuads) return;
-    for (const Quad::Corner& c : q.corners) {
-        if (dot(c.at - m_eye.at, m_eye.forward) < kNearest) return;
-    }
-    m_quads.push_back(q);
-}
-
-// A flat piece that faces the eye. What of it is behind the eye is cut off: a corner there would be drawn anywhere.
-void Looks::ribbon(const Side& from, const Side& to, Art art, Quad::Blend blend) {
-    constexpr float kCut = 0.3f;
-    Side a = from, b = to;
-    const float depth_a = dot(a.at - m_eye.at, m_eye.forward), depth_b = dot(b.at - m_eye.at, m_eye.forward);
-    if (depth_a < kCut && depth_b < kCut) return;
-    if (depth_a < kCut || depth_b < kCut) {
-        Side& near = depth_a < kCut ? a : b;
-        const Side& far = depth_a < kCut ? b : a;
-        const float n = std::min(depth_a, depth_b), f = std::max(depth_a, depth_b), t = (kCut - n) / (f - n);
-        near.at = near.at + (far.at - near.at) * t;
-        near.half += (far.half - near.half) * t;
-        near.u += (far.u - near.u) * t;
-    }
-    const Vec side = unit(cross(a.at - m_eye.at, b.at - a.at), {0.0f, 0.0f, 1.0f});
-    Quad q;
-    q.picture = static_cast<int>(art), q.blend = blend, q.hides = false;
-    q.corners = {{{a.at + side * a.half, a.colour, {a.u, 0.0f}}, {a.at - side * a.half, a.colour, {a.u, 1.0f}},
-                  {b.at + side * b.half, b.colour, {b.u, 0.0f}}, {b.at - side * b.half, b.colour, {b.u, 1.0f}}}};
-    add(q);
-}
-
-// fx_billboard: a square that faces the eye, `nearer` to it.
-void Looks::sprite(Vec at, Art art, std::uint32_t colour, float half, float nearer, float angle) {
-    const Vec front = unit(m_eye.at - at), flat = unit(cross(front, m_eye.up), {0.0f, 1.0f, 0.0f});
-    const Vec side = turned(flat, front, angle) * half, up = cross(side, front), middle = at + front * nearer;
-    Quad q;
-    q.picture = static_cast<int>(art), q.hides = false;
-    q.corners = {{{middle - side + up, colour, {0.0f, 0.0f}}, {middle - side - up, colour, {0.0f, 1.0f}},
-                  {middle + side + up, colour, {1.0f, 0.0f}}, {middle + side - up, colour, {1.0f, 1.0f}}}};
-    add(q);
-}
 
 // fx_ring_fan: a bowl of light around `middle` with its floor at `middle` + `z`, darker from ring to ring.
 void Looks::fan(Vec middle, Vec x, Vec y, Vec z, Art art, std::uint32_t colour, int strength, int rings, float scroll) {
@@ -117,23 +54,6 @@ void Looks::fan(Vec middle, Vec x, Vec y, Vec z, Art art, std::uint32_t colour, 
             q.corners = {corner(i, ring), corner(i + 1, ring), corner(i, ring + 1), corner(i + 1, ring + 1)};
             add(q);
         }
-    }
-}
-
-// Flat to the screen, as all such particles are. The newest ones are kept when there are too many.
-void Looks::motes() {
-    const std::size_t room = kMostQuads - std::min(kMostQuads, m_quads.size());
-    if (m_motes.size() > room) m_motes.erase(m_motes.begin(), m_motes.end() - static_cast<std::ptrdiff_t>(room));
-    const Vec right = unit(cross(m_eye.forward, m_eye.up), {0.0f, 1.0f, 0.0f});
-    for (const Mote& m : m_motes) {
-        const float t = static_cast<float>(m.age) / static_cast<float>(m.life);
-        const std::uint32_t colour = with_strength(m.colour, m.opacity + (m.opacity_end - m.opacity) * t);
-        const Vec side = turned(right, m_eye.forward, m.angle) * ((m.size + (m.size_end - m.size) * t) * kMoteHalf), up = cross(side, m_eye.forward);
-        Quad q;
-        q.picture = static_cast<int>(m.art), q.hides = false;
-        q.corners = {{{m.at - side + up, colour, {0.0f, 0.0f}}, {m.at - side - up, colour, {0.0f, 1.0f}},
-                      {m.at + side + up, colour, {1.0f, 0.0f}}, {m.at + side - up, colour, {1.0f, 1.0f}}}};
-        add(q);
     }
 }
 
@@ -420,52 +340,6 @@ void Looks::beam(const Blaster& b) {
         sparkle(s.tip + s.aim * m_random.between(0.0f, kBeamReach), 0x804020, 80.0f, m_random.whole(10, 18), 0.8f, 1.5f, any_bolt());
     }
     sparkle(s.tip, 0x804020, 80.0f, m_random.whole(10, 18), 0.3f, 1.0f, any_bolt());
-}
-
-// ---- the lightning between enemies ----
-
-// shock_arc_draw with shock_ribbon_draw.
-void Looks::arcs(const Blaster& b, Particles& particles) {
-    constexpr std::size_t kPoints = 24;
-    // With many at once every other point does.
-    const std::size_t step = b.arcs().size() > 6 ? 2 : 1;
-    for (const Arc& a : b.arcs()) {
-        if (a.struck) {
-            const Vec to_eye = m_eye.at - a.to;
-            const float heading = std::atan2(to_eye.y, to_eye.x);
-            for (int i = 0; i < 10; ++i) {
-                const float turn = heading + m_random.between(-60.0f, 60.0f) * kDegree, fast = m_random.between(0.05f, 3.0f);
-                const auto off = [&] { return m_random.either_way(0.0f, 0.15f); };
-                Glint g;
-                g.at = a.to + Vec{off(), off(), off()};
-                g.velocity = Vec{std::cos(turn) * fast, std::sin(turn) * fast, m_random.between(1.0f, 5.0f)};
-                g.ticks = m_random.coin() ? 60 : 40;
-                const float size = m_random.between(0.5f, 2.0f);
-                g.spin = m_random.coin() ? 1 : -1;
-                g.colour = 0x800000, g.opacity = 0x7F, g.size = size * 0.3f, g.size_end = size;
-                particles.add(g);
-                g.colour = 0x7F7F7F, g.spin = -g.spin, g.size = size * 0.21f, g.size_end = size * 0.7f;
-                particles.add(g);
-            }
-        }
-        std::array<Vec, kPoints> points;
-        const auto jitter = [&] { return m_random.between(-1.0f, 1.0f); };
-        for (std::size_t i = 0; i < kPoints; ++i) {
-            points[i] = cubic(a.from, a.to, a.from + a.from_bend, a.to + a.to_bend, static_cast<float>(i) / static_cast<float>(kPoints - 1)) +
-                        unit(Vec{jitter(), jitter(), jitter()}) * 0.075f;
-        }
-        const int strength = a.left > 0 || a.stays >= 10 ? m_random.whole(64, 128) : m_random.whole(0, 64);
-        const std::uint32_t core = with_strength(0x7F7F7F, strength), glow = with_strength(0xFF0000, strength / 3);
-        for (std::size_t i = 0; i + step < kPoints; i += step) {
-            const float u = std::fmod(static_cast<float>(i) * 0.33f, 1.0f);
-            ribbon({points[i], 0.05f, core, 0.0f}, {points[i + step], 0.05f, core, 1.0f}, Art::Band, Quad::Blend::Add);
-            ribbon({points[i], 0.2f, glow, u}, {points[i + step], 0.2f, glow, u + 0.33f * static_cast<float>(step)}, Art::Band, Quad::Blend::Add);
-        }
-        if (a.left > 0) continue;
-        for (const std::uint32_t colour : {0x103080u, 0xFFFFFFu}) {
-            sprite(a.to, Art::Star, with_strength(colour, m_random.whole(80, 96)), 0.5f, 0.1f, any_angle());
-        }
-    }
 }
 
 // ---- the gun ----

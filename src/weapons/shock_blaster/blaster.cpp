@@ -7,14 +7,11 @@
 namespace rac3::shock_blaster {
 
 namespace {
-constexpr float kPi = 3.1415927f;
 constexpr int kBalls = 4;                            // around the barrel, V1's reach up close
 constexpr float kBallPush = 1.75f, kRayPush = 1.5f;  // RAC2's own shotgun has 1.5 for both
 
 // Counts down. True once it is at 0.
 bool over(int& ticks) { return ticks <= 0 || --ticks == 0; }
-
-bool same(Target a, Target b) { return a.slot == b.slot && a.identity == b.identity; }
 
 // shock_blaster_ray: weaker with the distance.
 float part_at(float distance) { return distance < 10.0f ? 1.0f : distance < 14.0f ? 0.75f : distance < 20.0f ? 0.5f : 0.125f; }
@@ -24,7 +21,6 @@ void Blaster::clear() {
     put_away();
     done();
     m_arcs.clear();
-    m_hurt.clear();
     m_hits.clear();
 }
 
@@ -40,12 +36,7 @@ void Blaster::done() {
     m_flash.any = false;
     m_rays.clear();
     m_fired = false;
-    for (Arc& a : m_arcs) a.struck = false;
-}
-
-Vec Blaster::any_way(float length) {
-    const float z = m_random.between(-1.0f, 1.0f), a = m_random.between(-kPi, kPi), flat = std::sqrt(std::max(0.0f, 1.0f - z * z));
-    return Vec{flat * std::cos(a), flat * std::sin(a), z} * length;
+    m_arcs.done();
 }
 
 // Whether a shot is asked for in this tick.
@@ -151,7 +142,7 @@ void Blaster::strike(std::size_t level, float damage, Field& field) {
         const Vec at = s.gun + s.y * (-1.35f * n) + s.x * (-0.175f * n);
         for (const Body& b : m_bodies) {
             if ((!b.enemy && !b.breakable) || length(b.centre - at) > reach + b.radius) continue;
-            hurt(b, damage, at, s.y * -kBallPush);
+            m_hits.add(b, damage, at, s.y * -kBallPush);
             if (shocks) shock(b, damage, shocked, field);
         }
     }
@@ -176,115 +167,41 @@ void Blaster::shoot_ray(Vec way, float off, float damage, bool shocks, std::vect
     if (!any || met.moby < 0) return;
     const auto who = std::find_if(m_bodies.begin(), m_bodies.end(), [&](const Body& b) { return b.slot == met.moby; });
     if (who == m_bodies.end()) return;
-    hurt(*who, damage * part_at(length(met.point - from)), met.point, way * kRayPush);
+    m_hits.add(*who, damage * part_at(length(met.point - from)), met.point, way * kRayPush);
     if (shocks) shock(*who, damage, shocked, field);
     if (who->enemy) field.let_through(who->slot);
 }
 
 // Through walls and all, as RAC3's.
 void Blaster::beam(float damage) {
-    const Vec push = unit(any_way(1.0f)) * m_random.between(0.3f, 0.4f);
+    const Vec push = unit(any_way(m_random, 1.0f)) * m_random.between(0.3f, 0.4f);
     for (int i = 1; i <= 20; ++i) {
         const Vec at = m_stance.muzzle + m_stance.aim * (2.0f * static_cast<float>(i));
         for (const Body& b : m_bodies) {
             if ((!b.enemy && !b.breakable) || length(b.centre - at) > 1.5f + b.radius) continue;
-            hurt(b, damage, at, push);
+            m_hits.add(b, damage, at, push);
         }
-    }
-}
-
-// The strongest of a tick counts, as in both games.
-void Blaster::hurt(const Body& victim, float damage, Vec from, Vec push) {
-    const auto known = std::find_if(m_hits.begin(), m_hits.end(), [&](const Hit& h) { return h.victim.slot == victim.slot; });
-    if (known == m_hits.end()) {
-        m_hits.push_back({victim, damage, from, push});
-    } else if (damage > known->damage) {
-        *known = {victim, damage, from, push};
     }
 }
 
 // ---- the lightning ----
 
-// weapon_shock_mod: RAC3 keeps an enemy shocked for no time at all here, so each strikes one other, once a shot.
+// Each strikes one other, once a shot.
 void Blaster::shock(const Body& victim, float damage, std::vector<Target>& shocked, Field& field) {
     if (!victim.enemy) return;
     const Target who = {victim.slot, field.identity(victim.slot)};
     if (std::any_of(shocked.begin(), shocked.end(), [&](const Target& t) { return same(t, who); })) return;
     shocked.push_back(who);
-    const std::vector<Candidate> all = field.enemies();
-    const auto seen = std::find_if(all.begin(), all.end(), [&](const Candidate& c) { return same(c.target, who); });
-    if (seen == all.end()) return;
-    for (const Candidate& c : all) {
-        if (same(c.target, who) || length(c.aim - victim.centre) > kShockReach + c.radius) continue;
-        // Of the weapon's own damage, charged or not.
-        add_arc(who, c.target, {}, {}, true, kShockTicks, kShockStays, (m_charged ? damage / kChargedDamage : damage) * kShockDamage, field);
-        add_arc(who, c.target, {}, {}, false, kShockTicks, kShockStays, 0.0f, field);
-        break;
-    }
-    if (m_random.whole(0, 10) != 0) return;
-    const auto off = [&] { return any_way(victim.radius * m_random.between(0.3f, 0.65f)); };
-    const Vec from = off(), to = off();
-    add_arc(who, who, from, to, false, m_random.whole(5, 15), m_random.whole(15, 30), 0.0f, field);
-}
-
-void Blaster::add_arc(Target source, Target target, Vec from_off, Vec to_off, bool hurts, int reach, int stays, float damage, Field& field) {
-    if (m_arcs.size() >= kMostArcs) return;
-    Arc a;
-    a.source = source, a.target = target;
-    a.left = a.reach = reach, a.stays = stays;
-    a.hurts = hurts, a.damage = damage;
-    a.from_off = from_off, a.to_off = to_off;
-    for (float& v : a.angle) v = m_random.between(-kPi, kPi);
-    for (float& v : a.speed) v = m_random.either_way(0.001f, 0.005f);
-    for (float& v : a.size) v = m_random.between(3.25f, 4.75f);
-    if (!field.aim(source, a.from)) return;
-    a.to = a.from = a.from + from_off;
-    m_arcs.push_back(a);
+    // Of the weapon's own damage, charged or not.
+    m_arcs.strike(victim, who, (m_charged ? damage / kChargedDamage : damage) * kShockDamage, m_random, field);
 }
 
 void Blaster::step(Field& field) {
-    for (Hurt& h : m_hurt) ++h.ticks;
-    m_hurt.erase(std::remove_if(m_hurt.begin(), m_hurt.end(), [&](const Hurt& h) { return h.ticks > 60; }), m_hurt.end());
-
-    for (Arc& a : m_arcs) {
-        Vec at;
-        if (field.aim(a.source, at)) a.from = at + a.from_off;
-        const bool there = field.aim(a.target, at);
-        // It turns fast until it is there.
-        for (int i = 0; i < 6; ++i) a.angle[i] = std::remainder(a.angle[i] + a.speed[i] * (a.left > 0 ? 100.0f : 1.0f), 2.0f * kPi);
-        const auto bend = [&](int i) {
-            return Vec{std::cos(a.angle[i]) * a.size[i], std::sin(a.angle[i + 1]) * a.size[i + 1], -std::sin(a.angle[i + 2]) * a.size[i + 2]};
-        };
-        a.from_bend = bend(0), a.to_bend = bend(3);
-        if (there) a.to = a.from + (at + a.to_off - a.from) * (1.0f - static_cast<float>(a.left) / static_cast<float>(a.reach));
-        if (!over(a.left)) continue;
-        --a.stays;
-        if (!a.hurts) continue;
-        a.hurts = false;
-        if (!there) continue;
-        const std::vector<Body> all = field.bodies();
-        const auto who = std::find_if(all.begin(), all.end(), [&](const Body& b) { return b.slot == a.target.slot; });
-        if (who == all.end()) continue;
-        hurt(*who, a.damage, a.to, unit(a.to - a.from) * (1.0f / 30.0f));
-        a.struck = true;
-    }
-    m_arcs.erase(std::remove_if(m_arcs.begin(), m_arcs.end(), [](const Arc& a) { return a.left <= 0 && a.stays <= 0; }), m_arcs.end());
-
-    // moby_hit_damage: a hit does nothing when the last one by the same attacker is too short ago, and counts as the
-    // last one then. So the beam hurts whoever stands in it once.
-    for (const Hit& h : m_hits) {
-        const Target who = {h.victim.slot, field.identity(h.victim.slot)};
-        const auto known = std::find_if(m_hurt.begin(), m_hurt.end(), [&](const Hurt& k) { return same(k.who, who); });
-        bool counts = true;
-        if (known == m_hurt.end()) {
-            m_hurt.push_back({who, 0});
-        } else {
-            counts = known->ticks >= m_time.forgets;
-            known->ticks = 0;
-        }
-        if (counts) field.hurt(h.victim, h.damage, h.from, h.push);
-    }
-    m_hits.clear();
+    m_hits.age();
+    m_arcs.step(field, [&](const Body& victim, float damage, Vec from, Vec push) { m_hits.add(victim, damage, from, push); });
+    // So the beam hurts whoever stands in it once.
+    m_hits.post([&](int slot) { return field.identity(slot); },
+                [&](const Body& victim, float damage, Vec from, Vec push) { field.hurt(victim, damage, from, push); });
 }
 
 }  // namespace rac3::shock_blaster

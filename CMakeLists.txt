@@ -43,7 +43,8 @@ endfunction()
 
 # What every weapon may use. It never uses a weapon.
 add_library(rac3_shared STATIC src/shared/missiles.cpp src/shared/damage.cpp src/shared/targeting.cpp src/shared/enemy_fades.cpp
-  src/shared/rac3_data.cpp src/shared/gltf.cpp src/shared/picture.cpp src/shared/blast.cpp src/shared/lightning.cpp)
+  src/shared/rac3_data.cpp src/shared/gltf.cpp src/shared/picture.cpp src/shared/blast.cpp src/shared/lightning.cpp
+  src/shared/shock.cpp)
 target_include_directories(rac3_shared PUBLIC
   ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/third_party)
 rac3_target(rac3_shared)

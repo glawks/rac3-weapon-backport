@@ -10,6 +10,8 @@
 
 #include "shared/damage.hpp"
 #include "shared/random.hpp"
+#include "shared/repeat_hits.hpp"
+#include "shared/shock.hpp"
 #include "shared/targeting.hpp"
 #include "shared/vec.hpp"
 #include "shared/world.hpp"
@@ -43,9 +45,6 @@ constexpr int kBeamRounds = 10;
 constexpr float kBeamDamage = 10.0f, kChargedDamage = 3.0f;
 constexpr float kReach = 32.0f, kBeamReach = 40.0f;  // units
 constexpr int kRays = 20, kCannonRays = 23;          // and three more at fixed places
-constexpr float kShockReach = 8.0f, kShockDamage = 0.25f;
-constexpr int kShockTicks = 10, kShockStays = 30;
-constexpr std::size_t kMostArcs = 48;
 constexpr float kDegree = 0.017453292f;
 
 // How he holds the gun this tick. Directions are unit vectors.
@@ -69,18 +68,12 @@ struct Trigger {
 };
 
 // The game's side of it.
-class Field {
+class Field : public ShockField {
 public:
-    virtual ~Field() = default;
     // The first thing between two places.
     virtual bool shot(Vec from, Vec to, Contact& contact) = 0;
-    // What can be hurt, and the identity of the one in a slot.
-    virtual std::vector<Body> bodies() = 0;
+    // The identity of the one in a slot.
     virtual std::uint32_t identity(int slot) = 0;
-    // The live enemies in the picture.
-    virtual std::vector<Candidate> enemies() = 0;
-    // Where to aim at one. False once it is gone.
-    virtual bool aim(Target target, Vec& at) = 0;
     // Shots go through it until solid(), which comes in the same tick.
     virtual void let_through(int slot) = 0;
     virtual void solid() = 0;
@@ -102,23 +95,10 @@ struct Flash {
     Vec at, aim, gun;
 };
 
-// Lightning from one enemy to the next, or about one.
-struct Arc {
-    Target source, target;
-    Vec from, to;               // its ends, as far as it has come
-    Vec from_bend, to_bend;
-    int left = 0, reach = 0;    // ticks until it is there, and how many that takes
-    int stays = 0;              // and then until it is over
-    bool hurts = false;
-    bool struck = false;        // in this tick
-    float damage = 0.0f;
-    Vec from_off, to_off;
-    float angle[6] = {}, speed[6] = {}, size[6] = {};
-};
-
 class Blaster {
 public:
-    explicit Blaster(bool pal, std::uint32_t seed = 1) : m_time(timing(pal)), m_random(seed), m_wait(timing(pal).aim_wait) {}
+    explicit Blaster(bool pal, std::uint32_t seed = 1)
+        : m_time(timing(pal)), m_random(seed), m_wait(timing(pal).aim_wait), m_hits(timing(pal).forgets) {}
 
     // Each tick in hand.
     void tick(const Trigger& trigger, const Stance& stance, const Balance& balance, Field& field);
@@ -150,19 +130,10 @@ public:
     bool stocked() const { return m_was_charged; }    // the last shot was a charged one
     const Timing& times() const { return m_time; }
 
-    const std::vector<Arc>& arcs() const { return m_arcs; }
+    const std::vector<Arc>& arcs() const { return m_arcs.all(); }
 
 private:
     enum class State { Ready, Fires, Hits, Recovers };
-    struct Hurt {
-        Target who;
-        int ticks = 0;     // since the last hit
-    };
-    struct Hit {
-        Body victim;
-        float damage;
-        Vec from, push;
-    };
 
     bool pull(const Trigger& t, Field& field);
     void fire(const Trigger& t, Field& field);
@@ -170,9 +141,6 @@ private:
     void shoot_ray(Vec way, float off, float damage, bool shocks, std::vector<Target>& shocked, Field& field);
     void beam(float damage);
     void shock(const Body& victim, float damage, std::vector<Target>& shocked, Field& field);
-    void add_arc(Target source, Target target, Vec from_off, Vec to_off, bool hurts, int reach, int stays, float damage, Field& field);
-    void hurt(const Body& victim, float damage, Vec from, Vec push);
-    Vec any_way(float length);
 
     Timing m_time;
     Random m_random;
@@ -185,9 +153,8 @@ private:
     int m_spokes = 0, m_trail = 0, m_glow = 0, m_rings = 0, m_beam = 0;
     Flash m_flash;
     std::vector<Ray> m_rays;
-    std::vector<Arc> m_arcs;
-    std::vector<Hurt> m_hurt;
-    std::vector<Hit> m_hits;
+    ShockArcs m_arcs;
+    RepeatHits m_hits;
 };
 
 }  // namespace rac3::shock_blaster

@@ -4,13 +4,12 @@
 // the gun's lamps. RAC2's own particles have other pictures than RAC3's, so most are drawn here. No engine calls here.
 #pragma once
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
 #include "shared/particles.hpp"
-#include "shared/quads.hpp"
+#include "shared/quad_art.hpp"
 #include "shared/random.hpp"
 #include "shared/vec.hpp"
 #include "weapons/shock_blaster/blaster.hpp"
@@ -18,37 +17,21 @@
 
 namespace rac3::shock_blaster {
 
-struct Eye {
-    Vec at, forward, up;  // the last two are unit vectors
-};
-
 // Never more quads than this in one picture of the game: the other weapons' busiest has 950. What is left out are
 // flames.
 constexpr std::size_t kMostQuads = 800;
 
-class Looks {
+class Looks : public QuadArt<Art> {
 public:
-    explicit Looks(bool pal, std::uint32_t seed = 3) : m_pal(pal), m_random(seed) {}
+    explicit Looks(bool pal, std::uint32_t seed = 3) : QuadArt(kMostQuads), m_pal(pal), m_random(seed) {}
 
     void clear();
     // One tick, after the blaster's. `in_hand` is whether the gun is, and `level` is from 0.
     void tick(const Blaster& blaster, bool in_hand, std::size_t level, const Eye& eye, Particles& particles);
-    const Quads& quads() const { return m_quads; }
     // How bright the screen is lit, 0 to 1.
     float flash() const { return m_flash; }
 
 private:
-    // One of RAC3's particles that grows or shrinks and fades as it goes.
-    struct Mote {
-        Vec at, velocity;      // units a tick
-        Art art = Art::Fire;
-        std::uint32_t colour = 0;
-        int life = 0, age = 0;
-        float opacity = 0.0f, opacity_end = 0.0f;
-        float size = 0.0f, size_end = 0.0f;
-        float angle = 0.0f, spin = 0.0f;
-        float gravity = 0.0f, drag = 1.0f;
-    };
     struct Tracer {
         Vec tail, end, velocity;
         float off;             // degrees from the middle of the shot
@@ -60,13 +43,6 @@ private:
         Vec at, velocity;
         int ticks;
     };
-    struct Side {
-        Vec at;
-        float half;
-        std::uint32_t colour;
-        float u;
-    };
-
     int ticks(int of_60) const { return m_pal ? (of_60 * 5 + 2) / 6 : of_60; }
     float speed(float a_tick) const { return m_pal ? a_tick * 1.2f : a_tick; }
     float gravity(float a_tick) const { return m_pal ? a_tick * 1.44f : a_tick; }
@@ -81,21 +57,13 @@ private:
     void shot(const Blaster& b, Particles& particles);
     void rings(const Blaster& b);
     void beam(const Blaster& b);
-    void arcs(const Blaster& b, Particles& particles);
     void lamps(const Blaster& b, std::size_t level);
-    void motes();
     void spokes();
 
-    void add(const Quad& q);
-    void ribbon(const Side& from, const Side& to, Art art, Quad::Blend blend);
-    void sprite(Vec at, Art art, std::uint32_t colour, float half, float nearer, float angle);
     void fan(Vec middle, Vec x, Vec y, Vec z, Art art, std::uint32_t colour, int strength, int rings, float scroll);
 
     bool m_pal;
     Random m_random;
-    Eye m_eye;
-    Quads m_quads;
-    std::vector<Mote> m_motes;
     std::vector<Tracer> m_tracers;
     std::vector<Spoke> m_spokes;
     Vec m_at, m_aim;           // of the last shot
